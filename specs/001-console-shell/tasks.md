@@ -86,14 +86,14 @@ on-screen controls, with a visible focus cursor and per-interaction SFX.
 **Independent Test**: Load app → boot plays → home screen → navigate with arrows AND
 on-screen D-pad/A/B → focus always visible, each interaction sounds. No network/account.
 
-- [ ] T024 [US1] Implement `useConsoleInput` in `src/hooks/useConsoleInput.ts`: normalize keyboard (arrows/Enter/Escape) AND on-screen button taps into one `InputIntent` stream; first intent calls `SoundEngine.unlock()`
-- [ ] T025 [US1] Implement `useSound` in `src/hooks/useSound.ts`: construct/provide `SoundEngine`, bind effective gain to the current `SoundSetting`, expose `play(SfxId)`
-- [ ] T026 [P] [US1] Build `FocusCursor` in `src/components/console/FocusCursor.tsx` (always-visible focus indicator styling)
-- [ ] T027 [P] [US1] Build `Chassis` in `src/components/console/Chassis.tsx`: device frame, screen-viewport slot, D-pad + A/B/Start/Select bound to `useConsoleInput.buttonHandlers`
-- [ ] T028 [P] [US1] Build `BootSequence` in `src/components/console/BootSequence.tsx`: splash + boot SFX (after unlock), reduced-motion static fallback, reveal home within a few seconds
-- [ ] T029 [US1] Build `HomeScreen` in `src/components/console/screens/HomeScreen.tsx`: render `MenuEntry` list, drive selection from `NavState.focusIndex`, play navigate SFX on move
-- [ ] T030 [US1] Compose `ConsoleShell` in `src/components/console/ConsoleShell.tsx`: own `navReducer` state, route boot→home, wire input→reducer→SFX, mount Chassis + active screen (Start/Select are safe no-ops until US3 wires Settings + theme toggle)
-- [ ] T031 [US1] Mount `ConsoleShell` in `src/app/page.tsx`
+- [X] T024 [US1] Implement `useConsoleInput` in `src/hooks/useConsoleInput.ts`: normalize keyboard (arrows/Enter/Escape) AND on-screen button taps into one `InputIntent` stream; first intent calls `SoundEngine.unlock()`
+- [X] T025 [US1] Implement `useSound` in `src/hooks/useSound.ts`: construct/provide `SoundEngine`, bind effective gain to the current `SoundSetting`, expose `play(SfxId)`
+- [X] T026 [P] [US1] Build `FocusCursor` in `src/components/console/FocusCursor.tsx` (always-visible focus indicator styling)
+- [X] T027 [P] [US1] Build `Chassis` in `src/components/console/Chassis.tsx`: device frame, screen-viewport slot, D-pad + A/B/Start/Select bound to `useConsoleInput.buttonHandlers`
+- [X] T028 [P] [US1] Build `BootSequence` in `src/components/console/BootSequence.tsx`: splash + boot SFX (after unlock), reduced-motion static fallback, reveal home within a few seconds
+- [X] T029 [US1] Build `HomeScreen` in `src/components/console/screens/HomeScreen.tsx`: render `MenuEntry` list, drive selection from `NavState.focusIndex`, play navigate SFX on move
+- [X] T030 [US1] Compose `ConsoleShell` in `src/components/console/ConsoleShell.tsx`: own `navReducer` state, route boot→home, wire input→reducer→SFX, mount Chassis + active screen (Start/Select are safe no-ops until US3 wires Settings + theme toggle)
+- [X] T031 [US1] Mount `ConsoleShell` in `src/app/page.tsx`
 - [ ] T032 [US1] Manual verification against quickstart.md steps 1–3 (boot, keyboard nav, on-screen nav parity) + deployable checkpoint
 
 **Checkpoint**: US1 is fully functional and demoable on its own — this is the MVP.
@@ -108,8 +108,8 @@ returns to the home menu with focus restored.
 **Independent Test**: From home, open Spectator/Player → coming-soon blurb appears →
 Back → home with prior entry focused. No dead ends or errors.
 
-- [ ] T033 [P] [US2] Build `ComingSoonScreen` in `src/components/console/screens/ComingSoonScreen.tsx`: parameterized by originating mode, short future-purpose blurb, retro styling
-- [ ] T034 [US2] Wire coming-soon routing in `src/components/console/ConsoleShell.tsx`: `available`→real screen, `coming-soon`→ComingSoonScreen; confirm B-pop restores home focus (data-model focus-restore)
+- [X] T033 [P] [US2] Build `ComingSoonScreen` in `src/components/console/screens/ComingSoonScreen.tsx`: parameterized by originating mode, short future-purpose blurb, retro styling
+- [X] T034 [US2] Wire coming-soon routing in `src/components/console/ConsoleShell.tsx`: `available`→real screen, `coming-soon`→ComingSoonScreen; confirm B-pop restores home focus (data-model focus-restore)
 - [ ] T035 [US2] Manual verification against quickstart.md step 4 (coming-soon + back) + deployable checkpoint
 
 **Checkpoint**: US1 + US2 both work independently.
@@ -124,10 +124,10 @@ choices persist across reloads.
 **Independent Test**: Settings → toggle DMG (instant recolor, no reload) → mute (silent)
 → set volume (SFX return) → reload → choices remembered.
 
-- [ ] T036 [US3] Implement `useTheme` in `src/hooks/useTheme.ts`: read/apply `data-theme` from `PreferenceStore`, toggle 16-bit↔DMG instantly, persist
-- [ ] T037 [US3] Extend `useSound` persistence binding so mute/volume changes write through `PreferenceStore`
-- [ ] T038 [US3] Build `SettingsScreen` in `src/components/console/screens/SettingsScreen.tsx`: theme toggle (DMG opt-in) + mute toggle + volume control, all navigable via console input
-- [ ] T039 [US3] Wire the home `Settings` entry (`available`) to `SettingsScreen` in `src/components/console/ConsoleShell.tsx`; wire the `Start` shortcut to reach Settings and the `Select` intent to `useTheme.toggle()` (theme side effect) per FR-018
+- [X] T036 [US3] Implement `useTheme` in `src/hooks/useTheme.ts`: read/apply `data-theme` from `PreferenceStore`, toggle 16-bit↔DMG instantly, persist
+- [X] T037 [US3] Extend `useSound` persistence binding so mute/volume changes write through `PreferenceStore`
+- [X] T038 [US3] Build `SettingsScreen` in `src/components/console/screens/SettingsScreen.tsx`: theme toggle (DMG opt-in) + mute toggle + volume control, all navigable via console input
+- [X] T039 [US3] Wire the home `Settings` entry (`available`) to `SettingsScreen` in `src/components/console/ConsoleShell.tsx`; wire the `Start` shortcut to reach Settings and the `Select` intent to `useTheme.toggle()` (theme side effect) per FR-018
 - [ ] T040 [US3] Manual verification against quickstart.md steps 5–7 (theme, sound, persistence) + deployable checkpoint
 
 **Checkpoint**: All three user stories independently functional.

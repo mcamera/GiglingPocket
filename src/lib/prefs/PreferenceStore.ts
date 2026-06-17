@@ -37,6 +37,7 @@ function parsePrefs(raw: string): StoredPrefs {
 export class LocalPreferenceStore implements PreferenceStore {
   read(): StoredPrefs {
     try {
+      if (typeof window === "undefined") return { ...DEFAULTS, sound: { ...DEFAULTS.sound } };
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return { ...DEFAULTS, sound: { ...DEFAULTS.sound } };
       return parsePrefs(raw);
@@ -46,6 +47,7 @@ export class LocalPreferenceStore implements PreferenceStore {
   }
 
   write(patch: Partial<StoredPrefs>): void {
+    if (typeof window === "undefined") return;
     try {
       const current = this.read();
       const next: StoredPrefs = {

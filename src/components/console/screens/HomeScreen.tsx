@@ -1,0 +1,35 @@
+"use client";
+
+import { MENU_ENTRIES } from "../../../lib/config/menu";
+import { FocusCursor } from "../FocusCursor";
+
+interface HomeScreenProps {
+  focusIndex: number;
+}
+
+export function HomeScreen({ focusIndex }: HomeScreenProps) {
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center bg-screen p-4 font-pixel">
+      <div className="text-highlight text-[10px] mb-8 text-center tracking-widest">
+        GIGLINGPOCKET
+      </div>
+
+      <nav className="space-y-4 w-full max-w-[160px]" aria-label="Main menu">
+        {MENU_ENTRIES.map((entry, i) => (
+          <FocusCursor key={entry.id} active={i === focusIndex}>
+            <div className="text-[8px] pl-4 py-1 uppercase tracking-wider">
+              {entry.label}
+              {entry.state === "coming-soon" && (
+                <span className="text-ink-muted text-[6px] ml-2">SOON</span>
+              )}
+            </div>
+          </FocusCursor>
+        ))}
+      </nav>
+
+      <div className="absolute bottom-3 text-ink-muted text-[6px] text-center">
+        ↑↓ MOVE &nbsp; A SELECT
+      </div>
+    </div>
+  );
+}
