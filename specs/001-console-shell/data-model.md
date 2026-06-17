@@ -82,6 +82,11 @@ Per-screen focus + screen stack (drives D-pad/keyboard parity, D3).
 - Input intents: `Up | Down | Left | Right | A | B | Start | Select`.
 - `A` activates focused item; `B` pops `stack` (no-op on `home`); returning to a
   screen restores its previously focused index (US2 scenario 2).
+- `Start` pushes the `settings` screen from anywhere (global shortcut). Handled in the
+  reducer (pure navigation). No-op if already on `settings`.
+- `Select` toggles the theme (16-bit ↔ DMG). This is a **caller-handled side effect**
+  (theme + persistence), NOT a reducer transition — the reducer leaves `NavState`
+  unchanged for `Select`. Both are safe no-ops before their targets exist (FR-018).
 
 ---
 

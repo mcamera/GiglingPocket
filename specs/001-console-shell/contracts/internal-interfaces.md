@@ -77,8 +77,11 @@ function navReducer(state: NavState, intent: InputIntent): NavState;
   `[0, focusCount)`, clamping at ends (no overshoot).
 - `A` resolves the focused item's destination → pushes a screen (updates `stack`).
 - `B` pops `stack`; on `home` it is a no-op; restores the prior screen's focus.
-- Reducer is deterministic and side-effect free; SFX/persistence are triggered by the
-  caller reacting to state transitions, not by the reducer.
+- `Start` pushes the `settings` screen (global shortcut); no-op if already there.
+- `Select` returns `state` unchanged — the theme toggle is a caller side effect
+  (`useTheme.toggle()`), not a reducer transition (FR-018).
+- Reducer is deterministic and side-effect free; SFX/persistence/theme are triggered by
+  the caller reacting to intents/state transitions, not by the reducer.
 
 ## ConsoleInput hook (intent source)
 

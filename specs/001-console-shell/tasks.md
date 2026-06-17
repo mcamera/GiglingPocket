@@ -52,7 +52,7 @@ Single Next.js App Router web app: `src/app/`, `src/components/console/`, `src/l
 ### Boundary types & contracts (src/lib)
 
 - [ ] T008 [P] Define input/screen types in `src/lib/nav/intents.ts` (`InputIntent`, `ScreenId`, `NavState`) per contracts/internal-interfaces.md
-- [ ] T009 [P] Implement the pure `navReducer` in `src/lib/nav/navReducer.ts` (clamped focus movement, A activates, B pops stack, focus restore) per data-model.md
+- [ ] T009 [P] Implement the pure `navReducer` in `src/lib/nav/navReducer.ts` (clamped focus movement, A activates, B pops stack, focus restore, Start pushes `settings`, Select leaves state unchanged) per data-model.md
 - [ ] T010 [P] Define `SfxId` and the `SoundEngine` interface in `src/lib/sound/SoundEngine.ts` (Web Audio impl: unlock-on-gesture, master GainNode, preload buffers, `setGain` clamp, silent no-op before unlock)
 - [ ] T011 [P] Implement `FakeSoundEngine` in `src/lib/sound/FakeSoundEngine.ts` (records play/gain calls) for tests
 - [ ] T012 [P] Implement `PreferenceStore` in `src/lib/prefs/PreferenceStore.ts` (localStorage, defaults `{16bit, muted:false, volume:0.6}`, corrupt/out-of-range coercion) per contracts
@@ -62,7 +62,7 @@ Single Next.js App Router web app: `src/app/`, `src/components/console/`, `src/l
 
 ### Foundational unit tests (non-UI logic)
 
-- [ ] T016 [P] Unit tests for `navReducer` in `tests/unit/navReducer.test.ts` (clamp at ends, A push, B pop/no-op on home, focus restore)
+- [ ] T016 [P] Unit tests for `navReducer` in `tests/unit/navReducer.test.ts` (clamp at ends, A push, B pop/no-op on home, focus restore, Start pushes `settings`/no-op when already there, Select leaves state unchanged)
 - [ ] T017 [P] Unit tests for sound setting/gain in `tests/unit/soundSetting.test.ts` (volume clamp 0..1, mute independent of volume, effective gain)
 - [ ] T018 [P] Unit tests for `PreferenceStore` in `tests/unit/preferenceStore.test.ts` (defaults, partial write merge, corrupt JSON → defaults)
 
@@ -92,7 +92,7 @@ on-screen D-pad/A/B → focus always visible, each interaction sounds. No networ
 - [ ] T027 [P] [US1] Build `Chassis` in `src/components/console/Chassis.tsx`: device frame, screen-viewport slot, D-pad + A/B/Start/Select bound to `useConsoleInput.buttonHandlers`
 - [ ] T028 [P] [US1] Build `BootSequence` in `src/components/console/BootSequence.tsx`: splash + boot SFX (after unlock), reduced-motion static fallback, reveal home within a few seconds
 - [ ] T029 [US1] Build `HomeScreen` in `src/components/console/screens/HomeScreen.tsx`: render `MenuEntry` list, drive selection from `NavState.focusIndex`, play navigate SFX on move
-- [ ] T030 [US1] Compose `ConsoleShell` in `src/components/console/ConsoleShell.tsx`: own `navReducer` state, route boot→home, wire input→reducer→SFX, mount Chassis + active screen
+- [ ] T030 [US1] Compose `ConsoleShell` in `src/components/console/ConsoleShell.tsx`: own `navReducer` state, route boot→home, wire input→reducer→SFX, mount Chassis + active screen (Start/Select are safe no-ops until US3 wires Settings + theme toggle)
 - [ ] T031 [US1] Mount `ConsoleShell` in `src/app/page.tsx`
 - [ ] T032 [US1] Manual verification against quickstart.md steps 1–3 (boot, keyboard nav, on-screen nav parity) + deployable checkpoint
 
@@ -127,7 +127,7 @@ choices persist across reloads.
 - [ ] T036 [US3] Implement `useTheme` in `src/hooks/useTheme.ts`: read/apply `data-theme` from `PreferenceStore`, toggle 16-bit↔DMG instantly, persist
 - [ ] T037 [US3] Extend `useSound` persistence binding so mute/volume changes write through `PreferenceStore`
 - [ ] T038 [US3] Build `SettingsScreen` in `src/components/console/screens/SettingsScreen.tsx`: theme toggle (DMG opt-in) + mute toggle + volume control, all navigable via console input
-- [ ] T039 [US3] Wire the home `Settings` entry (`available`) to `SettingsScreen` in `src/components/console/ConsoleShell.tsx`
+- [ ] T039 [US3] Wire the home `Settings` entry (`available`) to `SettingsScreen` in `src/components/console/ConsoleShell.tsx`; wire the `Start` shortcut to reach Settings and the `Select` intent to `useTheme.toggle()` (theme side effect) per FR-018
 - [ ] T040 [US3] Manual verification against quickstart.md steps 5–7 (theme, sound, persistence) + deployable checkpoint
 
 **Checkpoint**: All three user stories independently functional.

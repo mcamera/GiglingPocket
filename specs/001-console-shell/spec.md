@@ -7,6 +7,10 @@
 
 ## User Scenarios & Testing *(mandatory)*
 
+> **Label note**: The `P1/P2/P3` here are **user-story priorities within this feature**.
+> They are distinct from the project's **phases** `P1–P4` (console / spectator / player /
+> hatchery) in `ROADMAP.md`. This whole feature is project phase 1 (the console shell).
+
 ### User Story 1 - Power on and explore the console (Priority: P1)
 
 A first-time visitor opens the hosted URL and is greeted by a retro power-on
@@ -27,8 +31,9 @@ required.
 
 **Acceptance Scenarios**:
 
-1. **Given** a fresh visit, **When** the app loads, **Then** a boot splash with a
-   boot sound plays and then transitions to the home screen within a few seconds.
+1. **Given** a fresh visit, **When** the app loads, **Then** a boot splash plays and
+   transitions to the home screen within a few seconds; the boot sound plays as soon as
+   audio is unlocked (see FR-013), not necessarily before the first interaction.
 2. **Given** the home screen, **When** the user presses D-pad up/down (or arrow
    keys), **Then** the focus cursor moves to the adjacent menu entry and a navigate
    sound plays, with the focused entry clearly highlighted.
@@ -122,7 +127,8 @@ Reload the page and confirm both choices persisted.
 ### Functional Requirements
 
 - **FR-001**: On load, the app MUST present a power-on boot sequence (brand splash +
-  boot sound) that automatically transitions to the home screen.
+  boot sound) that automatically transitions to the home screen. The boot sound is
+  subject to the audio-unlock rule (FR-013) and MAY be deferred until audio is unlocked.
 - **FR-002**: The app MUST render a handheld console chassis surrounding a central
   "screen" viewport, including an on-screen D-pad and A, B, Start, and Select buttons
   as part of the device.
@@ -157,6 +163,9 @@ Reload the page and confirm both choices persisted.
 - **FR-017**: The shell MUST NOT include or require any racing data, rosters, leaderboard,
   wallet connection, authentication, or onchain interaction; placeholder content stands in
   for those future modes.
+- **FR-018**: The Start and Select buttons MUST have defined behavior: Start opens the
+  Settings screen from anywhere; Select toggles the theme (16-bit ↔ DMG). Until their
+  targets exist in the build, they are safe no-ops (never errors).
 
 ### Key Entities
 
