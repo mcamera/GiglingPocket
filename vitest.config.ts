@@ -5,7 +5,12 @@ export default defineConfig({
   plugins: [react()],
   test: {
     globals: true,
-    environment: "node",
+    environment: "jsdom",
+    environmentOptions: {
+      jsdom: {
+        url: "http://localhost/",
+      },
+    },
     include: ["tests/unit/**/*.test.ts"],
     passWithNoTests: true,
   },

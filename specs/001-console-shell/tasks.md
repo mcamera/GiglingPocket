@@ -51,28 +51,28 @@ Single Next.js App Router web app: `src/app/`, `src/components/console/`, `src/l
 
 ### Boundary types & contracts (src/lib)
 
-- [ ] T008 [P] Define input/screen types in `src/lib/nav/intents.ts` (`InputIntent`, `ScreenId`, `NavState`) per contracts/internal-interfaces.md
-- [ ] T009 [P] Implement the pure `navReducer` in `src/lib/nav/navReducer.ts` (clamped focus movement, A activates, B pops stack, focus restore, Start pushes `settings`, Select leaves state unchanged) per data-model.md
-- [ ] T010 [P] Define `SfxId` and the `SoundEngine` interface in `src/lib/sound/SoundEngine.ts` (Web Audio impl: unlock-on-gesture, master GainNode, preload buffers, `setGain` clamp, silent no-op before unlock)
-- [ ] T011 [P] Implement `FakeSoundEngine` in `src/lib/sound/FakeSoundEngine.ts` (records play/gain calls) for tests
-- [ ] T012 [P] Implement `PreferenceStore` in `src/lib/prefs/PreferenceStore.ts` (localStorage, defaults `{16bit, muted:false, volume:0.6}`, corrupt/out-of-range coercion) per contracts
-- [ ] T013 [P] Implement `FakePreferenceStore` in `src/lib/prefs/FakePreferenceStore.ts` (in-memory) for tests
-- [ ] T014 [P] Define theme tokens + apply/persist helpers in `src/lib/theme/theme.ts` (`16bit`/`dmg`, `data-theme` application)
-- [ ] T015 [P] Define the static `MenuEntry` list in `src/lib/config/menu.ts` (Spectator=coming-soon, Player=coming-soon, Settings=available)
+- [X] T008 [P] Define input/screen types in `src/lib/nav/intents.ts` (`InputIntent`, `ScreenId`, `NavState`) per contracts/internal-interfaces.md
+- [X] T009 [P] Implement the pure `navReducer` in `src/lib/nav/navReducer.ts` (clamped focus movement, A activates, B pops stack, focus restore, Start pushes `settings`, Select leaves state unchanged) per data-model.md
+- [X] T010 [P] Define `SfxId` and the `SoundEngine` interface in `src/lib/sound/SoundEngine.ts` (Web Audio impl: unlock-on-gesture, master GainNode, preload buffers, `setGain` clamp, silent no-op before unlock)
+- [X] T011 [P] Implement `FakeSoundEngine` in `src/lib/sound/FakeSoundEngine.ts` (records play/gain calls) for tests
+- [X] T012 [P] Implement `PreferenceStore` in `src/lib/prefs/PreferenceStore.ts` (localStorage, defaults `{16bit, muted:false, volume:0.6}`, corrupt/out-of-range coercion) per contracts
+- [X] T013 [P] Implement `FakePreferenceStore` in `src/lib/prefs/FakePreferenceStore.ts` (in-memory) for tests
+- [X] T014 [P] Define theme tokens + apply/persist helpers in `src/lib/theme/theme.ts` (`16bit`/`dmg`, `data-theme` application)
+- [X] T015 [P] Define the static `MenuEntry` list in `src/lib/config/menu.ts` (Spectator=coming-soon, Player=coming-soon, Settings=available)
 
 ### Foundational unit tests (non-UI logic)
 
-- [ ] T016 [P] Unit tests for `navReducer` in `tests/unit/navReducer.test.ts` (clamp at ends, A push, B pop/no-op on home, focus restore, Start pushes `settings`/no-op when already there, Select leaves state unchanged)
-- [ ] T017 [P] Unit tests for sound setting/gain in `tests/unit/soundSetting.test.ts` (volume clamp 0..1, mute independent of volume, effective gain)
-- [ ] T018 [P] Unit tests for `PreferenceStore` in `tests/unit/preferenceStore.test.ts` (defaults, partial write merge, corrupt JSON → defaults)
+- [X] T016 [P] Unit tests for `navReducer` in `tests/unit/navReducer.test.ts` (clamp at ends, A push, B pop/no-op on home, focus restore, Start pushes `settings`/no-op when already there, Select leaves state unchanged)
+- [X] T017 [P] Unit tests for sound setting/gain in `tests/unit/soundSetting.test.ts` (volume clamp 0..1, mute independent of volume, effective gain)
+- [X] T018 [P] Unit tests for `PreferenceStore` in `tests/unit/preferenceStore.test.ts` (defaults, partial write merge, corrupt JSON → defaults)
 
 ### Theme system, app shell root, PWA, assets
 
-- [ ] T019 Define CSS custom properties for both themes in `src/app/globals.css` and map them to Tailwind tokens in `tailwind.config.ts` (semantic classes like `bg-screen`, `text-ink`)
-- [ ] T020 Set up the root `src/app/layout.tsx`: `<html data-theme>` with a pre-hydration inline script that applies the persisted theme before paint (no flash)
-- [ ] T021 [P] Self-host the pixel font in `public/fonts/` and wire it via `next/font/local` in the layout
-- [ ] T022 [P] Add PWA install metadata: `public/manifest.webmanifest` + icons in `public/icons/` (192/512 + maskable), `display: standalone`, theme color, linked from the layout
-- [ ] T023 Add Serwist service worker: `src/app/sw.ts` and `@serwist/next` wiring in `next.config.ts` for an offline-navigable precached app shell
+- [X] T019 Define CSS custom properties for both themes in `src/app/globals.css` and map them to Tailwind tokens in `tailwind.config.ts` (semantic classes like `bg-screen`, `text-ink`)
+- [X] T020 Set up the root `src/app/layout.tsx`: `<html data-theme>` with a pre-hydration inline script that applies the persisted theme before paint (no flash)
+- [X] T021 [P] Self-host the pixel font in `public/fonts/` and wire it via `next/font/local` in the layout
+- [X] T022 [P] Add PWA install metadata: `public/manifest.webmanifest` + icons in `public/icons/` (192/512 + maskable), `display: standalone`, theme color, linked from the layout
+- [X] T023 Add Serwist service worker: `src/app/sw.ts` and `@serwist/next` wiring in `next.config.ts` for an offline-navigable precached app shell
 
 **Checkpoint**: Boundaries + tests green; themed empty app shell builds, installs, and loads offline. User stories can now begin.
 
