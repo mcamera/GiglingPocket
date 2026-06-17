@@ -1,6 +1,5 @@
 # Dependencies
 node_modules/
-package-lock.json
 yarn.lock
 pnpm-lock.yaml
 
@@ -9,6 +8,16 @@ dist/
 build/
 .next/
 out/
+
+# Serwist / PWA generated workers
+public/sw.js
+public/swe-worker-*.js
+
+# Test coverage
+/coverage
+
+# Vercel
+.vercel
 
 # Environment variables
 .env

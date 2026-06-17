@@ -31,13 +31,13 @@ Single Next.js App Router web app: `src/app/`, `src/components/console/`, `src/l
 
 **Purpose**: Project initialization; keep `main` deployable from the first commit.
 
-- [ ] T001 Scaffold a Next.js (App Router) + TypeScript app at the repo root (src dir, ESLint), keeping existing files (ROADMAP.md, specs/, .specify/, LICENSE); ensure `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css` exist
-- [ ] T002 Install and configure Tailwind CSS (`tailwind.config.ts`, `postcss.config.mjs`, Tailwind layers in `src/app/globals.css`)
-- [ ] T003 [P] Configure Prettier + ESLint defaults and add `format`/`lint` scripts in `package.json`
-- [ ] T004 [P] Set up Vitest with a single `npm test` script and `vitest.config.ts` (node + jsdom envs as needed)
-- [ ] T005 Update root `.gitignore` for Next.js + npm + Serwist: STOP ignoring `package-lock.json`; keep `node_modules/`, `.next/`, `out/`, `.env*`; ADD `public/sw.js`, `public/swe-worker-*.js`, `/coverage`, `.vercel`
-- [ ] T006 Run `npm install`, then commit the generated `package-lock.json` (now tracked)
-- [ ] T007 Verify `npm run dev`, `npm run build`, and `npm test` all succeed on the empty scaffold (deployable checkpoint)
+- [X] T001 Scaffold a Next.js (App Router) + TypeScript app at the repo root (src dir, ESLint), keeping existing files (ROADMAP.md, specs/, .specify/, LICENSE); ensure `src/app/layout.tsx`, `src/app/page.tsx`, `src/app/globals.css` exist
+- [X] T002 Install and configure Tailwind CSS (`tailwind.config.ts`, `postcss.config.mjs`, Tailwind layers in `src/app/globals.css`)
+- [X] T003 [P] Configure Prettier + ESLint defaults and add `format`/`lint` scripts in `package.json`
+- [X] T004 [P] Set up Vitest with a single `npm test` script and `vitest.config.ts` (node + jsdom envs as needed)
+- [X] T005 Update root `.gitignore` for Next.js + npm + Serwist: STOP ignoring `package-lock.json`; keep `node_modules/`, `.next/`, `out/`, `.env*`; ADD `public/sw.js`, `public/swe-worker-*.js`, `/coverage`, `.vercel`
+- [X] T006 Run `npm install`, then commit the generated `package-lock.json` (now tracked)
+- [X] T007 Verify `npm run dev`, `npm run build`, and `npm test` all succeed on the empty scaffold (deployable checkpoint)
 
 **Checkpoint**: App builds, runs, tests run, lockfile tracked, gitignore correct.
 

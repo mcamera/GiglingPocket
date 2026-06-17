@@ -1,0 +1,62 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------ */
+/* Theme tokens — CSS custom properties per data-theme                 */
+/* ------------------------------------------------------------------ */
+
+:root,
+[data-theme="16bit"] {
+  --color-screen: #1a1a2e;
+  --color-chassis: #2d2d44;
+  --color-ink: #e8e8f0;
+  --color-ink-muted: #9090b0;
+  --color-highlight: #7b68ee;
+  --color-btn-face: #4a4a6a;
+  --color-btn-shadow: #1a1a2e;
+}
+
+[data-theme="dmg"] {
+  --color-screen: #9bbc0f;
+  --color-chassis: #8bac0f;
+  --color-ink: #0f380f;
+  --color-ink-muted: #306230;
+  --color-highlight: #0f380f;
+  --color-btn-face: #7a8a24;
+  --color-btn-shadow: #0f380f;
+}
+
+/* ------------------------------------------------------------------ */
+/* Base resets                                                          */
+/* ------------------------------------------------------------------ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+}
+
+html {
+  height: 100%;
+  font-size: 16px;
+}
+
+body {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-screen);
+  color: var(--color-ink);
+  font-family: var(--font-pixel, monospace);
+  -webkit-font-smoothing: none;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
