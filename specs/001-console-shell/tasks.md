@@ -142,7 +142,7 @@ choices persist across reloads.
 - [X] T042 [P] Reduced-motion + autoplay-block audit: no console errors when audio is blocked; reduced-motion path verified (quickstart steps 9, 11; SC-009)
 - [ ] T043 [P] PWA install + offline verification on a mobile browser (quickstart steps 8–9; SC-006/SC-007)
 - [X] T044 [P] Accessibility/legibility pass: focus visibility, contrast in both themes, pixel-font readability
-- [ ] T045 Deploy to Vercel and confirm the hosted demo runs the full quickstart path end-to-end
+- [X] T045 Deploy to Vercel and confirm the hosted demo runs the full quickstart path end-to-end
 
 ---
 
