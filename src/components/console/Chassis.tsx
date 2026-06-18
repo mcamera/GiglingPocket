@@ -64,7 +64,7 @@ export function Chassis({ children, buttonHandlers }: ChassisProps) {
       {/* Device shell */}
       <div
         className="relative bg-chassis rounded-[2rem] shadow-2xl flex flex-col"
-        style={{ width: "min(380px, 95vw)", aspectRatio: "9/16" }}
+        style={{ width: "min(420px, 95vw, calc(92dvh * 9 / 16))", aspectRatio: "9/16" }}
       >
         {/* Screen bezel */}
         <div className="mx-6 mt-8 mb-2 flex-1 bg-black rounded-xl overflow-hidden border-2 border-btn-shadow">
