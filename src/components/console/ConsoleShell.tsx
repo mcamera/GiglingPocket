@@ -40,14 +40,29 @@ function useReducedMotion() {
   return ref.current;
 }
 
+type AppState = "title" | "booting" | "ready";
+
 export function ConsoleShell() {
-  const [booted, setBooted] = useState(false);
+  const [appState, setAppState] = useState<AppState>("title");
   const [navState, setNavState] = useState<NavState>(INITIAL_NAV);
   const { unlock, play } = useSound(prefs);
   const { theme, toggle: toggleTheme } = useTheme(prefs);
   const reducedMotion = useReducedMotion();
-
   const [soundState, setSoundState] = useState(() => prefs.read().sound);
+
+  // Handle "PRESS START" — unlocks audio then starts boot animation
+  const handleStart = useCallback(() => {
+    setAppState("booting");
+    unlock(); // fire-and-forget; boot SFX queued and drains when load() completes
+  }, [unlock]);
+
+  // Listen for any keypress or click on the title screen
+  useEffect(() => {
+    if (appState !== "title") return;
+    const handler = () => handleStart();
+    window.addEventListener("keydown", handler, { once: true });
+    return () => window.removeEventListener("keydown", handler);
+  }, [appState, handleStart]);
 
   // Core nav dispatch — patches focusCount/destinations on screen transitions
   const dispatch = useCallback((intent: InputIntent) => {
@@ -60,7 +75,6 @@ export function ConsoleShell() {
     });
   }, []);
 
-  // Sound/pref helpers defined before handleIntent
   const handleVolumeChange = useCallback(
     (delta: number) => {
       const current = prefs.read().sound;
@@ -81,7 +95,6 @@ export function ConsoleShell() {
     play("confirm");
   }, [play]);
 
-  // Ref so handleIntent always sees fresh navState without re-creating on every render
   const navRef = useRef(navState);
   navRef.current = navState;
 
@@ -90,7 +103,6 @@ export function ConsoleShell() {
       const { screen, focusIndex } = navRef.current;
 
       if (screen === "settings") {
-        // THEME=0  MUTE=1  VOLUME=2
         if (intent === "A") {
           play("confirm");
           if (focusIndex === 0) toggleTheme();
@@ -100,13 +112,12 @@ export function ConsoleShell() {
         }
         if (intent === "Right" && focusIndex === 2) { handleVolumeChange(0.1); return; }
         if (intent === "Left"  && focusIndex === 2) { handleVolumeChange(-0.1); return; }
-        // Select only works on THEME row
         if (intent === "Select") {
           if (focusIndex === 0) toggleTheme();
           return;
         }
       } else {
-        if (intent === "Select") return; // no-op outside settings
+        if (intent === "Select") return;
       }
 
       if (intent === "Up" || intent === "Down") play("navigate");
@@ -118,19 +129,38 @@ export function ConsoleShell() {
     [play, toggleTheme, handleToggleMute, handleVolumeChange, dispatch]
   );
 
-  const { buttonHandlers } = useConsoleInput(handleIntent, unlock);
+  // useConsoleInput is active only after boot (title screen uses its own listeners)
+  const { buttonHandlers } = useConsoleInput(
+    appState === "ready" ? handleIntent : () => {},
+    undefined
+  );
 
-  // Determine which entry triggered coming-soon
   const comingSoonEntry =
     navState.screen === "coming-soon"
       ? MENU_ENTRIES[navState.savedFoci[navState.savedFoci.length - 1] ?? 0]
       : null;
 
   const renderScreen = () => {
-    if (!booted) {
+    if (appState === "title") {
+      return (
+        <div
+          className="w-full h-full flex flex-col items-center justify-center bg-screen font-pixel cursor-pointer select-none"
+          onClick={handleStart}
+        >
+          <div className="text-highlight text-[10px] mb-8 tracking-widest text-center">
+            GIGLINGPOCKET
+          </div>
+          <div className="text-ink text-[7px] animate-pulse tracking-widest">
+            PRESS START
+          </div>
+        </div>
+      );
+    }
+
+    if (appState === "booting") {
       return (
         <BootSequence
-          onComplete={() => setBooted(true)}
+          onComplete={() => setAppState("ready")}
           playSfx={play}
           reducedMotion={reducedMotion}
         />
@@ -167,5 +197,11 @@ export function ConsoleShell() {
     }
   };
 
-  return <Chassis buttonHandlers={buttonHandlers}>{renderScreen()}</Chassis>;
+  // On-screen buttons work only when ready; title screen uses click on the div
+  const activeHandlers = appState === "ready" ? buttonHandlers : {
+    up: () => {}, down: () => {}, left: () => {}, right: () => {},
+    a: handleStart, b: () => {}, start: handleStart, select: () => {},
+  };
+
+  return <Chassis buttonHandlers={activeHandlers}>{renderScreen()}</Chassis>;
 }
