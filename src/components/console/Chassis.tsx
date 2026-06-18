@@ -56,7 +56,11 @@ function ActionBtn({
 
 export function Chassis({ children, buttonHandlers }: ChassisProps) {
   return (
-    <div className="flex items-center justify-center min-h-screen bg-black">
+    <div
+      className="flex items-center justify-center min-h-[100dvh] bg-black"
+      role="application"
+      aria-label="GiglingPocket console"
+    >
       {/* Device shell */}
       <div
         className="relative bg-chassis rounded-[2rem] shadow-2xl flex flex-col"
@@ -64,7 +68,7 @@ export function Chassis({ children, buttonHandlers }: ChassisProps) {
       >
         {/* Screen bezel */}
         <div className="mx-6 mt-8 mb-2 flex-1 bg-black rounded-xl overflow-hidden border-2 border-btn-shadow">
-          <div className="w-full h-full bg-screen">{children}</div>
+          <div className="relative w-full h-full bg-screen" role="main" aria-label="Console screen">{children}</div>
         </div>
 
         {/* Controls row */}

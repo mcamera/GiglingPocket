@@ -2,7 +2,6 @@
 
 interface ComingSoonScreenProps {
   modeName: string;
-  onBack: () => void;
 }
 
 const MODE_BLURBS: Record<string, string> = {
@@ -10,7 +9,7 @@ const MODE_BLURBS: Record<string, string> = {
   player: "Enter the track. Race your pet. Coming in Phase 2.",
 };
 
-export function ComingSoonScreen({ modeName, onBack }: ComingSoonScreenProps) {
+export function ComingSoonScreen({ modeName }: ComingSoonScreenProps) {
   const blurb = MODE_BLURBS[modeName.toLowerCase()] ?? "Coming soon.";
 
   return (

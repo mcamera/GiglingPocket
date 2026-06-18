@@ -11,6 +11,9 @@ const pixelFont = localFont({
 
 export const viewport: Viewport = {
   themeColor: "#7b68ee",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {

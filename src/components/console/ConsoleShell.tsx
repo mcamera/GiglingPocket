@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState, useEffect, useRef } from "react";
+import { useCallback, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { navReducer } from "../../lib/nav/navReducer";
 import type { NavState, InputIntent, ScreenId } from "../../lib/nav/intents";
 import { MENU_ENTRIES } from "../../lib/config/menu";
@@ -33,11 +33,16 @@ const INITIAL_NAV: NavState = {
 };
 
 function useReducedMotion() {
-  const ref = useRef(false);
+  const [reducedMotion, setReducedMotion] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
   useEffect(() => {
-    ref.current = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const handler = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
   }, []);
-  return ref.current;
+  return reducedMotion;
 }
 
 type AppState = "title" | "booting" | "ready";
@@ -96,7 +101,7 @@ export function ConsoleShell() {
   }, [play]);
 
   const navRef = useRef(navState);
-  navRef.current = navState;
+  useLayoutEffect(() => { navRef.current = navState; });
 
   const handleIntent = useCallback(
     (intent: InputIntent) => {
@@ -150,7 +155,7 @@ export function ConsoleShell() {
           <div className="text-highlight text-[10px] mb-8 tracking-widest text-center">
             GIGLINGPOCKET
           </div>
-          <div className="text-ink text-[7px] animate-pulse tracking-widest">
+          <div className="text-ink text-[7px] motion-safe:animate-pulse tracking-widest">
             PRESS START
           </div>
         </div>
@@ -173,10 +178,7 @@ export function ConsoleShell() {
 
       case "coming-soon":
         return (
-          <ComingSoonScreen
-            modeName={comingSoonEntry?.label ?? "Mode"}
-            onBack={() => dispatch("B")}
-          />
+          <ComingSoonScreen modeName={comingSoonEntry?.label ?? "Mode"} />
         );
 
       case "settings":

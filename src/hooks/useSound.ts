@@ -31,5 +31,5 @@ export function useSound(prefs: PreferenceStore) {
     engineRef.current?.play(id);
   }, []);
 
-  return { unlock, play, engine: engineRef.current };
+  return { unlock, play };
 }

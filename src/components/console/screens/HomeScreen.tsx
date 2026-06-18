@@ -17,7 +17,11 @@ export function HomeScreen({ focusIndex }: HomeScreenProps) {
       <nav className="space-y-4 w-full max-w-[160px]" aria-label="Main menu">
         {MENU_ENTRIES.map((entry, i) => (
           <FocusCursor key={entry.id} active={i === focusIndex}>
-            <div className="text-[8px] pl-4 py-1 uppercase tracking-wider">
+            <div
+              className="text-[8px] pl-4 py-1 uppercase tracking-wider"
+              role="menuitem"
+              aria-current={i === focusIndex ? true : undefined}
+            >
               {entry.label}
               {entry.state === "coming-soon" && (
                 <span className="text-ink-muted text-[6px] ml-2">SOON</span>
