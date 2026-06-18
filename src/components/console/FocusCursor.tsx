@@ -7,16 +7,15 @@ interface FocusCursorProps {
 
 export function FocusCursor({ children, active }: FocusCursorProps) {
   return (
-    <div
-      className={[
-        "relative transition-all duration-100",
-        active
-          ? "text-ink before:absolute before:-left-3 before:content-['▶'] before:text-highlight"
-          : "text-ink-muted",
-      ].join(" ")}
-      aria-current={active ? "true" : undefined}
-    >
-      {children}
+    <div className="flex items-center gap-2">
+      <span
+        className="text-[8px] w-3 flex-shrink-0 leading-none"
+        style={{ color: active ? "var(--color-highlight)" : "transparent" }}
+        aria-hidden="true"
+      >
+        ▶
+      </span>
+      <div className={active ? "text-ink" : "text-ink-muted"}>{children}</div>
     </div>
   );
 }

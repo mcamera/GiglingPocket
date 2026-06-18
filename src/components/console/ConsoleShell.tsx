@@ -18,7 +18,6 @@ const prefs = new LocalPreferenceStore();
 
 const HOME_DESTINATIONS = MENU_ENTRIES.map((e) => e.destination);
 
-// Correct focusCount and destinations per screen
 function screenDefaults(screen: ScreenId): Pick<NavState, "focusCount" | "destinations"> {
   if (screen === "home") return { focusCount: MENU_ENTRIES.length, destinations: HOME_DESTINATIONS };
   if (screen === "settings") return { focusCount: 3, destinations: [] };
@@ -48,10 +47,9 @@ export function ConsoleShell() {
   const { theme, toggle: toggleTheme } = useTheme(prefs);
   const reducedMotion = useReducedMotion();
 
-  // Derive sound state from prefs on each render so SettingsScreen stays fresh
   const soundState = prefs.read().sound;
 
-  // Dispatch via useState so we can patch focusCount/destinations on screen transitions
+  // Core nav dispatch — patches focusCount/destinations on screen transitions
   const dispatch = useCallback((intent: InputIntent) => {
     setNavState((prev) => {
       const next = navReducer(prev, intent);
@@ -62,22 +60,7 @@ export function ConsoleShell() {
     });
   }, []);
 
-  const handleIntent = useCallback(
-    (intent: InputIntent) => {
-      if (intent === "Select") {
-        toggleTheme();
-        return;
-      }
-      if (intent === "Up" || intent === "Down") play("navigate");
-      else if (intent === "A") play("confirm");
-      else if (intent === "B") play("back");
-      dispatch(intent);
-    },
-    [play, toggleTheme, dispatch]
-  );
-
-  const { buttonHandlers } = useConsoleInput(handleIntent, unlock);
-
+  // Sound/pref helpers defined before handleIntent
   const handleVolumeChange = useCallback(
     (delta: number) => {
       const current = prefs.read().sound;
@@ -91,8 +74,47 @@ export function ConsoleShell() {
   const handleToggleMute = useCallback(() => {
     const current = prefs.read().sound;
     prefs.write({ sound: { ...current, muted: !current.muted } });
-    play("navigate");
+    play("confirm");
   }, [play]);
+
+  // Ref so handleIntent always sees fresh navState without re-creating on every render
+  const navRef = useRef(navState);
+  navRef.current = navState;
+
+  const handleIntent = useCallback(
+    (intent: InputIntent) => {
+      const { screen, focusIndex } = navRef.current;
+
+      if (screen === "settings") {
+        // THEME=0  MUTE=1  VOLUME=2
+        if (intent === "A") {
+          play("confirm");
+          if (focusIndex === 0) toggleTheme();
+          else if (focusIndex === 1) handleToggleMute();
+          else if (focusIndex === 2) handleVolumeChange(0.1);
+          return;
+        }
+        if (intent === "Right" && focusIndex === 2) { handleVolumeChange(0.1); return; }
+        if (intent === "Left"  && focusIndex === 2) { handleVolumeChange(-0.1); return; }
+        // Select only works on THEME row
+        if (intent === "Select") {
+          if (focusIndex === 0) toggleTheme();
+          return;
+        }
+      } else {
+        if (intent === "Select") return; // no-op outside settings
+      }
+
+      if (intent === "Up" || intent === "Down") play("navigate");
+      else if (intent === "A") play("confirm");
+      else if (intent === "B") play("back");
+
+      dispatch(intent);
+    },
+    [play, toggleTheme, handleToggleMute, handleVolumeChange, dispatch]
+  );
+
+  const { buttonHandlers } = useConsoleInput(handleIntent, unlock);
 
   // Determine which entry triggered coming-soon
   const comingSoonEntry =
