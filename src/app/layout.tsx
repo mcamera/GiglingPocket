@@ -30,7 +30,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" data-theme="16bit" className={pixelFont.variable}>
+    <html lang="en" data-theme="16bit" className={pixelFont.variable} suppressHydrationWarning>
       <head>
         {/* Apply persisted theme before first paint — prevents 16bit→DMG flash */}
         <script dangerouslySetInnerHTML={{ __html: PRE_HYDRATION_SCRIPT }} />
