@@ -1,0 +1,62 @@
+export interface StoredPrefs {
+  theme: "16bit" | "dmg";
+  sound: { muted: boolean; volume: number };
+}
+
+export interface PreferenceStore {
+  /** Returns persisted prefs or defaults; never throws on bad/missing data. */
+  read(): StoredPrefs;
+  /** Persists a partial update, merged over current. */
+  write(patch: Partial<StoredPrefs>): void;
+}
+
+const DEFAULTS: StoredPrefs = {
+  theme: "16bit",
+  sound: { muted: false, volume: 0.6 },
+};
+
+const STORAGE_KEY = "gp.prefs";
+
+function clampVolume(v: unknown): number {
+  const n = typeof v === "number" ? v : parseFloat(String(v));
+  if (!isFinite(n)) return DEFAULTS.sound.volume;
+  return Math.min(1, Math.max(0, n));
+}
+
+function parsePrefs(raw: string): StoredPrefs {
+  const parsed = JSON.parse(raw);
+  const theme =
+    parsed?.theme === "dmg" || parsed?.theme === "16bit" ? parsed.theme : DEFAULTS.theme;
+  const muted =
+    typeof parsed?.sound?.muted === "boolean" ? parsed.sound.muted : DEFAULTS.sound.muted;
+  const volume =
+    parsed?.sound?.volume !== undefined ? clampVolume(parsed.sound.volume) : DEFAULTS.sound.volume;
+  return { theme, sound: { muted, volume } };
+}
+
+export class LocalPreferenceStore implements PreferenceStore {
+  read(): StoredPrefs {
+    try {
+      if (typeof window === "undefined") return { ...DEFAULTS, sound: { ...DEFAULTS.sound } };
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return { ...DEFAULTS, sound: { ...DEFAULTS.sound } };
+      return parsePrefs(raw);
+    } catch {
+      return { ...DEFAULTS, sound: { ...DEFAULTS.sound } };
+    }
+  }
+
+  write(patch: Partial<StoredPrefs>): void {
+    if (typeof window === "undefined") return;
+    try {
+      const current = this.read();
+      const next: StoredPrefs = {
+        theme: patch.theme ?? current.theme,
+        sound: patch.sound ?? current.sound,
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // localStorage unavailable (private mode, quota) — silently ignore
+    }
+  }
+}
