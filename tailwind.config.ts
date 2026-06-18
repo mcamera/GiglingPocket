@@ -17,6 +17,7 @@ const config: Config = {
         "btn-face": "var(--color-btn-face)",
         "btn-shadow": "var(--color-btn-shadow)",
         "btn-action": "var(--color-btn-action)",
+        "btn-label": "var(--color-btn-label)",
       },
       backgroundColor: {
         screen: "var(--color-screen)",
@@ -28,12 +29,14 @@ const config: Config = {
       textColor: {
         ink: "var(--color-ink)",
         "ink-muted": "var(--color-ink-muted)",
+        "btn-label": "var(--color-btn-label)",
       },
       fontFamily: {
         pixel: ["var(--font-pixel)", "monospace"],
       },
     },
   },
+  safelist: ["bg-btn-action", "text-btn-label"],
   plugins: [],
 };
 

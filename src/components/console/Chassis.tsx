@@ -47,7 +47,7 @@ function ActionBtn({
     <button
       aria-label={label}
       onClick={onClick}
-      className={`w-10 h-10 rounded-full ${color} font-pixel text-[8px] text-ink font-bold active:brightness-75 select-none touch-manipulation`}
+      className={`w-10 h-10 rounded-full ${color} font-pixel text-[8px] text-btn-label font-bold active:brightness-75 select-none touch-manipulation`}
     >
       {label}
     </button>
@@ -104,17 +104,17 @@ export function Chassis({ children, buttonHandlers }: ChassisProps) {
           </div>
 
           {/* Start / Select */}
-          <div className="flex flex-col gap-2 items-center">
+          <div className="flex flex-col gap-4 items-center">
             <button
               onClick={buttonHandlers.select}
-              className="px-2 py-1 bg-btn-face rounded font-pixel text-[6px] text-ink-muted active:brightness-75 select-none touch-manipulation"
+              className="px-3 py-2 bg-btn-face rounded font-pixel text-[8px] text-btn-label active:brightness-75 select-none touch-manipulation"
               aria-label="Select"
             >
               SELECT
             </button>
             <button
               onClick={buttonHandlers.start}
-              className="px-2 py-1 bg-btn-face rounded font-pixel text-[6px] text-ink-muted active:brightness-75 select-none touch-manipulation"
+              className="px-3 py-2 bg-btn-face rounded font-pixel text-[8px] text-btn-label active:brightness-75 select-none touch-manipulation"
               aria-label="Start"
             >
               START
