@@ -94,7 +94,7 @@ on-screen D-pad/A/B → focus always visible, each interaction sounds. No networ
 - [X] T029 [US1] Build `HomeScreen` in `src/components/console/screens/HomeScreen.tsx`: render `MenuEntry` list, drive selection from `NavState.focusIndex`, play navigate SFX on move
 - [X] T030 [US1] Compose `ConsoleShell` in `src/components/console/ConsoleShell.tsx`: own `navReducer` state, route boot→home, wire input→reducer→SFX, mount Chassis + active screen (Start/Select are safe no-ops until US3 wires Settings + theme toggle)
 - [X] T031 [US1] Mount `ConsoleShell` in `src/app/page.tsx`
-- [ ] T032 [US1] Manual verification against quickstart.md steps 1–3 (boot, keyboard nav, on-screen nav parity) + deployable checkpoint
+- [X] T032 [US1] Manual verification against quickstart.md steps 1–3 (boot, keyboard nav, on-screen nav parity) + deployable checkpoint
 
 **Checkpoint**: US1 is fully functional and demoable on its own — this is the MVP.
 
@@ -110,7 +110,7 @@ Back → home with prior entry focused. No dead ends or errors.
 
 - [X] T033 [P] [US2] Build `ComingSoonScreen` in `src/components/console/screens/ComingSoonScreen.tsx`: parameterized by originating mode, short future-purpose blurb, retro styling
 - [X] T034 [US2] Wire coming-soon routing in `src/components/console/ConsoleShell.tsx`: `available`→real screen, `coming-soon`→ComingSoonScreen; confirm B-pop restores home focus (data-model focus-restore)
-- [ ] T035 [US2] Manual verification against quickstart.md step 4 (coming-soon + back) + deployable checkpoint
+- [X] T035 [US2] Manual verification against quickstart.md step 4 (coming-soon + back) + deployable checkpoint
 
 **Checkpoint**: US1 + US2 both work independently.
 
@@ -128,7 +128,7 @@ choices persist across reloads.
 - [X] T037 [US3] Extend `useSound` persistence binding so mute/volume changes write through `PreferenceStore`
 - [X] T038 [US3] Build `SettingsScreen` in `src/components/console/screens/SettingsScreen.tsx`: theme toggle (DMG opt-in) + mute toggle + volume control, all navigable via console input
 - [X] T039 [US3] Wire the home `Settings` entry (`available`) to `SettingsScreen` in `src/components/console/ConsoleShell.tsx`; wire the `Start` shortcut to reach Settings and the `Select` intent to `useTheme.toggle()` (theme side effect) per FR-018
-- [ ] T040 [US3] Manual verification against quickstart.md steps 5–7 (theme, sound, persistence) + deployable checkpoint
+- [X] T040 [US3] Manual verification against quickstart.md steps 5–7 (theme, sound, persistence) + deployable checkpoint
 
 **Checkpoint**: All three user stories independently functional.
 
