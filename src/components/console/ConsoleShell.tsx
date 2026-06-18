@@ -47,7 +47,7 @@ export function ConsoleShell() {
   const { theme, toggle: toggleTheme } = useTheme(prefs);
   const reducedMotion = useReducedMotion();
 
-  const soundState = prefs.read().sound;
+  const [soundState, setSoundState] = useState(() => prefs.read().sound);
 
   // Core nav dispatch — patches focusCount/destinations on screen transitions
   const dispatch = useCallback((intent: InputIntent) => {
@@ -65,7 +65,9 @@ export function ConsoleShell() {
     (delta: number) => {
       const current = prefs.read().sound;
       const next = Math.min(1, Math.max(0, Math.round((current.volume + delta) * 10) / 10));
-      prefs.write({ sound: { ...current, volume: next } });
+      const newSound = { ...current, volume: next };
+      prefs.write({ sound: newSound });
+      setSoundState(newSound);
       play("navigate");
     },
     [play]
@@ -73,7 +75,9 @@ export function ConsoleShell() {
 
   const handleToggleMute = useCallback(() => {
     const current = prefs.read().sound;
-    prefs.write({ sound: { ...current, muted: !current.muted } });
+    const newSound = { ...current, muted: !current.muted };
+    prefs.write({ sound: newSound });
+    setSoundState(newSound);
     play("confirm");
   }, [play]);
 

@@ -24,6 +24,8 @@ export class WebAudioSoundEngine implements SoundEngine {
   private gainNode: GainNode | null = null;
   private buffers = new Map<SfxId, AudioBuffer>();
   private _isUnlocked = false;
+  private _isReady = false; // unlocked + buffers loaded
+  private pendingQueue: SfxId[] = [];
   private muted = false;
   private volume = 0.6;
 
@@ -59,16 +61,29 @@ export class WebAudioSoundEngine implements SoundEngine {
       }
     });
     await Promise.all(fetches);
+    if (this._isUnlocked) {
+      this._isReady = true;
+      const queue = this.pendingQueue.splice(0);
+      for (const id of queue) this.playImmediate(id);
+    }
   }
 
   play(id: SfxId): void {
-    if (!this._isUnlocked || !this.context || !this.gainNode) return;
     if (!VALID_SFX_IDS.includes(id)) {
       if (process.env.NODE_ENV !== "production") {
         console.warn(`[SoundEngine] Unknown SfxId: ${id}`);
       }
       return;
     }
+    if (!this._isReady) {
+      this.pendingQueue.push(id);
+      return;
+    }
+    this.playImmediate(id);
+  }
+
+  private playImmediate(id: SfxId): void {
+    if (!this.context || !this.gainNode) return;
     const buffer = this.buffers.get(id);
     if (!buffer) return;
     const source = this.context.createBufferSource();
