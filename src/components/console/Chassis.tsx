@@ -123,8 +123,8 @@ export function Chassis({ children, buttonHandlers }: ChassisProps) {
 
           {/* A / B buttons */}
           <div className="flex gap-2 flex-shrink-0">
-            <ActionBtn label="B" onClick={buttonHandlers.b} color="bg-highlight" />
-            <ActionBtn label="A" onClick={buttonHandlers.a} color="bg-highlight" />
+            <ActionBtn label="B" onClick={buttonHandlers.b} color="bg-btn-action" />
+            <ActionBtn label="A" onClick={buttonHandlers.a} color="bg-btn-action" />
           </div>
         </div>
       </div>

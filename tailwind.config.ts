@@ -16,12 +16,14 @@ const config: Config = {
         highlight: "var(--color-highlight)",
         "btn-face": "var(--color-btn-face)",
         "btn-shadow": "var(--color-btn-shadow)",
+        "btn-action": "var(--color-btn-action)",
       },
       backgroundColor: {
         screen: "var(--color-screen)",
         chassis: "var(--color-chassis)",
         highlight: "var(--color-highlight)",
         "btn-face": "var(--color-btn-face)",
+        "btn-action": "var(--color-btn-action)",
       },
       textColor: {
         ink: "var(--color-ink)",

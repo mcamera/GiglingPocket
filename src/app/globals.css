@@ -15,16 +15,18 @@
   --color-highlight: #8878f0;
   --color-btn-face: #4a4a6a;
   --color-btn-shadow: #1a1a2e;
+  --color-btn-action: #8878f0;
 }
 
 [data-theme="dmg"] {
   --color-screen: #9bbc0f;
-  --color-chassis: #8bac0f;
+  --color-chassis: #3a3a3a;     /* dark charcoal — clearly distinct from screen */
   --color-ink: #0f380f;
   --color-ink-muted: #306230;
   --color-highlight: #0f380f;
-  --color-btn-face: #7a8a24;
-  --color-btn-shadow: #0f380f;
+  --color-btn-face: #5a5a5a;    /* medium gray for D-pad + start/select */
+  --color-btn-shadow: #1a1a1a;
+  --color-btn-action: #8aaa14;  /* bright olive for A/B — contrast 6.5:1 with ink */
 }
 
 /* ------------------------------------------------------------------ */
