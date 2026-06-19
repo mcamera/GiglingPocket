@@ -21,8 +21,22 @@ export interface GiglingSummary {
   faction: string;
 }
 
+export interface StatRange {
+  min: number;
+  max: number;
+}
+
+export interface GiglingRanges {
+  start: StatRange;
+  speed: StatRange;
+  stamina: StatRange;
+  finish: StatRange;
+}
+
 export interface Gigling extends GiglingSummary {
   stats: GiglingStats;
+  /** Race-time performance bounds from giglingracing.com racePublic — not the 0-10 game attributes */
+  ranges: GiglingRanges | null;
   gender: string;
   trackPreference: string | null;
   traits: Trait[];

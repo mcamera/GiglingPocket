@@ -1,6 +1,7 @@
 import { phaseToStatus } from "./phase";
 import type {
   Gigling,
+  GiglingRanges,
   GiglingSummary,
   GiglingStats,
   ItemEvent,
@@ -97,6 +98,7 @@ export function toGigling(raw: unknown): Gigling {
     return {
       ...toGiglingSummary(raw),
       stats: { start: 0, speed: 0, stamina: 0, finish: 0 },
+      ranges: null,
       gender: "",
       trackPreference: null,
       traits: [],
@@ -110,14 +112,19 @@ export function toGigling(raw: unknown): Gigling {
     ? (r.racePublic as Record<string, unknown>)
     : null;
 
-  const stats = racePublic
+  // racePublic ranges are race-time performance bounds (e.g. startRange.max=100),
+  // not the 0-10 attribute values the game UI shows — keep stats as 0 until we
+  // find the endpoint that returns actual attribute values.
+  const stats = toStats(r.stats ?? r.baseStats);
+
+  const ranges: GiglingRanges | null = racePublic
     ? {
-        start: rangeMax(racePublic.startRange),
-        speed: rangeMax(racePublic.speedRange),
-        stamina: rangeMax(racePublic.staminaRange),
-        finish: rangeMax(racePublic.finishRange),
+        start: { min: num((racePublic.startRange as Record<string,unknown>)?.min), max: rangeMax(racePublic.startRange) },
+        speed: { min: num((racePublic.speedRange as Record<string,unknown>)?.min), max: rangeMax(racePublic.speedRange) },
+        stamina: { min: num((racePublic.staminaRange as Record<string,unknown>)?.min), max: rangeMax(racePublic.staminaRange) },
+        finish: { min: num((racePublic.finishRange as Record<string,unknown>)?.min), max: rangeMax(racePublic.finishRange) },
       }
-    : toStats(r.stats ?? r.baseStats ?? raw);
+    : null;
 
   const elo = racePublic && typeof racePublic.elo === "number"
     ? racePublic.elo
@@ -131,6 +138,7 @@ export function toGigling(raw: unknown): Gigling {
   return {
     ...toGiglingSummary(raw),
     stats,
+    ranges,
     gender: str(r.gender),
     trackPreference: r.trackPreference != null ? str(r.trackPreference) : null,
     traits,
