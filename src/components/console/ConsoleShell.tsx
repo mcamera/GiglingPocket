@@ -184,6 +184,10 @@ export function ConsoleShell() {
     undefined
   );
 
+  const handlePlayerFocusCountChange = useCallback((count: number) => {
+    setNavState((prev) => ({ ...prev, focusCount: count }));
+  }, []);
+
   const navigateToLiveRace = useCallback((raceId: string) => {
     setSelectedRaceId(raceId);
     setNavState((prev) => ({
@@ -365,11 +369,7 @@ export function ConsoleShell() {
             apiClient={apiClient}
             socket={raceSocket}
             onNavigateToLiveRace={navigateToLiveRace}
-            onFocusCountChange={(count) =>
-              setNavState((prev) =>
-                prev.screen === navState.screen ? { ...prev, focusCount: count } : prev,
-              )
-            }
+            onFocusCountChange={handlePlayerFocusCountChange}
           />
         );
 

@@ -4,9 +4,10 @@ import type { PendingClaim } from "./types";
 
 /** Extracts unique petIds from race history for the given address. */
 function extractPetIds(raw: unknown, address: string): { petId: string; raceId: string }[] {
+  const r = raw as Record<string, unknown> | null;
   const rows = Array.isArray(raw)
     ? raw
-    : ((raw as Record<string, unknown>)?.data as unknown[] | undefined) ?? [];
+    : (r?.races ?? r?.data ?? []) as unknown[];
 
   const pairs: { petId: string; raceId: string }[] = [];
   const seen = new Set<string>();
@@ -21,7 +22,7 @@ function extractPetIds(raw: unknown, address: string): { petId: string; raceId: 
     const phase = typeof r.phase === "number" ? r.phase : -1;
     if (phase !== 3) continue;
 
-    const participants = r.participants ?? r.pets ?? r.racers ?? r.entries;
+    const participants = r.participants ?? r.entries ?? r.pets ?? r.racers;
     if (Array.isArray(participants)) {
       for (const p of participants) {
         const pr = p as Record<string, unknown>;

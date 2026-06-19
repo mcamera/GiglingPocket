@@ -10,9 +10,10 @@ type RosterState = "idle" | "loading" | "ready" | "empty" | "invalid" | "error";
 
 /** Extract unique pet/gigling IDs from a raw race-history response. */
 function extractPetIds(raw: unknown, address: string): string[] {
+  const r = raw as Record<string, unknown> | null;
   const rows = Array.isArray(raw)
     ? raw
-    : ((raw as Record<string, unknown>)?.data as unknown[] | undefined) ?? [];
+    : (r?.races ?? r?.data ?? []) as unknown[];
 
   const ids = new Set<string>();
   const addr = address.toLowerCase();
@@ -25,7 +26,7 @@ function extractPetIds(raw: unknown, address: string): string[] {
     if (direct != null) { ids.add(String(direct)); continue; }
 
     // Participants array — find the one whose owner matches the address
-    const participants = r.participants ?? r.pets ?? r.racers;
+    const participants = r.participants ?? r.entries ?? r.pets ?? r.racers;
     if (Array.isArray(participants)) {
       for (const p of participants) {
         const pr = p as Record<string, unknown>;
