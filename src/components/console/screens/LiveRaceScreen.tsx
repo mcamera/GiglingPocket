@@ -130,7 +130,7 @@ export function LiveRaceScreen({
       </div>
 
       <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted">
-        B BACK
+        ↑↓ MOVE &nbsp; B BACK
       </div>
     </div>
   );

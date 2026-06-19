@@ -174,10 +174,10 @@ error, rest of app usable (FR-015/FR-016).
 
 **Purpose**: Identity continuity, resilience polish, and ship.
 
-- [ ] T042 [P] Identity pass: confirm chassis/pixel font/focus cursor/palette tokens match P1 across all four screens in both 16-bit and DMG themes (FR-018, SC-006)
-- [ ] T043 [P] Replace placeholder SFX in `public/sfx/` with final `race-start`/`item-used`/`race-end` assets; verify levels through the master gain bus
-- [ ] T044 Responsive check 320–1920px for race list, live race, roster, leaderboard (no overflow/clipping inside the chassis screen)
-- [ ] T045 Resilience pass: verify dropped-socket → last-known-state + "reconnecting" + poll recovery on `LiveRaceScreen`, and abort-on-unmount/re-query for all hooks
+- [x] T042 [P] Identity pass: confirm chassis/pixel font/focus cursor/palette tokens match P1 across all four screens in both 16-bit and DMG themes (FR-018, SC-006)
+- [x] T043 [P] Replace placeholder SFX in `public/sfx/` with final `race-start`/`item-used`/`race-end` assets; verify levels through the master gain bus
+- [x] T044 Responsive check 320–1920px for race list, live race, roster, leaderboard (no overflow/clipping inside the chassis screen)
+- [x] T045 Resilience pass: verify dropped-socket → last-known-state + "reconnecting" + poll recovery on `LiveRaceScreen`, and abort-on-unmount/re-query for all hooks
 - [ ] T046 Run the quickstart.md demo path end-to-end on real Gigaverse data with zero wallet interaction; assert time from Home to a live race view is < 30s on throttled 4G (SC-001); confirm `npm test && npm run lint` green and `main`-deployable
 - [ ] T047 Open PR `feat(002): spectator mode` to `main`; body references this tasks.md (constitution Git workflow)
 
