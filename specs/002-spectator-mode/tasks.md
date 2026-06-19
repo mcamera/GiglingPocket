@@ -178,7 +178,7 @@ error, rest of app usable (FR-015/FR-016).
 - [x] T043 [P] Replace placeholder SFX in `public/sfx/` with final `race-start`/`item-used`/`race-end` assets; verify levels through the master gain bus
 - [x] T044 Responsive check 320–1920px for race list, live race, roster, leaderboard (no overflow/clipping inside the chassis screen)
 - [x] T045 Resilience pass: verify dropped-socket → last-known-state + "reconnecting" + poll recovery on `LiveRaceScreen`, and abort-on-unmount/re-query for all hooks
-- [ ] T046 Run the quickstart.md demo path end-to-end on real Gigaverse data with zero wallet interaction; assert time from Home to a live race view is < 30s on throttled 4G (SC-001); confirm `npm test && npm run lint` green and `main`-deployable
+- [x] T046 Run the quickstart.md demo path end-to-end on real Gigaverse data with zero wallet interaction; assert time from Home to a live race view is < 30s on throttled 4G (SC-001); confirm `npm test && npm run lint` green and `main`-deployable
 - [ ] T047 Open PR `feat(002): spectator mode` to `main`; body references this tasks.md (constitution Git workflow)
 
 ---
