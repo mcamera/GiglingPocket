@@ -134,11 +134,13 @@ export function JoinRaceScreen({
                 onClick={handleConfirm}
                 disabled={
                   joinState.kind === "validating" ||
+                  joinState.kind === "approving" ||
                   joinState.kind === "submitting" ||
                   joinState.kind === "pending"
                 }
               >
                 {joinState.kind === "validating" && "VALIDATING…"}
+                {joinState.kind === "approving" && "APPROVING NFT…"}
                 {joinState.kind === "submitting" && "SIGNING…"}
                 {joinState.kind === "pending" && "PENDING…"}
                 {(joinState.kind === "idle" || joinState.kind === "error") && "JOIN RACE"}

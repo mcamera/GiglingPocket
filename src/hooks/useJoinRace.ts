@@ -7,6 +7,7 @@ import { useTxStatus } from "../lib/chain/TxStatusContext";
 export type JoinRaceState =
   | { kind: "idle" }
   | { kind: "validating" }
+  | { kind: "approving" }
   | { kind: "submitting" }
   | { kind: "pending"; hash: string }
   | { kind: "success"; hash: string }
@@ -41,6 +42,15 @@ export function useJoinRace(chainClient: PetRacingClient | null, address: string
 
       try {
         const feeWei = await chainClient.getRaceJoinFee(raceId, address);
+
+        // GigaPetNFT must approve PetRacingSystem as operator before first joinRace
+        const approved = await chainClient.isNftApproved(address);
+        if (!approved) {
+          setState({ kind: "approving" });
+          setTxState({ kind: "submitting" });
+          const { hash: approveHash } = await chainClient.approveNft();
+          await chainClient.waitForReceipt(approveHash);
+        }
 
         setState({ kind: "submitting" });
         setTxState({ kind: "submitting" });

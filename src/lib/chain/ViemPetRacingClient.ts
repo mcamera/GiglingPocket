@@ -1,8 +1,8 @@
 import type { PublicClient } from "viem";
 import type { AbstractClient } from "@abstract-foundation/agw-client";
 import type { PetRacingClient } from "./PetRacingClient";
-import { PET_RACING_ABI } from "./abi";
-import { PET_RACING_ADDRESS } from "./constants";
+import { PET_RACING_ABI, GIGA_PET_NFT_ABI } from "./abi";
+import { PET_RACING_ADDRESS, GIGA_PET_NFT_ADDRESS } from "./constants";
 
 type PetPayoutResult = {
   amount: bigint;
@@ -59,6 +59,25 @@ export class ViemPetRacingClient implements PetRacingClient {
       raceAmount: result[2],
       jackpotAmount: result[3],
     };
+  }
+
+  async isNftApproved(ownerAddress: string): Promise<boolean> {
+    return this.publicClient.readContract({
+      address: GIGA_PET_NFT_ADDRESS,
+      abi: GIGA_PET_NFT_ABI,
+      functionName: "isApprovedForAll",
+      args: [ownerAddress as `0x${string}`, PET_RACING_ADDRESS],
+    }) as Promise<boolean>;
+  }
+
+  async approveNft(): Promise<{ hash: string }> {
+    const hash = await this.abstractClient.writeContract({
+      address: GIGA_PET_NFT_ADDRESS,
+      abi: GIGA_PET_NFT_ABI,
+      functionName: "setApprovalForAll",
+      args: [PET_RACING_ADDRESS, true],
+    });
+    return { hash };
   }
 
   async joinRace(input: {

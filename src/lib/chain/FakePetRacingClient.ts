@@ -5,9 +5,11 @@ export class FakePetRacingClient implements PetRacingClient {
   fee = 500_000_000_000_000n; // 0.0005 ETH default
   canRaceResult = true;
   cooldownEnd = 0;
+  nftApproved = true;
   payouts: Record<string, { amount: bigint; claimed: boolean; raceAmount: bigint; jackpotAmount: bigint }> = {};
   joinResult: { hash: string } | Error = { hash: "0xfakejoin" };
   claimResult: { hash: string } | Error = { hash: "0xfakeclaim" };
+  approveResult: { hash: string } | Error = { hash: "0xfakeapprove" };
   receiptStatus: "success" | "reverted" = "success";
 
   async getRaceJoinFee(_raceId: string, _playerAddress: string): Promise<bigint> {
@@ -34,6 +36,16 @@ export class FakePetRacingClient implements PetRacingClient {
         jackpotAmount: 0n,
       }
     );
+  }
+
+  async isNftApproved(_ownerAddress: string): Promise<boolean> {
+    return this.nftApproved;
+  }
+
+  async approveNft(): Promise<{ hash: string }> {
+    if (this.approveResult instanceof Error) throw this.approveResult;
+    this.nftApproved = true;
+    return this.approveResult;
   }
 
   async joinRace(_input: { raceId: string; petId: string; feeWei: bigint }): Promise<{ hash: string }> {

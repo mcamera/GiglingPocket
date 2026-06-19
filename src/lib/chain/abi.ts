@@ -66,3 +66,27 @@ export const PET_RACING_ABI = [
     outputs: [],
   },
 ] as const;
+
+// Minimal ABI for GigaPetNFT — only the approval check + grant needed for joinRace
+export const GIGA_PET_NFT_ABI = [
+  {
+    name: "isApprovedForAll",
+    type: "function",
+    stateMutability: "view",
+    inputs: [
+      { name: "owner", type: "address" },
+      { name: "operator", type: "address" },
+    ],
+    outputs: [{ type: "bool" }],
+  },
+  {
+    name: "setApprovalForAll",
+    type: "function",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "operator", type: "address" },
+      { name: "approved", type: "bool" },
+    ],
+    outputs: [],
+  },
+] as const;

@@ -15,6 +15,12 @@ export interface PetRacingClient {
     petId: string,
   ): Promise<{ amount: bigint; claimed: boolean; raceAmount: bigint; jackpotAmount: bigint }>;
 
+  /** Whether PetRacingSystem is approved as NFT operator for the given owner address. */
+  isNftApproved(ownerAddress: string): Promise<boolean>;
+
+  /** Grant PetRacingSystem operator approval on GigaPetNFT (one-time, required before first join). */
+  approveNft(): Promise<{ hash: string }>;
+
   /** Submit joinRace on Abstract (chainId 2741). hookData = "0x" for races with no hook. */
   joinRace(input: {
     raceId: string;
