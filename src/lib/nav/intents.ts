@@ -1,6 +1,9 @@
 export type InputIntent = "Up" | "Down" | "Left" | "Right" | "A" | "B" | "Start" | "Select";
 
-export type ScreenId = "boot" | "home" | "settings" | "coming-soon";
+export type ScreenId =
+  | "boot" | "home" | "settings" | "coming-soon"
+  | "spectator-menu" | "race-list" | "live-race"
+  | "roster" | "gigling-detail" | "leaderboard";
 
 export interface NavState {
   screen: ScreenId;

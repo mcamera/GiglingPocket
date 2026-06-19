@@ -1,4 +1,4 @@
-export type SfxId = "boot" | "navigate" | "confirm" | "back" | "error";
+export type SfxId = "boot" | "navigate" | "confirm" | "back" | "error" | "race-start" | "item-used" | "race-end";
 
 export interface SoundEngine {
   /** Resume/create the AudioContext. MUST be called from a user-gesture handler. */
@@ -13,7 +13,7 @@ export interface SoundEngine {
   setGain(muted: boolean, volume: number): void;
 }
 
-const VALID_SFX_IDS: SfxId[] = ["boot", "navigate", "confirm", "back", "error"];
+const VALID_SFX_IDS: SfxId[] = ["boot", "navigate", "confirm", "back", "error", "race-start", "item-used", "race-end"];
 
 function clampVolume(v: number): number {
   return Math.min(1, Math.max(0, v));

@@ -1,0 +1,47 @@
+"use client";
+
+import { FocusCursor } from "../FocusCursor";
+
+const SPECTATOR_ENTRIES = [
+  { id: "races", label: "Races", hint: "Watch live races" },
+  { id: "roster", label: "Roster", hint: "Look up giglings" },
+  { id: "leaderboard", label: "Leaderboard", hint: "ELO rankings" },
+] as const;
+
+interface SpectatorMenuScreenProps {
+  focusIndex: number;
+}
+
+export function SpectatorMenuScreen({ focusIndex }: SpectatorMenuScreenProps) {
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center bg-screen p-4 font-pixel">
+      <div className="text-highlight text-[11px] sm:text-[8px] mb-2 tracking-widest uppercase">
+        Spectator
+      </div>
+      <div className="text-ink-muted text-[9px] sm:text-[6px] mb-8">
+        No wallet required
+      </div>
+
+      <nav className="space-y-4 w-full max-w-[200px] sm:max-w-[160px]" aria-label="Spectator menu">
+        {SPECTATOR_ENTRIES.map((entry, i) => (
+          <FocusCursor key={entry.id} active={i === focusIndex}>
+            <div
+              className="text-[11px] sm:text-[8px] pl-4 py-1 uppercase tracking-wider"
+              role="menuitem"
+              aria-current={i === focusIndex ? true : undefined}
+            >
+              {entry.label}
+              <div className="text-ink-muted text-[9px] sm:text-[6px] lowercase tracking-normal mt-0.5">
+                {entry.hint}
+              </div>
+            </div>
+          </FocusCursor>
+        ))}
+      </nav>
+
+      <div className="absolute bottom-3 text-ink-muted text-[9px] sm:text-[6px] text-center">
+        ↑↓ MOVE &nbsp; A SELECT &nbsp; B BACK
+      </div>
+    </div>
+  );
+}

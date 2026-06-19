@@ -1,0 +1,136 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
+import type { Gigling } from "../../../lib/racing/types";
+import { useRoster } from "../../../hooks/useRoster";
+import { GiglingRow } from "../race/GiglingRow";
+
+interface RosterScreenProps {
+  focusIndex: number;
+  apiClient: RacingApiClient;
+  onSelectGigling: (gigling: Gigling) => void;
+}
+
+export function RosterScreen({ focusIndex, apiClient, onSelectGigling }: RosterScreenProps) {
+  const [addressInput, setAddressInput] = useState("");
+  const { giglings, state, lookup } = useRoster(apiClient);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const virtualizer = useVirtualizer({
+    count: giglings.length,
+    getScrollElement: () => listRef.current,
+    estimateSize: () => 40,
+    overscan: 5,
+  });
+
+  const handleSubmit = () => {
+    lookup(addressInput);
+  };
+
+  return (
+    <div className="w-full h-full flex flex-col bg-screen font-pixel">
+      {/* Header */}
+      <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted">
+        <div className="text-[10px] sm:text-[7px] text-highlight uppercase tracking-widest mb-2">
+          Roster
+        </div>
+        <div className="flex gap-1">
+          <input
+            type="text"
+            value={addressInput}
+            onChange={(e) => setAddressInput(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
+            placeholder="0x…"
+            className="flex-1 bg-screen border border-ink-muted text-ink text-[9px] sm:text-[6px] px-2 py-1 outline-none focus:border-highlight min-w-0"
+            aria-label="Wallet address"
+          />
+          <button
+            onClick={handleSubmit}
+            className="border border-ink-muted px-2 text-[9px] sm:text-[6px] text-ink-muted hover:text-ink hover:border-highlight flex-shrink-0"
+          >
+            GO
+          </button>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="flex-1 overflow-hidden" ref={listRef}>
+        {(state === "idle") && (
+          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted px-4 text-center">
+            Enter an address to view giglings
+          </div>
+        )}
+
+        {state === "loading" && (
+          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+            LOADING…
+          </div>
+        )}
+
+        {state === "invalid" && (
+          <div className="flex flex-col items-center justify-center h-full gap-2 px-4">
+            <div className="text-[10px] sm:text-[7px] text-ink-muted">Invalid address</div>
+            <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
+              Enter a valid 0x wallet address
+            </div>
+          </div>
+        )}
+
+        {state === "error" && (
+          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted px-4 text-center">
+            Failed to load roster — check connection
+          </div>
+        )}
+
+        {state === "empty" && (
+          <div className="flex flex-col items-center justify-center h-full gap-2 px-4">
+            <div className="text-[10px] sm:text-[7px] text-ink-muted">No giglings found</div>
+            <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
+              This address has no giglings
+            </div>
+          </div>
+        )}
+
+        {state === "ready" && (
+          <div
+            style={{ height: `${virtualizer.getTotalSize()}px`, position: "relative" }}
+          >
+            {virtualizer.getVirtualItems().map((vItem) => {
+              const gigling = giglings[vItem.index];
+              return (
+                <div
+                  key={vItem.key}
+                  style={{
+                    position: "absolute",
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    transform: `translateY(${vItem.start}px)`,
+                    height: `${vItem.size}px`,
+                  }}
+                >
+                  <button
+                    className="w-full h-full text-left"
+                    onClick={() => onSelectGigling(gigling)}
+                    tabIndex={-1}
+                  >
+                    <GiglingRow
+                      gigling={gigling}
+                      active={vItem.index === focusIndex}
+                    />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted">
+        ↑↓ MOVE &nbsp; A SELECT &nbsp; B BACK
+      </div>
+    </div>
+  );
+}

@@ -13,14 +13,28 @@ import { BootSequence } from "./BootSequence";
 import { HomeScreen } from "./screens/HomeScreen";
 import { ComingSoonScreen } from "./screens/ComingSoonScreen";
 import { SettingsScreen } from "./screens/SettingsScreen";
+import { SpectatorMenuScreen } from "./screens/SpectatorMenuScreen";
+import { RaceListScreen } from "./screens/RaceListScreen";
+import { LiveRaceScreen } from "./screens/LiveRaceScreen";
+import { RosterScreen } from "./screens/RosterScreen";
+import { GiglingDetailScreen } from "./screens/GiglingDetailScreen";
+import { LeaderboardScreen } from "./screens/LeaderboardScreen";
+import type { Gigling } from "../../lib/racing/types";
+import { HttpRacingApiClient } from "../../lib/racing/RacingApiClient";
+import { GigaSocketRaceSocket } from "../../lib/racing/RaceSocket";
 
 const prefs = new LocalPreferenceStore();
+const apiClient = new HttpRacingApiClient();
+const raceSocket = new GigaSocketRaceSocket();
 
 const HOME_DESTINATIONS = MENU_ENTRIES.map((e) => e.destination);
+
+const SPECTATOR_DESTINATIONS: ScreenId[] = ["race-list", "roster", "leaderboard"];
 
 function screenDefaults(screen: ScreenId): Pick<NavState, "focusCount" | "destinations"> {
   if (screen === "home") return { focusCount: MENU_ENTRIES.length, destinations: HOME_DESTINATIONS };
   if (screen === "settings") return { focusCount: 3, destinations: [] };
+  if (screen === "spectator-menu") return { focusCount: 3, destinations: SPECTATOR_DESTINATIONS };
   return { focusCount: 1, destinations: [] };
 }
 
@@ -54,6 +68,9 @@ export function ConsoleShell() {
   const { theme, toggle: toggleTheme } = useTheme(prefs);
   const reducedMotion = useReducedMotion();
   const [soundState, setSoundState] = useState(() => prefs.read().sound);
+  const [selectedRaceId, setSelectedRaceId] = useState<string | null>(null);
+  const [selectedGigling, setSelectedGigling] = useState<Gigling | null>(null);
+  const raceIdsRef = useRef<string[]>([]);
 
   // Handle "PRESS START" — unlocks audio then starts boot animation
   const handleStart = useCallback(() => {
@@ -106,6 +123,24 @@ export function ConsoleShell() {
   const handleIntent = useCallback(
     (intent: InputIntent) => {
       const { screen, focusIndex } = navRef.current;
+
+      if (screen === "race-list" && intent === "A") {
+        const raceId = raceIdsRef.current[focusIndex];
+        if (raceId) {
+          setSelectedRaceId(raceId);
+          play("confirm");
+          setNavState((prev) => ({
+            ...prev,
+            screen: "live-race",
+            stack: [...prev.stack, prev.screen],
+            savedFoci: [...prev.savedFoci, prev.focusIndex],
+            focusIndex: 0,
+            focusCount: 1,
+            destinations: [],
+          }));
+        }
+        return;
+      }
 
       if (screen === "settings") {
         if (intent === "A") {
@@ -191,6 +226,108 @@ export function ConsoleShell() {
             onToggleMute={handleToggleMute}
             onVolumeUp={() => handleVolumeChange(0.1)}
             onVolumeDown={() => handleVolumeChange(-0.1)}
+          />
+        );
+
+      case "spectator-menu":
+        return <SpectatorMenuScreen focusIndex={navState.focusIndex} />;
+
+      case "race-list":
+        return (
+          <RaceListScreen
+            focusIndex={navState.focusIndex}
+            apiClient={apiClient}
+            socket={raceSocket}
+            onFocusCountChange={(count) =>
+              setNavState((prev) =>
+                prev.screen === "race-list" ? { ...prev, focusCount: count } : prev
+              )
+            }
+            onRaceIdsChange={(ids) => { raceIdsRef.current = ids; }}
+            onSelectRace={(raceId) => {
+              setSelectedRaceId(raceId);
+              play("confirm");
+              setNavState((prev) => ({
+                ...prev,
+                screen: "live-race",
+                stack: [...prev.stack, prev.screen],
+                savedFoci: [...prev.savedFoci, prev.focusIndex],
+                focusIndex: 0,
+                focusCount: 1,
+                destinations: [],
+              }));
+            }}
+          />
+        );
+
+      case "live-race":
+        return (
+          <LiveRaceScreen
+            raceId={selectedRaceId ?? ""}
+            apiClient={apiClient}
+            socket={raceSocket}
+            playSfx={play}
+            onViewGigling={(gigling) => {
+              setSelectedGigling(gigling);
+              setNavState((prev) => ({
+                ...prev,
+                screen: "gigling-detail",
+                stack: [...prev.stack, prev.screen],
+                savedFoci: [...prev.savedFoci, prev.focusIndex],
+                focusIndex: 0,
+                focusCount: 1,
+                destinations: [],
+              }));
+            }}
+          />
+        );
+
+      case "roster":
+        return (
+          <RosterScreen
+            focusIndex={navState.focusIndex}
+            apiClient={apiClient}
+            onSelectGigling={(gigling) => {
+              setSelectedGigling(gigling);
+              play("confirm");
+              setNavState((prev) => ({
+                ...prev,
+                screen: "gigling-detail",
+                stack: [...prev.stack, prev.screen],
+                savedFoci: [...prev.savedFoci, prev.focusIndex],
+                focusIndex: 0,
+                focusCount: 1,
+                destinations: [],
+              }));
+            }}
+          />
+        );
+
+      case "gigling-detail":
+        return selectedGigling ? (
+          <GiglingDetailScreen gigling={selectedGigling} />
+        ) : (
+          <HomeScreen focusIndex={0} />
+        );
+
+      case "leaderboard":
+        return (
+          <LeaderboardScreen
+            focusIndex={navState.focusIndex}
+            apiClient={apiClient}
+            onSelectGigling={(gigling) => {
+              setSelectedGigling(gigling);
+              play("confirm");
+              setNavState((prev) => ({
+                ...prev,
+                screen: "gigling-detail",
+                stack: [...prev.stack, prev.screen],
+                savedFoci: [...prev.savedFoci, prev.focusIndex],
+                focusIndex: 0,
+                focusCount: 1,
+                destinations: [],
+              }));
+            }}
           />
         );
 
