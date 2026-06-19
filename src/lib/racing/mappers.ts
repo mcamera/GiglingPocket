@@ -20,21 +20,34 @@ function num(v: unknown, fallback = 0): number {
   return typeof v === "number" ? v : fallback;
 }
 
-function shortId(id: string): string {
-  return id.length > 6 ? `…${id.slice(-5)}` : id;
-}
 
 const VALID_RARITIES = new Set<string>(["uncommon", "rare", "epic", "legendary", "giga"]);
 
+// giglingracing.com returns rarity as a number (1–5)
+const RARITY_BY_NUMBER: Record<number, Rarity> = {
+  1: "uncommon",
+  2: "rare",
+  3: "epic",
+  4: "legendary",
+  5: "giga",
+};
+
 function toRarity(v: unknown): Rarity {
+  if (typeof v === "number") return RARITY_BY_NUMBER[v] ?? "uncommon";
   const s = str(v).toLowerCase();
   return VALID_RARITIES.has(s) ? (s as Rarity) : "uncommon";
+}
+
+function rangeMax(v: unknown): number {
+  if (v && typeof v === "object") return num((v as Record<string, unknown>).max);
+  return 0;
 }
 
 function toTrait(raw: unknown): Trait | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
-  const stars = num(r.stars ?? r.star_count, 1);
+  // giglingracing.com uses `tier` (1-3 or null); legacy format uses `stars`/`star_count`
+  const stars = num(r.stars ?? r.star_count ?? r.tier, 1);
   return {
     name: str(r.name ?? r.trait_name, "Unknown"),
     stars: ([1, 2, 3].includes(stars) ? stars : 1) as 1 | 2 | 3,
@@ -72,8 +85,10 @@ export function toGiglingSummary(raw: unknown): GiglingSummary {
   return {
     id,
     name: str(r.name ?? r.petName, `Gigling #${id}`),
-    rarity: toRarity(r.rarity ?? r.rarityTier),
-    faction: str(r.faction ?? r.factionName),
+    // giglingracing.com: rarityName is a string, rarity is a number — prefer the string name
+    rarity: toRarity(r.rarityName ?? r.rarity ?? r.rarityTier),
+    // giglingracing.com: factionName is a string, faction is a number
+    faction: str(typeof r.faction === "string" ? r.faction : (r.factionName ?? r.faction)),
   };
 }
 
@@ -90,17 +105,36 @@ export function toGigling(raw: unknown): Gigling {
     };
   }
   const r = raw as Record<string, unknown>;
-  const rawTraits = (r.traits ?? r.attributes) as unknown[] | undefined;
+  // giglingracing.com wraps stats/elo/traits inside racePublic
+  const racePublic = r.racePublic && typeof r.racePublic === "object"
+    ? (r.racePublic as Record<string, unknown>)
+    : null;
+
+  const stats = racePublic
+    ? {
+        start: rangeMax(racePublic.startRange),
+        speed: rangeMax(racePublic.speedRange),
+        stamina: rangeMax(racePublic.staminaRange),
+        finish: rangeMax(racePublic.finishRange),
+      }
+    : toStats(r.stats ?? r.baseStats ?? raw);
+
+  const elo = racePublic && typeof racePublic.elo === "number"
+    ? racePublic.elo
+    : typeof r.elo === "number" ? r.elo : null;
+
+  const rawTraits = (racePublic?.traits ?? r.traits ?? r.attributes) as unknown[] | undefined;
   const traits = Array.isArray(rawTraits)
     ? rawTraits.map(toTrait).filter((t): t is Trait => t !== null)
     : [];
+
   return {
     ...toGiglingSummary(raw),
-    stats: toStats(r.stats ?? r.baseStats ?? raw),
+    stats,
     gender: str(r.gender),
     trackPreference: r.trackPreference != null ? str(r.trackPreference) : null,
     traits,
-    elo: typeof r.elo === "number" ? r.elo : null,
+    elo,
     ownerAddress: r.ownerAddress != null ? str(r.ownerAddress) : null,
   };
 }

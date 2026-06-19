@@ -73,26 +73,24 @@ export function useRoster(apiClient: RacingApiClient) {
         return;
       }
 
-      // Step 2: batch-fetch performance stats for display (wins, elo, rarity if available)
-      const statsRaw = await apiClient.getPetStatsBatch(petIds, ctrl.signal);
-      const rawStats = statsRaw as Record<string, unknown>;
-      // API returns { success, stats: [...] } — not .data
-      const statsList = (Array.isArray(statsRaw)
-        ? statsRaw
-        : (rawStats?.stats ?? rawStats?.data ?? [])
+      // Step 2: fetch full pet profiles (name, rarity, faction, stats, ELO)
+      const profilesRaw = await apiClient.getPetProfiles(petIds, ctrl.signal);
+      const rawProfiles = profilesRaw as Record<string, unknown>;
+      // giglingracing.com returns { success, pets: [...] }
+      const profilesList = (Array.isArray(profilesRaw)
+        ? profilesRaw
+        : (rawProfiles?.pets ?? rawProfiles?.data ?? [])
       ) as unknown[];
 
-      // Build a lookup by petId so we can enrich even if order differs
-      const statsById = new Map<string, Record<string, unknown>>();
-      for (const s of statsList) {
-        const sr = s as Record<string, unknown>;
-        const pid = String(sr.petId ?? sr.id ?? "");
-        if (pid) statsById.set(pid, sr);
+      // Build lookup by id so we can map in petId order
+      const profileById = new Map<string, Record<string, unknown>>();
+      for (const p of profilesList) {
+        const pr = p as Record<string, unknown>;
+        const pid = String(pr.id ?? pr.petId ?? "");
+        if (pid) profileById.set(pid, pr);
       }
 
-      // Build minimal Gigling objects from petIds + available stats data.
-      // The REST API has no name/rarity/attributes endpoint; we display what we have.
-      const list = petIds.map((petId) => toGigling(statsById.get(petId) ?? { petId }));
+      const list = petIds.map((petId) => toGigling(profileById.get(petId) ?? { id: petId }));
       setGiglings(list);
       setState(list.length === 0 ? "empty" : "ready");
     } catch (e) {

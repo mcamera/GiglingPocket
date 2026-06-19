@@ -1,4 +1,6 @@
 export const RACING_BASE = "https://gigaverse.io/api/racing";
+// Full gigling profiles (name, rarity, faction, stats, ELO) — public, no auth
+export const RACING_PROFILES_BASE = "https://www.giglingracing.com/api/racing";
 
 export const paths = {
   races: () => `${RACING_BASE}/races`,
@@ -10,4 +12,6 @@ export const paths = {
   petStatsBatch: (ids: string[]) => `${RACING_BASE}/pets/stats?ids=${ids.map(encodeURIComponent).join(",")}`,
   giglingStats: (id: string) => `${RACING_BASE}/pets/${id}/stats`,
   eloLeaderboard: () => `${RACING_BASE}/leaderboard/elo`,
+  // Full gigling profiles with name/rarity/faction/stats/ELO
+  petProfiles: (ids: string[]) => `${RACING_PROFILES_BASE}/pets?ids=${ids.map(encodeURIComponent).join(",")}`,
 };

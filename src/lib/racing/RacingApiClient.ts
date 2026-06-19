@@ -6,6 +6,7 @@ export interface RacingApiClient {
   getRaceState(raceId: string, signal?: AbortSignal): Promise<unknown>;
   getRacesByAddress(address: string, signal?: AbortSignal): Promise<unknown>;
   getPetStatsBatch(ids: string[], signal?: AbortSignal): Promise<unknown>;
+  getPetProfiles(ids: string[], signal?: AbortSignal): Promise<unknown>;
   getGiglingStats(giglingId: string, signal?: AbortSignal): Promise<unknown>;
   getEloLeaderboard(signal?: AbortSignal): Promise<unknown>;
 }
@@ -31,6 +32,9 @@ export class HttpRacingApiClient implements RacingApiClient {
   }
   getPetStatsBatch(ids: string[], signal?: AbortSignal) {
     return fetchJson(paths.petStatsBatch(ids), signal);
+  }
+  getPetProfiles(ids: string[], signal?: AbortSignal) {
+    return fetchJson(paths.petProfiles(ids), signal);
   }
   getGiglingStats(giglingId: string, signal?: AbortSignal) {
     return fetchJson(paths.giglingStats(giglingId), signal);
