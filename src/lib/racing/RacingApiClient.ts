@@ -4,7 +4,8 @@ export interface RacingApiClient {
   listRaces(signal?: AbortSignal): Promise<unknown>;
   getRace(raceId: string, signal?: AbortSignal): Promise<unknown>;
   getRaceState(raceId: string, signal?: AbortSignal): Promise<unknown>;
-  getRosterByAddress(address: string, signal?: AbortSignal): Promise<unknown>;
+  getRacesByAddress(address: string, signal?: AbortSignal): Promise<unknown>;
+  getPetStatsBatch(ids: string[], signal?: AbortSignal): Promise<unknown>;
   getGiglingStats(giglingId: string, signal?: AbortSignal): Promise<unknown>;
   getEloLeaderboard(signal?: AbortSignal): Promise<unknown>;
 }
@@ -25,8 +26,11 @@ export class HttpRacingApiClient implements RacingApiClient {
   getRaceState(raceId: string, signal?: AbortSignal) {
     return fetchJson(paths.raceState(raceId), signal);
   }
-  getRosterByAddress(address: string, signal?: AbortSignal) {
-    return fetchJson(paths.rosterByAddress(address), signal);
+  getRacesByAddress(address: string, signal?: AbortSignal) {
+    return fetchJson(paths.racesByAddress(address), signal);
+  }
+  getPetStatsBatch(ids: string[], signal?: AbortSignal) {
+    return fetchJson(paths.petStatsBatch(ids), signal);
   }
   getGiglingStats(giglingId: string, signal?: AbortSignal) {
     return fetchJson(paths.giglingStats(giglingId), signal);

@@ -4,7 +4,8 @@ export interface FakeRacingApiClientOptions {
   listRaces?: unknown;
   getRace?: unknown;
   getRaceState?: unknown;
-  getRosterByAddress?: unknown;
+  getRacesByAddress?: unknown;
+  getPetStatsBatch?: unknown;
   getGiglingStats?: unknown;
   getEloLeaderboard?: unknown;
 }
@@ -14,7 +15,8 @@ export class FakeRacingApiClient implements RacingApiClient {
     listRaces: [],
     getRace: [],
     getRaceState: [],
-    getRosterByAddress: [],
+    getRacesByAddress: [],
+    getPetStatsBatch: [],
     getGiglingStats: [],
     getEloLeaderboard: [],
   };
@@ -33,9 +35,13 @@ export class FakeRacingApiClient implements RacingApiClient {
     this.calls.getRaceState.push(raceId);
     return this.fixtures.getRaceState ?? null;
   }
-  async getRosterByAddress(address: string, _signal?: AbortSignal) {
-    this.calls.getRosterByAddress.push(address);
-    return this.fixtures.getRosterByAddress ?? [];
+  async getRacesByAddress(address: string, _signal?: AbortSignal) {
+    this.calls.getRacesByAddress.push(address);
+    return this.fixtures.getRacesByAddress ?? [];
+  }
+  async getPetStatsBatch(ids: string[], _signal?: AbortSignal) {
+    this.calls.getPetStatsBatch.push(ids);
+    return this.fixtures.getPetStatsBatch ?? [];
   }
   async getGiglingStats(giglingId: string, _signal?: AbortSignal) {
     this.calls.getGiglingStats.push(giglingId);

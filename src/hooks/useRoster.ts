@@ -8,6 +8,39 @@ import { checkAddress } from "../lib/racing/address";
 
 type RosterState = "idle" | "loading" | "ready" | "empty" | "invalid" | "error";
 
+/** Extract unique pet/gigling IDs from a raw race-history response. */
+function extractPetIds(raw: unknown, address: string): string[] {
+  const rows = Array.isArray(raw)
+    ? raw
+    : ((raw as Record<string, unknown>)?.data as unknown[] | undefined) ?? [];
+
+  const ids = new Set<string>();
+  const addr = address.toLowerCase();
+
+  for (const row of rows) {
+    const r = row as Record<string, unknown>;
+
+    // Direct petId field on the race-history entry
+    const direct = r.petId ?? r.pet_id ?? r.giglingId ?? r.gigling_id;
+    if (direct != null) { ids.add(String(direct)); continue; }
+
+    // Participants array — find the one whose owner matches the address
+    const participants = r.participants ?? r.pets ?? r.racers;
+    if (Array.isArray(participants)) {
+      for (const p of participants) {
+        const pr = p as Record<string, unknown>;
+        const owner = String(pr.owner ?? pr.ownerAddress ?? "").toLowerCase();
+        if (owner === addr) {
+          const pid = pr.petId ?? pr.pet_id ?? pr.id ?? pr.giglingId;
+          if (pid != null) ids.add(String(pid));
+        }
+      }
+    }
+  }
+
+  return [...ids];
+}
+
 export function useRoster(apiClient: RacingApiClient) {
   const [giglings, setGiglings] = useState<Gigling[]>([]);
   const [state, setState] = useState<RosterState>("idle");
@@ -29,11 +62,24 @@ export function useRoster(apiClient: RacingApiClient) {
     abortRef.current = ctrl;
 
     try {
-      const raw = await apiClient.getRosterByAddress(addr, ctrl.signal);
-      // T031 spike: field name depends on which endpoint is confirmed
-      const r = raw as Record<string, unknown>;
-      const rawList = (Array.isArray(raw) ? raw : r.pets ?? r.giglings ?? r.data) as unknown[] | undefined;
-      const list = rawList?.map(toGigling) ?? [];
+      // Step 1: fetch race history to extract petIds
+      const historyRaw = await apiClient.getRacesByAddress(addr, ctrl.signal);
+      const petIds = extractPetIds(historyRaw, addr);
+
+      if (petIds.length === 0) {
+        setGiglings([]);
+        setState("empty");
+        return;
+      }
+
+      // Step 2: batch-fetch pet stats (public, no auth)
+      const statsRaw = await apiClient.getPetStatsBatch(petIds, ctrl.signal);
+      const rawList = (Array.isArray(statsRaw)
+        ? statsRaw
+        : ((statsRaw as Record<string, unknown>)?.data as unknown[] | undefined) ?? []
+      ) as unknown[];
+
+      const list = rawList.map(toGigling);
       setGiglings(list);
       setState(list.length === 0 ? "empty" : "ready");
     } catch (e) {
