@@ -24,7 +24,8 @@ export function useRaceList(
     abortRef.current = ctrl;
     try {
       const raw = await apiClient.listRaces(ctrl.signal);
-      const rawList = (Array.isArray(raw) ? raw : (raw as Record<string, unknown>)?.data) as unknown[] | undefined;
+      const r = raw as Record<string, unknown> | null;
+      const rawList = (Array.isArray(raw) ? raw : (r?.races ?? r?.data)) as unknown[] | undefined;
       const list = rawList?.map(toRace) as Race[] | undefined;
       const filtered = (list ?? []).filter((r) => r.status !== "idle");
       setRaces(filtered);

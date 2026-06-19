@@ -192,7 +192,7 @@ export function toRace(raw: unknown): Race {
     return { id: "unknown", status: "idle", participants: [], participantCount: 0, startedAt: null, resolvedAt: null, result: null };
   }
   const r = raw as Record<string, unknown>;
-  const id = str(r.id ?? r.raceId, "unknown");
+  const id = strOrNumId(r.id) ?? strOrNumId(r.raceId) ?? "unknown";
   const phaseCode = num(r.phase ?? r.status ?? r.racePhase);
   const rawParticipants = (r.participants ?? r.entries ?? r.pets ?? r.racers) as unknown[] | undefined;
   const participants = Array.isArray(rawParticipants) ? rawParticipants.map(toParticipant) : [];
