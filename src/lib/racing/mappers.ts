@@ -52,15 +52,26 @@ function toStats(raw: unknown): GiglingStats {
   };
 }
 
+function strOrNumId(v: unknown): string | null {
+  if (typeof v === "string" && v) return v;
+  if (typeof v === "number" && !Number.isNaN(v)) return String(v);
+  return null;
+}
+
 export function toGiglingSummary(raw: unknown): GiglingSummary {
   if (!raw || typeof raw !== "object") {
     return { id: "unknown", name: "Unknown", rarity: "uncommon", faction: "" };
   }
   const r = raw as Record<string, unknown>;
-  const id = str(r.id ?? r.pet_id ?? r.petId ?? r.tokenId, "unknown");
+  const id =
+    strOrNumId(r.id) ??
+    strOrNumId(r.pet_id) ??
+    strOrNumId(r.petId) ??
+    strOrNumId(r.tokenId) ??
+    "unknown";
   return {
     id,
-    name: str(r.name ?? r.petName, shortId(id)),
+    name: str(r.name ?? r.petName, `Gigling #${id}`),
     rarity: toRarity(r.rarity ?? r.rarityTier),
     faction: str(r.faction ?? r.factionName),
   };

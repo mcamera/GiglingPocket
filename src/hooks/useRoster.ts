@@ -73,14 +73,26 @@ export function useRoster(apiClient: RacingApiClient) {
         return;
       }
 
-      // Step 2: batch-fetch pet stats (public, no auth)
+      // Step 2: batch-fetch performance stats for display (wins, elo, rarity if available)
       const statsRaw = await apiClient.getPetStatsBatch(petIds, ctrl.signal);
-      const rawList = (Array.isArray(statsRaw)
+      const rawStats = statsRaw as Record<string, unknown>;
+      // API returns { success, stats: [...] } — not .data
+      const statsList = (Array.isArray(statsRaw)
         ? statsRaw
-        : ((statsRaw as Record<string, unknown>)?.data as unknown[] | undefined) ?? []
+        : (rawStats?.stats ?? rawStats?.data ?? [])
       ) as unknown[];
 
-      const list = rawList.map(toGigling);
+      // Build a lookup by petId so we can enrich even if order differs
+      const statsById = new Map<string, Record<string, unknown>>();
+      for (const s of statsList) {
+        const sr = s as Record<string, unknown>;
+        const pid = String(sr.petId ?? sr.id ?? "");
+        if (pid) statsById.set(pid, sr);
+      }
+
+      // Build minimal Gigling objects from petIds + available stats data.
+      // The REST API has no name/rarity/attributes endpoint; we display what we have.
+      const list = petIds.map((petId) => toGigling(statsById.get(petId) ?? { petId }));
       setGiglings(list);
       setState(list.length === 0 ? "empty" : "ready");
     } catch (e) {

@@ -110,13 +110,15 @@ function OwnedGiglingRow({ owned, active }: { owned: OwnedGigling; active: boole
           {gigling.faction && <span className="ml-2">{gigling.faction}</span>}
           {gigling.elo != null && <span className="ml-2">ELO {gigling.elo}</span>}
         </div>
-        {/* Stats */}
-        <div className="space-y-0.5">
-          <StatBar label="START" value={gigling.stats.start} />
-          <StatBar label="SPEED" value={gigling.stats.speed} />
-          <StatBar label="STAM" value={gigling.stats.stamina} />
-          <StatBar label="FINISH" value={gigling.stats.finish} />
-        </div>
+        {/* Stats — only shown when data is available (API may not provide attributes) */}
+        {(gigling.stats.start > 0 || gigling.stats.speed > 0 || gigling.stats.stamina > 0 || gigling.stats.finish > 0) && (
+          <div className="space-y-0.5">
+            <StatBar label="START" value={gigling.stats.start} />
+            <StatBar label="SPEED" value={gigling.stats.speed} />
+            <StatBar label="STAM" value={gigling.stats.stamina} />
+            <StatBar label="FINISH" value={gigling.stats.finish} />
+          </div>
+        )}
       </div>
     </FocusCursor>
   );

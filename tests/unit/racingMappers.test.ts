@@ -6,9 +6,9 @@ describe("toGiglingSummary", () => {
     const g = toGiglingSummary({ id: "p1", name: "Sparky", rarity: "rare", faction: "Fire" });
     expect(g).toEqual({ id: "p1", name: "Sparky", rarity: "rare", faction: "Fire" });
   });
-  it("falls back to short id for missing name", () => {
+  it("falls back to Gigling #id for missing name", () => {
     const g = toGiglingSummary({ id: "abc123xyz" });
-    expect(g.name).toBe("…23xyz");
+    expect(g.name).toBe("Gigling #abc123xyz");
   });
   it("coerces unknown rarity to uncommon", () => {
     expect(toGiglingSummary({ id: "x", rarity: "bogus" }).rarity).toBe("uncommon");
