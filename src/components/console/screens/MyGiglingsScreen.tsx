@@ -1,0 +1,123 @@
+"use client";
+
+import { useEffect } from "react";
+import { FocusCursor } from "../FocusCursor";
+import { StatBar } from "../race/StatBar";
+import { useMyGiglings } from "../../../hooks/useMyGiglings";
+import type { PetRacingClient } from "../../../lib/chain/PetRacingClient";
+import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
+import type { OwnedGigling, EligibilityStatus } from "../../../lib/player/types";
+
+interface MyGiglingsScreenProps {
+  focusIndex: number;
+  address: string | null;
+  chainClient: PetRacingClient | null;
+  apiClient: RacingApiClient;
+  onFocusCountChange: (count: number) => void;
+}
+
+const ELIGIBILITY_LABEL: Record<EligibilityStatus["kind"], string> = {
+  eligible: "READY",
+  locked: "LOCKED",
+  cooldown: "COOLDOWN",
+  "in-race": "RACING",
+};
+
+const ELIGIBILITY_COLOR: Record<EligibilityStatus["kind"], string> = {
+  eligible: "text-highlight",
+  locked: "text-ink-muted",
+  cooldown: "text-ink-muted",
+  "in-race": "text-ink",
+};
+
+export function MyGiglingsScreen({
+  focusIndex,
+  address,
+  chainClient,
+  apiClient,
+  onFocusCountChange,
+}: MyGiglingsScreenProps) {
+  const { giglings, state } = useMyGiglings(address, chainClient, apiClient);
+
+  useEffect(() => {
+    onFocusCountChange(giglings.length || 1);
+  }, [giglings.length, onFocusCountChange]);
+
+  return (
+    <div className="w-full h-full flex flex-col bg-screen font-pixel">
+      <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted">
+        <div className="text-[10px] sm:text-[7px] text-highlight uppercase tracking-widest">
+          My Giglings
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {(state === "idle" || state === "loading") && (
+          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+            LOADING…
+          </div>
+        )}
+
+        {state === "no-wallet" && (
+          <div className="flex items-center justify-center h-full px-4 text-center text-[9px] sm:text-[6px] text-ink-muted">
+            Connect your wallet to see your giglings
+          </div>
+        )}
+
+        {state === "empty" && (
+          <div className="flex flex-col items-center justify-center h-full gap-2 px-4">
+            <div className="text-[10px] sm:text-[7px] text-ink-muted">No giglings found</div>
+            <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
+              This wallet has no giglings
+            </div>
+          </div>
+        )}
+
+        {state === "error" && (
+          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted px-4 text-center">
+            Failed to load — check connection
+          </div>
+        )}
+
+        {state === "ready" &&
+          giglings.map((owned, i) => (
+            <OwnedGiglingRow key={owned.gigling.id} owned={owned} active={i === focusIndex} />
+          ))}
+      </div>
+
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted">
+        ↑↓ MOVE &nbsp; B BACK
+      </div>
+    </div>
+  );
+}
+
+function OwnedGiglingRow({ owned, active }: { owned: OwnedGigling; active: boolean }) {
+  const { gigling, eligibility } = owned;
+  return (
+    <FocusCursor active={active}>
+      <div className="px-3 py-2 border-b border-ink-muted/30">
+        {/* Name + eligibility badge */}
+        <div className="flex items-center justify-between mb-1">
+          <span className="text-[11px] sm:text-[8px] text-ink truncate">{gigling.name}</span>
+          <span className={`text-[9px] sm:text-[6px] flex-shrink-0 ml-2 ${ELIGIBILITY_COLOR[eligibility.kind]}`}>
+            {ELIGIBILITY_LABEL[eligibility.kind]}
+          </span>
+        </div>
+        {/* Rarity / faction / ELO */}
+        <div className="text-[9px] sm:text-[6px] text-ink-muted mb-1.5">
+          {gigling.rarity.toUpperCase()}
+          {gigling.faction && <span className="ml-2">{gigling.faction}</span>}
+          {gigling.elo != null && <span className="ml-2">ELO {gigling.elo}</span>}
+        </div>
+        {/* Stats */}
+        <div className="space-y-0.5">
+          <StatBar label="START" value={gigling.stats.start} />
+          <StatBar label="SPEED" value={gigling.stats.speed} />
+          <StatBar label="STAM" value={gigling.stats.stamina} />
+          <StatBar label="FINISH" value={gigling.stats.finish} />
+        </div>
+      </div>
+    </FocusCursor>
+  );
+}

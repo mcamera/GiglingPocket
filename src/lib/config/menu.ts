@@ -17,8 +17,8 @@ export const MENU_ENTRIES: MenuEntry[] = [
   {
     id: "player",
     label: "Player",
-    state: "coming-soon",
-    destination: "coming-soon",
+    state: "available",
+    destination: "player-menu",
   },
   {
     id: "settings",

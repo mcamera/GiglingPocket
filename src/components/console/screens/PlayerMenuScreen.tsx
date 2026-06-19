@@ -1,0 +1,120 @@
+"use client";
+
+import { FocusCursor } from "../FocusCursor";
+import { useWallet } from "../../../hooks/useWallet";
+import { usePendingClaimsCount } from "../../../hooks/usePendingClaims";
+import { useTxStatus } from "../../../lib/chain/TxStatusContext";
+import type { PetRacingClient } from "../../../lib/chain/PetRacingClient";
+import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
+
+const PLAYER_ENTRIES = [
+  { id: "my-giglings", label: "My Giglings", hint: "View your roster" },
+  { id: "join-race", label: "Join Race", hint: "Enter an open race" },
+  { id: "claims", label: "Claims", hint: "Collect winnings" },
+] as const;
+
+interface PlayerMenuScreenProps {
+  focusIndex: number;
+  chainClient: PetRacingClient;
+  apiClient: RacingApiClient;
+  onConnect: () => void;
+  onDisconnect: () => void;
+}
+
+export function PlayerMenuScreen({
+  focusIndex,
+  chainClient,
+  apiClient,
+  onConnect,
+  onDisconnect,
+}: PlayerMenuScreenProps) {
+  const { address, status, isCorrectChain, switchToAbstract } = useWallet();
+  const claimsCount = usePendingClaimsCount(
+    status === "connected" ? address : null,
+    chainClient,
+    apiClient,
+  );
+  const { txState } = useTxStatus();
+
+  const isConnected = status === "connected";
+
+  return (
+    <div className="w-full h-full flex flex-col items-center justify-center bg-screen p-4 font-pixel">
+      <div className="text-highlight text-[11px] sm:text-[8px] mb-2 tracking-widest uppercase">
+        Player
+      </div>
+
+      {/* Wallet status line */}
+      <div className="text-[9px] sm:text-[6px] mb-6 text-center">
+        {status === "connecting" && (
+          <span className="text-ink-muted motion-safe:animate-pulse">CONNECTING…</span>
+        )}
+        {status === "disconnected" && (
+          <button
+            onClick={onConnect}
+            className="text-highlight underline underline-offset-2 tracking-wide"
+          >
+            Connect Wallet
+          </button>
+        )}
+        {isConnected && !isCorrectChain && (
+          <button
+            onClick={switchToAbstract}
+            className="text-ink-muted underline underline-offset-2"
+          >
+            Switch to Abstract
+          </button>
+        )}
+        {isConnected && isCorrectChain && (
+          <span className="text-ink-muted">
+            {address?.slice(0, 6)}…{address?.slice(-4)}
+            {" · "}
+            <button onClick={onDisconnect} className="underline underline-offset-2">
+              Disconnect
+            </button>
+          </span>
+        )}
+      </div>
+
+      {/* Menu entries — only when connected on the right chain */}
+      {isConnected && isCorrectChain ? (
+        <nav className="space-y-4 w-full max-w-[200px] sm:max-w-[160px]" aria-label="Player menu">
+          {PLAYER_ENTRIES.map((entry, i) => (
+            <FocusCursor key={entry.id} active={i === focusIndex}>
+              <div
+                className="text-[11px] sm:text-[8px] pl-4 py-1 uppercase tracking-wider relative"
+                role="menuitem"
+                aria-current={i === focusIndex ? true : undefined}
+              >
+                {entry.label}
+                {entry.id === "claims" && claimsCount > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-highlight text-screen text-[8px] sm:text-[6px] px-1 rounded-full min-w-[14px] text-center leading-none py-0.5">
+                    {claimsCount}
+                  </span>
+                )}
+                <div className="text-ink-muted text-[9px] sm:text-[6px] lowercase tracking-normal mt-0.5">
+                  {entry.hint}
+                </div>
+              </div>
+            </FocusCursor>
+          ))}
+        </nav>
+      ) : (
+        <div className="text-[9px] sm:text-[6px] text-ink-muted text-center max-w-[160px]">
+          Connect your Abstract wallet to race and claim rewards
+        </div>
+      )}
+
+      {/* Persistent in-flight tx indicator */}
+      {(txState.kind === "pending" || txState.kind === "submitting" || txState.kind === "validating") && (
+        <div className="mt-4 text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse text-center">
+          TX PENDING…
+        </div>
+      )}
+
+      <div className="absolute bottom-3 text-ink-muted text-[9px] sm:text-[6px] text-center">
+        ↑↓ MOVE &nbsp; A SELECT &nbsp; B BACK
+      </div>
+    </div>
+  );
+}

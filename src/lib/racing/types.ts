@@ -54,6 +54,13 @@ export interface Race {
   startedAt: number | null;
   resolvedAt: number | null;
   result: RaceResult | null;
+  // Player-mode join fields (populated from REST API when available)
+  entryFeeWei?: bigint;
+  fieldSize?: number;
+  payoutBps?: readonly number[];
+  protocolFeeBps?: number;
+  creatorFeeBps?: number;
+  isPrivate?: boolean;
 }
 
 export interface ItemEvent {

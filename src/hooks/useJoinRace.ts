@@ -1,0 +1,78 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import type { PetRacingClient } from "../lib/chain/PetRacingClient";
+import { useTxStatus } from "../lib/chain/TxStatusContext";
+
+export type JoinRaceState =
+  | { kind: "idle" }
+  | { kind: "validating" }
+  | { kind: "submitting" }
+  | { kind: "pending"; hash: string }
+  | { kind: "success"; hash: string }
+  | { kind: "error"; message: string };
+
+export interface UseJoinRaceResult {
+  state: JoinRaceState;
+  joinRace: (input: { raceId: string; petId: string }) => Promise<void>;
+  reset: () => void;
+}
+
+/**
+ * Orchestrates the join-race flow:
+ * 1. Fetches exact fee on-chain (not the REST estimate)
+ * 2. Submits joinRace transaction
+ * 3. Waits for receipt
+ * 4. Updates TxStatusContext so PlayerMenu shows the pending indicator
+ */
+export function useJoinRace(chainClient: PetRacingClient | null, address: string | null): UseJoinRaceResult {
+  const [state, setState] = useState<JoinRaceState>({ kind: "idle" });
+  const { setTxState } = useTxStatus();
+
+  const joinRace = useCallback(
+    async ({ raceId, petId }: { raceId: string; petId: string }) => {
+      if (!chainClient || !address) {
+        setState({ kind: "error", message: "Wallet not connected" });
+        return;
+      }
+
+      setState({ kind: "validating" });
+      setTxState({ kind: "validating" });
+
+      try {
+        const feeWei = await chainClient.getRaceJoinFee(raceId, address);
+
+        setState({ kind: "submitting" });
+        setTxState({ kind: "submitting" });
+
+        const { hash } = await chainClient.joinRace({ raceId, petId, feeWei });
+
+        setState({ kind: "pending", hash });
+        setTxState({ kind: "pending", hash });
+
+        const receipt = await chainClient.waitForReceipt(hash);
+        if (receipt.status === "reverted") {
+          const msg = "Transaction reverted";
+          setState({ kind: "error", message: msg });
+          setTxState({ kind: "error", message: msg });
+          return;
+        }
+
+        setState({ kind: "success", hash });
+        setTxState({ kind: "success", hash });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Unknown error";
+        setState({ kind: "error", message });
+        setTxState({ kind: "error", message });
+      }
+    },
+    [chainClient, address, setTxState],
+  );
+
+  const reset = useCallback(() => {
+    setState({ kind: "idle" });
+    setTxState({ kind: "idle" });
+  }, [setTxState]);
+
+  return { state, joinRace, reset };
+}

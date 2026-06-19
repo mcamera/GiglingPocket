@@ -140,10 +140,18 @@ export function toRace(raw: unknown): Race {
     id,
     status: phaseToStatus(phaseCode),
     participants,
-    participantCount: participants.length || num(r.participantCount ?? r.playerCount),
+    participantCount: participants.length || num(r.participantCount ?? r.playerCount ?? r.petCount),
     startedAt: typeof r.startedAt === "number" ? r.startedAt : null,
     resolvedAt: typeof r.resolvedAt === "number" ? r.resolvedAt : null,
     result: toRaceResult(r.result ?? r.outcome),
+    entryFeeWei: r.entryFee != null ? BigInt(String(r.entryFee)) : undefined,
+    fieldSize: typeof r.fieldSize === "number" ? r.fieldSize : undefined,
+    payoutBps: Array.isArray(r.payoutBps)
+      ? (r.payoutBps as unknown[]).map((v) => num(v))
+      : undefined,
+    protocolFeeBps: typeof r.protocolFeeBps === "number" ? r.protocolFeeBps : undefined,
+    creatorFeeBps: typeof r.creatorFeeBps === "number" ? r.creatorFeeBps : undefined,
+    isPrivate: typeof r.isPrivate === "boolean" ? r.isPrivate : undefined,
   };
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useState, useEffect, useLayoutEffect, useRef } from "react";
 import { navReducer } from "../../lib/nav/navReducer";
 import type { NavState, InputIntent, ScreenId } from "../../lib/nav/intents";
@@ -23,6 +24,12 @@ import type { Gigling } from "../../lib/racing/types";
 import { HttpRacingApiClient } from "../../lib/racing/RacingApiClient";
 import { GigaSocketRaceSocket } from "../../lib/racing/RaceSocket";
 
+// Wallet boundary — lazily loaded so spectator/boot paths never load wallet code
+const PlayerSection = dynamic(
+  () => import("./PlayerSection").then((m) => ({ default: m.PlayerSection })),
+  { ssr: false },
+);
+
 const prefs = new LocalPreferenceStore();
 const apiClient = new HttpRacingApiClient();
 const raceSocket = new GigaSocketRaceSocket();
@@ -30,11 +37,13 @@ const raceSocket = new GigaSocketRaceSocket();
 const HOME_DESTINATIONS = MENU_ENTRIES.map((e) => e.destination);
 
 const SPECTATOR_DESTINATIONS: ScreenId[] = ["race-list", "roster", "leaderboard"];
+const PLAYER_DESTINATIONS: ScreenId[] = ["my-giglings", "join-race", "claims"];
 
 function screenDefaults(screen: ScreenId): Pick<NavState, "focusCount" | "destinations"> {
   if (screen === "home") return { focusCount: MENU_ENTRIES.length, destinations: HOME_DESTINATIONS };
   if (screen === "settings") return { focusCount: 3, destinations: [] };
   if (screen === "spectator-menu") return { focusCount: 3, destinations: SPECTATOR_DESTINATIONS };
+  if (screen === "player-menu") return { focusCount: 3, destinations: PLAYER_DESTINATIONS };
   return { focusCount: 1, destinations: [] };
 }
 
@@ -174,6 +183,19 @@ export function ConsoleShell() {
     appState === "ready" ? handleIntent : () => {},
     undefined
   );
+
+  const navigateToLiveRace = useCallback((raceId: string) => {
+    setSelectedRaceId(raceId);
+    setNavState((prev) => ({
+      ...prev,
+      screen: "live-race",
+      stack: [...prev.stack, prev.screen],
+      savedFoci: [...prev.savedFoci, prev.focusIndex],
+      focusIndex: 0,
+      focusCount: 1,
+      destinations: [],
+    }));
+  }, []);
 
   const comingSoonEntry =
     navState.screen === "coming-soon"
@@ -328,6 +350,26 @@ export function ConsoleShell() {
                 destinations: [],
               }));
             }}
+          />
+        );
+
+      case "player-menu":
+      case "my-giglings":
+      case "join-race":
+      case "claims":
+        return (
+          <PlayerSection
+            screen={navState.screen}
+            focusIndex={navState.focusIndex}
+            play={play}
+            apiClient={apiClient}
+            socket={raceSocket}
+            onNavigateToLiveRace={navigateToLiveRace}
+            onFocusCountChange={(count) =>
+              setNavState((prev) =>
+                prev.screen === navState.screen ? { ...prev, focusCount: count } : prev,
+              )
+            }
           />
         );
 

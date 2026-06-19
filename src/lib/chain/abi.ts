@@ -1,0 +1,68 @@
+// ABI subset for PetRacingSystem @ 0xF6Ed2a53F311352c869e268601AAe5B78B9a9650
+// Signatures verified against https://abscan.org (2026-06-18).
+// Only the functions used by F003 (joinRace, claimReward, and their read deps) are included.
+export const PET_RACING_ABI = [
+  {
+    name: "getRaceJoinFee",
+    type: "function",
+    stateMutability: "view",
+    inputs: [
+      { name: "raceId", type: "uint256" },
+      { name: "account", type: "address" },
+    ],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    name: "canPetRace",
+    type: "function",
+    stateMutability: "view",
+    inputs: [
+      { name: "petId", type: "uint256" },
+      { name: "owner", type: "address" },
+    ],
+    outputs: [{ type: "bool" }],
+  },
+  {
+    name: "getPetCooldownEnd",
+    type: "function",
+    stateMutability: "view",
+    inputs: [{ name: "petId", type: "uint256" }],
+    outputs: [{ type: "uint256" }],
+  },
+  {
+    name: "getPetPayout",
+    type: "function",
+    stateMutability: "view",
+    inputs: [
+      { name: "raceId", type: "uint256" },
+      { name: "petId", type: "uint256" },
+    ],
+    outputs: [
+      { name: "amount", type: "uint256" },
+      { name: "claimed", type: "bool" },
+      { name: "raceAmount", type: "uint256" },
+      { name: "jackpotAmount", type: "uint256" },
+    ],
+  },
+  {
+    name: "joinRace",
+    type: "function",
+    stateMutability: "payable",
+    inputs: [
+      { name: "raceId", type: "uint256" },
+      { name: "petId", type: "uint256" },
+      { name: "hookData", type: "bytes" },
+    ],
+    outputs: [],
+  },
+  {
+    name: "claimReward",
+    type: "function",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "raceId", type: "uint256" },
+      { name: "petId", type: "uint256" },
+    ],
+    outputs: [],
+  },
+] as const;
