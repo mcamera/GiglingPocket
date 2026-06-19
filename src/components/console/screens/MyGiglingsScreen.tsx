@@ -106,20 +106,20 @@ function OwnedGiglingRow({ owned, active }: { owned: OwnedGigling; active: boole
         </div>
         {/* Rarity / faction / ELO */}
         <div className="text-[9px] sm:text-[6px] text-ink-muted mb-1.5">
-          {gigling.rarity.toUpperCase()}
-          {gigling.faction && <span className="ml-2">{gigling.faction}</span>}
+          {gigling.hatched ? gigling.rarity.toUpperCase() : "EGG"}
+          {gigling.faction && gigling.hatched && <span className="ml-2">{gigling.faction}</span>}
           {gigling.elo != null && <span className="ml-2">ELO {gigling.elo}</span>}
         </div>
-        {/* Stat attribute bars — shown only when actual attribute values are available */}
-        {(gigling.stats.start > 0 || gigling.stats.speed > 0 || gigling.stats.stamina > 0 || gigling.stats.finish > 0) && (
+        {/* Stat reveals (0–10): each race progressively reveals the gigling's hidden stats */}
+        {gigling.hatched && (gigling.stats.start > 0 || gigling.stats.speed > 0 || gigling.stats.stamina > 0 || gigling.stats.finish > 0) && (
           <div className="space-y-0.5">
-            <StatBar label="START" value={gigling.stats.start} />
-            <StatBar label="SPEED" value={gigling.stats.speed} />
-            <StatBar label="STAM" value={gigling.stats.stamina} />
-            <StatBar label="FINISH" value={gigling.stats.finish} />
+            <StatBar label="START" value={gigling.stats.start} max={10} />
+            <StatBar label="SPEED" value={gigling.stats.speed} max={10} />
+            <StatBar label="STAM" value={gigling.stats.stamina} max={10} />
+            <StatBar label="FINISH" value={gigling.stats.finish} max={10} />
           </div>
         )}
-        {/* Race performance ranges from API (min–max possible during a race) */}
+        {/* Race performance ranges (min–max possible per stat during a race) */}
         {gigling.ranges && (
           <div className="grid grid-cols-2 gap-x-2 text-[8px] sm:text-[6px] text-ink-muted mt-1">
             <span>STR {gigling.ranges.start.min}–{gigling.ranges.start.max}</span>

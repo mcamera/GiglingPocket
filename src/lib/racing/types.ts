@@ -1,6 +1,6 @@
 import type { RaceStatus } from "./phase";
 
-export type Rarity = "uncommon" | "rare" | "epic" | "legendary" | "giga";
+export type Rarity = "uncommon" | "rare" | "epic" | "legendary" | "relic" | "giga";
 
 export interface Trait {
   name: string;
@@ -34,9 +34,12 @@ export interface GiglingRanges {
 }
 
 export interface Gigling extends GiglingSummary {
+  /** revealsPerStat values (0–10 scale matching the in-game display) */
   stats: GiglingStats;
-  /** Race-time performance bounds from giglingracing.com racePublic — not the 0-10 game attributes */
+  /** Race-time performance bounds from racePublic (e.g. startRange min–max) */
   ranges: GiglingRanges | null;
+  hatched: boolean;
+  imgUrl: string | null;
   gender: string;
   trackPreference: string | null;
   traits: Trait[];

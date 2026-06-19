@@ -22,15 +22,16 @@ function num(v: unknown, fallback = 0): number {
 }
 
 
-const VALID_RARITIES = new Set<string>(["uncommon", "rare", "epic", "legendary", "giga"]);
+const VALID_RARITIES = new Set<string>(["uncommon", "rare", "epic", "legendary", "relic", "giga"]);
 
-// giglingracing.com returns rarity as a number (1–5)
+// giglingracing.com returns rarity as a number (0–5); 0 = unhatched/unknown
 const RARITY_BY_NUMBER: Record<number, Rarity> = {
+  0: "uncommon",
   1: "uncommon",
   2: "rare",
   3: "epic",
   4: "legendary",
-  5: "giga",
+  5: "relic",
 };
 
 function toRarity(v: unknown): Rarity {
@@ -99,6 +100,8 @@ export function toGigling(raw: unknown): Gigling {
       ...toGiglingSummary(raw),
       stats: { start: 0, speed: 0, stamina: 0, finish: 0 },
       ranges: null,
+      hatched: false,
+      imgUrl: null,
       gender: "",
       trackPreference: null,
       traits: [],
@@ -112,10 +115,12 @@ export function toGigling(raw: unknown): Gigling {
     ? (r.racePublic as Record<string, unknown>)
     : null;
 
-  // racePublic ranges are race-time performance bounds (e.g. startRange.max=100),
-  // not the 0-10 attribute values the game UI shows — keep stats as 0 until we
-  // find the endpoint that returns actual attribute values.
-  const stats = toStats(r.stats ?? r.baseStats);
+  // racePublic.revealsPerStat = the 0-10 "stat reveal" values shown in-game
+  // (each race progressively reveals more about the gigling's hidden stats)
+  const revealsPerStat = racePublic?.revealsPerStat;
+  const stats = revealsPerStat && typeof revealsPerStat === "object"
+    ? toStats(revealsPerStat)
+    : toStats(r.stats ?? r.baseStats);
 
   const ranges: GiglingRanges | null = racePublic
     ? {
@@ -139,6 +144,8 @@ export function toGigling(raw: unknown): Gigling {
     ...toGiglingSummary(raw),
     stats,
     ranges,
+    hatched: typeof r.hatched === "boolean" ? r.hatched : true,
+    imgUrl: typeof r.imgUrl === "string" ? r.imgUrl : null,
     gender: str(r.gender),
     trackPreference: r.trackPreference != null ? str(r.trackPreference) : null,
     traits,
