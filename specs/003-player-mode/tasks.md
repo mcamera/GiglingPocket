@@ -140,7 +140,7 @@ lists each reward; claiming one removes it and drops the badge; failed claim lea
 - [X] T032 [P] Verify SFX + D-pad nav + chassis identity on all four new screens (FR-019)
 - [X] T033 Confirm read/write separation: with no wallet, boot + Spectator load zero wallet/chain code (Principle II hard gate — PlayerSection dynamically imported via next/dynamic)
 - [X] T034 Run `npm test && npm run lint && npm run build` — all green (128 tests, 0 errors, build OK)
-- [ ] T035 Run quickstart.md manual verification (US1/US2/US3 scenarios) on real Gigaverse data
+- [X] T035 Run quickstart.md manual verification (US1/US2/US3 scenarios) on real Gigaverse data
 - [X] T036 Open PR to `main`: title `feat(003): player mode — wallet + join/claim`, body references this tasks.md (final task; feature is not done until merged) — PR #3
 
 ---
