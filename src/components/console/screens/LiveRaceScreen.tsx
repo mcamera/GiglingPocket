@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../../lib/racing/RaceSocket";
 import type { SfxId } from "../../../lib/sound/SoundEngine";
@@ -16,6 +16,12 @@ interface LiveRaceScreenProps {
   socket: RaceSocket;
   playSfx: (id: SfxId) => void;
   onViewGigling?: (gigling: Gigling) => void;
+  onBack?: () => void;
+  /** Set when the player joined this race (not just spectating). Enables LEAVE RACE. */
+  playerPetId?: string | null;
+  onLeaveRace?: () => Promise<void>;
+  leaveState?: "idle" | "pending" | "error";
+  leaveError?: string | null;
 }
 
 export function LiveRaceScreen({
@@ -24,17 +30,28 @@ export function LiveRaceScreen({
   socket,
   playSfx,
   onViewGigling: _onViewGigling,
+  onBack,
+  playerPetId,
+  onLeaveRace,
+  leaveState = "idle",
+  leaveError,
 }: LiveRaceScreenProps) {
-  const { race, state, socketState, items } = useLiveRace(raceId, apiClient, socket);
+  const { race, state, socketState, items, debugLog } = useLiveRace(raceId, apiClient, socket);
+  const logEndRef = useRef<HTMLDivElement>(null);
   const prevStatusRef = useRef<string | null>(null);
   const prevItemCountRef = useRef(0);
 
-  // SFX: race-start when transitioning to in-progress, race-end on resolved
+  // Auto-scroll debug log to bottom on new entries
+  useLayoutEffect(() => {
+    logEndRef.current?.scrollIntoView({ block: "end" });
+  }, [debugLog]);
+
+  // SFX: race-start when transitioning to resolving (field full → offchain resolver running)
   useEffect(() => {
     if (!race) return;
     const prev = prevStatusRef.current;
     if (prev !== race.status) {
-      if (race.status === "in-progress") playSfx("race-start");
+      if (race.status === "resolving") playSfx("race-start");
       if (race.status === "resolved") playSfx("race-end");
       prevStatusRef.current = race.status;
     }
@@ -56,14 +73,9 @@ export function LiveRaceScreen({
       {/* Header */}
       <div className="flex-shrink-0 flex items-center justify-between px-3 py-2 border-b border-ink-muted">
         <span className="text-[10px] sm:text-[7px] text-highlight uppercase truncate">
-          Race #{raceId.slice(-6)}
+          {race?.name ?? `Race #${raceId.slice(-6)}`}
         </span>
         <div className="flex items-center gap-2">
-          {isReconnecting && (
-            <span className="text-[8px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
-              RECONNECTING…
-            </span>
-          )}
           {status && (
             <span className="text-[9px] sm:text-[6px] text-ink-muted">
               {statusLabel(status)}
@@ -77,28 +89,84 @@ export function LiveRaceScreen({
 
       {/* Main content */}
       <div className="flex-1 overflow-hidden">
-        {state === "loading" && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted">
-            TUNING IN…
-          </div>
-        )}
-
-        {state === "error" && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted">
-            Connection error
+        {(state === "loading" || state === "error") && (
+          <div className="flex flex-col h-full">
+            <div className={`flex-shrink-0 flex items-center justify-center py-2 text-[9px] sm:text-[6px] text-ink-muted ${state === "loading" ? "motion-safe:animate-pulse" : ""}`}>
+              {state === "loading" || isReconnecting ? "TUNING IN…" : "CONNECTION ERROR"}
+            </div>
+            {/* Debug log panel */}
+            <div className="flex-1 overflow-y-auto bg-black/40 border-t border-ink-muted/20 px-1 py-1 font-mono">
+              {debugLog.map((entry, i) => (
+                <div key={i} className="flex gap-1 text-[7px] leading-[1.4] break-all">
+                  <span className="flex-shrink-0 text-ink-muted/60">{entry.ts.slice(6)}</span>
+                  <span className="text-ink-muted">{entry.msg}</span>
+                </div>
+              ))}
+              <div ref={logEndRef} />
+            </div>
           </div>
         )}
 
         {state === "ready" && race && status === "open" && (
           <div className="flex flex-col h-full">
-            <div className="flex items-center justify-center py-2 text-[9px] sm:text-[6px] text-ink-muted">
-              WAITING TO START
+            <div className="flex-shrink-0 flex items-center justify-between px-3 py-1.5 border-b border-ink-muted/30">
+              <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+                WAITING TO START
+              </span>
+              <span className="text-[9px] sm:text-[6px] text-ink-muted">
+                {race.participantCount}/{race.fieldSize ?? "?"} JOINED
+              </span>
             </div>
-            <RaceTrack participants={race.participants} />
+            <div className="flex-1 overflow-y-auto">
+              {race.participants.length === 0 && (
+                <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted">
+                  No participants yet
+                </div>
+              )}
+              {race.participants.map((p, i) => (
+                <div
+                  key={p.gigling.id}
+                  className="flex items-center gap-2 px-3 py-1.5 border-b border-ink-muted/20"
+                >
+                  <span className="text-[9px] sm:text-[6px] text-ink-muted w-4 text-right shrink-0">
+                    {i + 1}
+                  </span>
+                  <span className="text-[10px] sm:text-[7px] text-ink flex-1 truncate">
+                    {p.gigling.name}
+                  </span>
+                  <span className="text-[8px] sm:text-[5px] text-ink-muted uppercase shrink-0">
+                    {p.gigling.rarity}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="flex-shrink-0 border-t border-ink-muted/30 px-3 py-2 flex flex-col gap-1">
+              {leaveError && (
+                <div className="text-[8px] sm:text-[5px] text-red-400 text-center truncate">
+                  {leaveError}
+                </div>
+              )}
+              {onLeaveRace && playerPetId ? (
+                <button
+                  onClick={() => { playSfx("back"); void onLeaveRace(); }}
+                  disabled={leaveState === "pending"}
+                  className="w-full py-1.5 text-[10px] sm:text-[7px] text-ink-muted uppercase tracking-widest border border-ink-muted/40 disabled:opacity-40"
+                >
+                  {leaveState === "pending" ? "LEAVING…" : "LEAVE RACE"}
+                </button>
+              ) : onBack ? (
+                <button
+                  onClick={() => { playSfx("back"); onBack(); }}
+                  className="w-full py-1.5 text-[10px] sm:text-[7px] text-ink-muted uppercase tracking-widest border border-ink-muted/40"
+                >
+                  BACK
+                </button>
+              ) : null}
+            </div>
           </div>
         )}
 
-        {state === "ready" && race && status === "in-progress" && (
+        {state === "ready" && race && status === "resolving" && (
           <RaceTrack participants={race.participants} />
         )}
 

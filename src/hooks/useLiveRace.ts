@@ -9,8 +9,25 @@ import { toItemEvent, toRace } from "../lib/racing/mappers";
 
 type LiveRaceState = "loading" | "ready" | "error";
 
+export interface DebugEntry { ts: string; msg: string }
+
 const POLL_INTERVAL_MS = 3_000;
 const TOAST_DURATION_MS = 4_000;
+const MAX_LOG = 60;
+
+function now() {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}:${String(d.getSeconds()).padStart(2,"0")}.${String(d.getMilliseconds()).padStart(3,"0")}`;
+}
+
+function serialize(v: unknown): string {
+  if (v === null || v === undefined) return String(v);
+  if (typeof v === "string") return v;
+  try {
+    const s = JSON.stringify(v);
+    return s.length > 200 ? s.slice(0, 200) + "…" : s;
+  } catch { return String(v); }
+}
 
 // Gigaverse race-state API may wrap the race in { success, race: {...} } or { success, state: {...} }
 function unwrapRaceState(raw: unknown): unknown {
@@ -31,12 +48,22 @@ export function useLiveRace(
   const [state, setState] = useState<LiveRaceState>("loading");
   const [socketState, setSocketState] = useState<ConnectionState>(socket.state);
   const [items, setItems] = useState<ItemEvent[]>([]);
+  const [debugLog, setDebugLog] = useState<DebugEntry[]>([]);
   const abortRef = useRef<AbortController | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const seenItemIds = useRef<Set<string>>(new Set());
   // Refs so callbacks never close over stale state values
   const raceStatusRef = useRef<string | null>(null);
   const liveStateRef = useRef<LiveRaceState>("loading");
+
+  const log = useCallback((msg: string) => {
+    const entry: DebugEntry = { ts: now(), msg };
+    console.log(`[LiveRace] ${entry.ts} ${msg}`);
+    setDebugLog((prev) => {
+      const next = [...prev, entry];
+      return next.length > MAX_LOG ? next.slice(next.length - MAX_LOG) : next;
+    });
+  }, []);
 
   // Keep refs in sync with state
   useEffect(() => { liveStateRef.current = state; }, [state]);
@@ -52,32 +79,29 @@ export function useLiveRace(
     }, TOAST_DURATION_MS);
   }, []);
 
-  // fetchState no longer depends on `state` — avoids re-creating on every transition,
-  // which was causing the main effect to re-run and abort in-flight fetches / re-subscribe
-  // the socket every time state changed (loading → ready).
   const fetchState = useCallback(async () => {
     if (!raceId) return;
     abortRef.current?.abort();
     const ctrl = new AbortController();
     abortRef.current = ctrl;
     try {
-      console.log(`[LiveRace] fetchState → GET race-state raceId=${raceId}`);
+      log(`GET race-state id=${raceId}`);
       const raw = await apiClient.getRaceState(raceId, ctrl.signal);
-      console.log("[LiveRace] fetchState ← raw response:", raw);
+      log(`← raw keys=${Object.keys(raw as object ?? {}).join(",") || serialize(raw)}`);
       const unwrapped = unwrapRaceState(raw);
-      console.log("[LiveRace] fetchState ← unwrapped:", unwrapped);
+      const u = unwrapped as Record<string, unknown>;
+      log(`← unwrapped id=${u?.id} phase=${u?.phase} raceId=${u?.raceId} keys=${Object.keys(u ?? {}).join(",")}`);
       const mapped = toRace(unwrapped);
-      console.log("[LiveRace] fetchState ← toRace:", { id: mapped.id, status: mapped.status, phase: (unwrapped as Record<string,unknown>)?.phase, participants: mapped.participants.length });
+      log(`← toRace id=${mapped.id} status=${mapped.status} participants=${mapped.participants.length}`);
       setRace(mapped);
       setState("ready");
     } catch (e) {
       if ((e as Error).name !== "AbortError") {
-        console.warn("[LiveRace] fetchState error:", e);
-        // Don't overwrite "ready" with "error" on a background poll failure
+        log(`← ERROR ${(e as Error).message}`);
         if (liveStateRef.current !== "ready") setState("error");
       }
     }
-  }, [raceId, apiClient]); // `state` intentionally excluded — use liveStateRef instead
+  }, [raceId, apiClient, log]); // `state` intentionally excluded — use liveStateRef instead
 
   const startPolling = useCallback(() => {
     if (pollRef.current) return;
@@ -91,26 +115,26 @@ export function useLiveRace(
     }
   }, []);
 
-  // Poll while the race is "open" so the participant list stays fresh;
-  // stop once it moves to resolving/resolved (socket ticks take over)
   useEffect(() => {
-    console.log(`[LiveRace] race.status changed → ${race?.status ?? "null"}`);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    log(`race.status → ${race?.status ?? "null"}`);
     if (race?.status === "open") {
       startPolling();
     } else if (race?.status === "resolving" || race?.status === "resolved") {
       stopPolling();
     }
-  }, [race?.status, startPolling, stopPolling]);
+  }, [race?.status, startPolling, stopPolling, log]);
 
   useEffect(() => {
     if (!raceId) return;
 
-    console.log(`[LiveRace] mount — raceId=${raceId}`);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    log(`mount raceId=${raceId} socketState=${socket.state}`);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchState();
 
     const unsub = socket.onStateChange((s) => {
-      console.log(`[LiveRace] socket state → ${s}`);
+      log(`socket → ${s}`);
       setSocketState(s);
       if (s === "connecting" || s === "reconnecting") {
         startPolling();
@@ -121,26 +145,27 @@ export function useLiveRace(
 
     const sub = socket.subscribeRace(raceId, {
       onTick: (raw) => {
-        console.log("[LiveRace] socket onTick raw:", raw);
+        const r = raw as Record<string, unknown>;
+        log(`onTick keys=${Object.keys(r ?? {}).join(",")} id=${r?.id} phase=${r?.phase} pos=${serialize(r?.positions ?? r?.leaderboard)}`);
         const updated = toRace(raw);
-        console.log("[LiveRace] socket onTick mapped:", { id: updated.id, status: updated.status, participants: updated.participants.length });
+        log(`onTick→toRace id=${updated.id} status=${updated.status} n=${updated.participants.length}`);
         if (updated.id !== "unknown") {
           setRace(updated);
-          // Ticks arrive during RESOLVING — transition to ready even if REST fetch failed
           setState("ready");
         } else {
-          console.warn("[LiveRace] onTick produced unknown race — ignoring");
+          log(`onTick WARN: unknown race, ignoring`);
         }
       },
       onBroadcast: (raw) => {
-        console.log("[LiveRace] socket onBroadcast raw:", raw);
+        const r = raw as Record<string, unknown>;
+        log(`onBroadcast keys=${Object.keys(r ?? {}).join(",")} id=${r?.id} phase=${r?.phase}`);
         const updated = toRace(raw);
-        console.log("[LiveRace] socket onBroadcast mapped:", { id: updated.id, status: updated.status, participants: updated.participants.length });
+        log(`onBroadcast→toRace id=${updated.id} status=${updated.status} n=${updated.participants.length}`);
         if (updated.id !== "unknown") {
           setRace(updated);
           setState("ready");
         } else {
-          console.warn("[LiveRace] onBroadcast produced unknown race — falling back to fetchState");
+          log(`onBroadcast WARN: unknown race, fallback fetchState`);
           void fetchState();
         }
       },
@@ -148,12 +173,13 @@ export function useLiveRace(
     });
 
     return () => {
+      log("unmount");
       unsub();
       sub.unsubscribe();
       stopPolling();
       abortRef.current?.abort();
     };
-  }, [raceId, socket, fetchState, addItem, startPolling, stopPolling]);
+  }, [raceId, socket, fetchState, addItem, startPolling, stopPolling, log]);
 
-  return { race, state, socketState, items };
+  return { race, state, socketState, items, debugLog };
 }
