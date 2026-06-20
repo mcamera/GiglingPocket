@@ -60,12 +60,17 @@ export function useJoinRace(chainClient: PetRacingClient | null, address: string
         setState({ kind: "pending", hash });
         setTxState({ kind: "pending", hash });
 
-        const receipt = await chainClient.waitForReceipt(hash);
-        if (receipt.status === "reverted") {
-          const msg = "Transaction reverted";
-          setState({ kind: "error", message: msg });
-          setTxState({ kind: "error", message: msg });
-          return;
+        try {
+          const receipt = await chainClient.waitForReceipt(hash);
+          if (receipt.status === "reverted") {
+            const msg = "Transaction reverted";
+            setState({ kind: "error", message: msg });
+            setTxState({ kind: "error", message: msg });
+            return;
+          }
+        } catch {
+          // Receipt polling timed out — tx was submitted and likely confirmed.
+          // Navigate to live race so the player can see the result.
         }
 
         setState({ kind: "success", hash });

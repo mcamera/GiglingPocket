@@ -110,6 +110,9 @@ export class ViemPetRacingClient implements PetRacingClient {
   async waitForReceipt(hash: string): Promise<{ status: "success" | "reverted" }> {
     const receipt = await this.publicClient.waitForTransactionReceipt({
       hash: hash as `0x${string}`,
+      timeout: 60_000,
+      retryCount: 10,
+      retryDelay: 2_000,
     });
     return { status: receipt.status };
   }
