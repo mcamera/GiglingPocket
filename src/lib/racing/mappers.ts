@@ -1,4 +1,55 @@
 import { phaseToStatus } from "./phase";
+
+// From gigaverse.io JS bundle: entry fee tiers and distance presets used to build race display names
+const FEE_PRESETS: { label: string; wei: bigint }[] = [
+  { label: "Scouting",     wei: 0n },
+  { label: "Amateur",      wei: 500_000_000_000_000n },
+  { label: "Semi-Pro",     wei: 2_500_000_000_000_000n },
+  { label: "Professional", wei: 5_000_000_000_000_000n },
+  { label: "Elite",        wei: 12_500_000_000_000_000n },
+  { label: "Championship", wei: 37_500_000_000_000_000n },
+  { label: "Gigaversal",   wei: 125_000_000_000_000_000n },
+];
+
+const DISTANCE_PRESETS: { label: string; m: number }[] = [
+  { label: "Dash",      m: 500 },
+  { label: "Sprint",    m: 1200 },
+  { label: "Marathon",  m: 2400 },
+  { label: "Grand Prix", m: 3000 },
+];
+
+// Special event creators (wallet → display name), from gigaverse.io bundle
+const SPECIAL_EVENT_CREATORS: { wallets: string[]; name: string }[] = [
+  {
+    name: "Giga God Race",
+    wallets: [
+      "0x852ac0bb405497fbc83e39ddaa623b7a4e091729",
+      "0x10a4523b1df2f3a348c83f20ff96862e2ae25c85",
+      "0x5a3e961e0f1e33e8f76f1d98d6ac843d6e56cde2",
+      "0x9f7a3ef5e55df6e1b6f5eab0bef0c35e2a0f8ef9",
+    ],
+  },
+];
+
+function deriveRaceName(trackLength: number | null, entryFeeWei: bigint | undefined, creator: string | null): string {
+  // Special event check (creator wallet match)
+  if (creator) {
+    const lc = creator.toLowerCase();
+    const evt = SPECIAL_EVENT_CREATORS.find((e) => e.wallets.some((w) => w.toLowerCase() === lc));
+    if (evt) return evt.name;
+  }
+
+  const fee = entryFeeWei ?? 0n;
+  const distPreset = DISTANCE_PRESETS.find((p) => p.m === trackLength) ?? null;
+  const feePreset = FEE_PRESETS.find((p) => p.wei === fee) ?? null;
+
+  if (!distPreset || !feePreset) return "Custom Race";
+  // Format: "{fee} {distance}" e.g. "Scouting Sprint", "Amateur Marathon"
+  return feePreset.label === distPreset.label
+    ? feePreset.label
+    : `${feePreset.label} ${distPreset.label}`;
+}
+
 import type {
   Gigling,
   GiglingRanges,
@@ -189,23 +240,31 @@ function toRaceResult(raw: unknown): RaceResult | null {
 
 export function toRace(raw: unknown): Race {
   if (!raw || typeof raw !== "object") {
-    return { id: "unknown", status: "idle", participants: [], participantCount: 0, startedAt: null, resolvedAt: null, result: null };
+    return { id: "unknown", name: null, status: "idle", participants: [], participantCount: 0, startedAt: null, resolvedAt: null, result: null };
   }
   const r = raw as Record<string, unknown>;
   const id = strOrNumId(r.id) ?? strOrNumId(r.raceId) ?? "unknown";
   const phaseCode = num(r.phase ?? r.status ?? r.racePhase);
   const rawParticipants = (r.participants ?? r.entries ?? r.pets ?? r.racers) as unknown[] | undefined;
   const participants = Array.isArray(rawParticipants) ? rawParticipants.map(toParticipant) : [];
+  const raceTemp = typeof r.raceTemp === "string" ? r.raceTemp : null;
+  const trackLength = typeof r.trackLength === "number" ? r.trackLength : null;
+  const entryFeeWei = r.entryFee != null ? BigInt(String(r.entryFee)) : undefined;
+  const creator = typeof r.creator === "string" ? r.creator : null;
   return {
     id,
+    name: typeof r.name === "string" && r.name.trim() ? r.name.trim() : deriveRaceName(trackLength, entryFeeWei, creator),
     status: phaseToStatus(phaseCode),
     participants,
     participantCount: participants.length || num(r.participantCount ?? r.playerCount ?? r.petCount),
     startedAt: typeof r.startedAt === "number" ? r.startedAt : null,
     resolvedAt: typeof r.resolvedAt === "number" ? r.resolvedAt : null,
     result: toRaceResult(r.result ?? r.outcome),
-    entryFeeWei: r.entryFee != null ? BigInt(String(r.entryFee)) : undefined,
+    entryFeeWei,
+    poolWei: r.pool != null ? BigInt(String(r.pool)) : undefined,
     fieldSize: typeof r.fieldSize === "number" ? r.fieldSize : undefined,
+    trackLength: trackLength ?? undefined,
+    raceTemp: raceTemp ?? undefined,
     payoutBps: Array.isArray(r.payoutBps)
       ? (r.payoutBps as unknown[]).map((v) => num(v))
       : undefined,
