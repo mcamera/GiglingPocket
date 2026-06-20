@@ -90,6 +90,13 @@ export function JoinRaceScreen({
     }
   });
 
+  // When modal opens, blur whatever has native browser focus (race list button).
+  // Without this, pressing keyboard keys activates :focus-visible on the focused
+  // race button behind the overlay, showing a white focus ring through bg-black/70.
+  useEffect(() => {
+    if (modalOpen) (document.activeElement as HTMLElement | null)?.blur();
+  }, [modalOpen]);
+
   async function handleJoin() {
     if (!selectedRace || !selectedGigling) return;
     play("confirm");
