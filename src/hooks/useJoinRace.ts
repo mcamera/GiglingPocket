@@ -71,7 +71,9 @@ export function useJoinRace(chainClient: PetRacingClient | null, address: string
         setState({ kind: "success", hash });
         setTxState({ kind: "success", hash });
       } catch (err) {
-        const message = err instanceof Error ? err.message : "Unknown error";
+        const raw = err instanceof Error ? err.message : "Unknown error";
+        // Trim viem's verbose error (first line only, max 120 chars)
+        const message = raw.split("\n")[0].slice(0, 120);
         setState({ kind: "error", message });
         setTxState({ kind: "error", message });
       }

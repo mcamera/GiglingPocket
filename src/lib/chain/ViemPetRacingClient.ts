@@ -91,7 +91,8 @@ export class ViemPetRacingClient implements PetRacingClient {
       abi: PET_RACING_ABI,
       functionName: "joinRace",
       args: [BigInt(input.raceId), BigInt(input.petId), input.hookData ?? "0x"],
-      value: input.feeWei,
+      // AGW fails with value: 0n — omit the field entirely for free races
+      ...(input.feeWei > 0n ? { value: input.feeWei } : {}),
     });
     return { hash };
   }
