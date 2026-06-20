@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
+import type { RefObject } from "react";
 import { AbstractWalletProvider, useAbstractClient } from "@abstract-foundation/agw-react";
 import { usePublicClient } from "wagmi";
 import { abstract } from "viem/chains";
@@ -11,6 +12,7 @@ import { PlayerMenuScreen } from "./screens/PlayerMenuScreen";
 import { MyGiglingsScreen } from "./screens/MyGiglingsScreen";
 import { JoinRaceScreen } from "./screens/JoinRaceScreen";
 import { ClaimsScreen } from "./screens/ClaimsScreen";
+import { LiveRaceScreen } from "./screens/LiveRaceScreen";
 import type { ScreenId } from "../../lib/nav/intents";
 import type { RacingApiClient } from "../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../lib/racing/RaceSocket";
@@ -22,8 +24,16 @@ export interface PlayerSectionProps {
   play: (id: SfxId) => void;
   apiClient: RacingApiClient;
   socket: RaceSocket;
-  onNavigateToLiveRace: (raceId: string) => void;
-  onFocusCountChange: (count: number) => void;
+  onNavigateToLiveRace: (raceId: string, petId: string) => void;
+  onFocusCountChange: (count: number, resetIndex?: number) => void;
+  onSelectMenuItem?: (index: number) => void;
+  joinRaceActionRef?: RefObject<(() => void) | null>;
+  joinRaceCloseRef?: RefObject<(() => void) | null>;
+  joinRaceNavRef?: RefObject<((intent: "Up" | "Down") => void) | null>;
+  /** Set when navigating to live-race from the player path (join-race). */
+  selectedRaceId?: string | null;
+  selectedPetId?: string | null;
+  onBack?: () => void;
 }
 
 /**
@@ -48,6 +58,13 @@ function PlayerSectionInner({
   socket,
   onNavigateToLiveRace,
   onFocusCountChange,
+  onSelectMenuItem,
+  joinRaceActionRef,
+  joinRaceCloseRef,
+  joinRaceNavRef,
+  selectedRaceId,
+  selectedPetId,
+  onBack,
 }: PlayerSectionProps) {
   const { address, connect, disconnect } = useWallet();
   const publicClient = usePublicClient();
@@ -61,6 +78,25 @@ function PlayerSectionInner({
     [publicClient, abstractClient],
   );
 
+  // Leave-race state — kept here so chainClient is in scope
+  const [leaveState, setLeaveState] = useState<"idle" | "pending" | "error">("idle");
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+
+  const handleLeaveRace = useCallback(async () => {
+    if (!chainClient || !selectedRaceId || !selectedPetId) return;
+    setLeaveState("pending");
+    setLeaveError(null);
+    try {
+      await chainClient.leaveRace({ raceId: selectedRaceId, petId: selectedPetId });
+      setLeaveState("idle");
+      onBack?.();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.split("\n")[0].slice(0, 120) : "Failed to leave";
+      setLeaveState("error");
+      setLeaveError(msg);
+    }
+  }, [chainClient, selectedRaceId, selectedPetId, onBack]);
+
   switch (screen) {
     case "player-menu":
       return (
@@ -70,6 +106,7 @@ function PlayerSectionInner({
           apiClient={apiClient}
           onConnect={connect}
           onDisconnect={disconnect}
+          onSelect={onSelectMenuItem}
         />
       );
 
@@ -95,6 +132,9 @@ function PlayerSectionInner({
           play={play}
           onJoinSuccess={onNavigateToLiveRace}
           onFocusCountChange={onFocusCountChange}
+          actionRef={joinRaceActionRef}
+          closeRef={joinRaceCloseRef}
+          navRef={joinRaceNavRef}
         />
       );
 
@@ -106,6 +146,21 @@ function PlayerSectionInner({
           chainClient={chainClient}
           apiClient={apiClient}
           onFocusCountChange={onFocusCountChange}
+        />
+      );
+
+    case "live-race":
+      return (
+        <LiveRaceScreen
+          raceId={selectedRaceId ?? ""}
+          apiClient={apiClient}
+          socket={socket}
+          playSfx={play}
+          playerPetId={selectedPetId ?? null}
+          onLeaveRace={selectedPetId ? handleLeaveRace : undefined}
+          leaveState={leaveState}
+          leaveError={leaveError}
+          onBack={onBack}
         />
       );
 

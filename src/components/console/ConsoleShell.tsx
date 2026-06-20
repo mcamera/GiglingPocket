@@ -78,6 +78,7 @@ export function ConsoleShell() {
   const reducedMotion = useReducedMotion();
   const [soundState, setSoundState] = useState(() => prefs.read().sound);
   const [selectedRaceId, setSelectedRaceId] = useState<string | null>(null);
+  const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
   const [selectedGigling, setSelectedGigling] = useState<Gigling | null>(null);
   const raceIdsRef = useRef<string[]>([]);
 
@@ -133,6 +134,25 @@ export function ConsoleShell() {
     (intent: InputIntent) => {
       const { screen, focusIndex } = navRef.current;
 
+      if (screen === "join-race" && intent === "A") {
+        joinRaceActionRef.current?.();
+        return;
+      }
+
+      if (screen === "join-race" && joinRaceCloseRef.current) {
+        // Modal is open — route all modal navigation locally; don't touch global focusIndex
+        if (intent === "Up" || intent === "Down") {
+          play("navigate");
+          joinRaceNavRef.current?.(intent);
+          return;
+        }
+        if (intent === "B") {
+          play("back");
+          joinRaceCloseRef.current();
+          return;
+        }
+      }
+
       if (screen === "race-list" && intent === "A") {
         const raceId = raceIdsRef.current[focusIndex];
         if (raceId) {
@@ -184,12 +204,33 @@ export function ConsoleShell() {
     undefined
   );
 
-  const handlePlayerFocusCountChange = useCallback((count: number) => {
-    setNavState((prev) => ({ ...prev, focusCount: count }));
+  const handlePlayerFocusCountChange = useCallback((count: number, resetIndex?: number) => {
+    setNavState((prev) => ({
+      ...prev,
+      focusCount: count,
+      ...(resetIndex !== undefined ? { focusIndex: resetIndex } : {}),
+    }));
   }, []);
 
-  const navigateToLiveRace = useCallback((raceId: string) => {
+  const joinRaceActionRef = useRef<(() => void) | null>(null);
+  const joinRaceCloseRef = useRef<(() => void) | null>(null);
+  const joinRaceNavRef = useRef<((intent: "Up" | "Down") => void) | null>(null);
+
+  const selectMenuItem = useCallback((index: number) => {
+    play("confirm");
+    setNavState((prev) => {
+      const withFocus = { ...prev, focusIndex: index };
+      const next = navReducer(withFocus, "A");
+      if (next.screen !== prev.screen) {
+        return { ...next, ...screenDefaults(next.screen) };
+      }
+      return next;
+    });
+  }, [play]);
+
+  const navigateToLiveRace = useCallback((raceId: string, petId: string) => {
     setSelectedRaceId(raceId);
+    setSelectedPetId(petId);
     setNavState((prev) => ({
       ...prev,
       screen: "live-race",
@@ -235,7 +276,7 @@ export function ConsoleShell() {
 
     switch (navState.screen) {
       case "home":
-        return <HomeScreen focusIndex={navState.focusIndex} />;
+        return <HomeScreen focusIndex={navState.focusIndex} onSelect={selectMenuItem} />;
 
       case "coming-soon":
         return (
@@ -256,7 +297,7 @@ export function ConsoleShell() {
         );
 
       case "spectator-menu":
-        return <SpectatorMenuScreen focusIndex={navState.focusIndex} />;
+        return <SpectatorMenuScreen focusIndex={navState.focusIndex} onSelect={selectMenuItem} />;
 
       case "race-list":
         return (
@@ -276,28 +317,6 @@ export function ConsoleShell() {
               setNavState((prev) => ({
                 ...prev,
                 screen: "live-race",
-                stack: [...prev.stack, prev.screen],
-                savedFoci: [...prev.savedFoci, prev.focusIndex],
-                focusIndex: 0,
-                focusCount: 1,
-                destinations: [],
-              }));
-            }}
-          />
-        );
-
-      case "live-race":
-        return (
-          <LiveRaceScreen
-            raceId={selectedRaceId ?? ""}
-            apiClient={apiClient}
-            socket={raceSocket}
-            playSfx={play}
-            onViewGigling={(gigling) => {
-              setSelectedGigling(gigling);
-              setNavState((prev) => ({
-                ...prev,
-                screen: "gigling-detail",
                 stack: [...prev.stack, prev.screen],
                 savedFoci: [...prev.savedFoci, prev.focusIndex],
                 focusIndex: 0,
@@ -357,6 +376,38 @@ export function ConsoleShell() {
           />
         );
 
+      case "live-race":
+        // Player path (joined a race) — route through PlayerSection so chainClient is available
+        if (selectedPetId) {
+          return (
+            <PlayerSection
+              screen="live-race"
+              focusIndex={navState.focusIndex}
+              play={play}
+              apiClient={apiClient}
+              socket={raceSocket}
+              onNavigateToLiveRace={navigateToLiveRace}
+              onFocusCountChange={handlePlayerFocusCountChange}
+              onSelectMenuItem={selectMenuItem}
+              joinRaceActionRef={joinRaceActionRef}
+              joinRaceCloseRef={joinRaceCloseRef}
+              selectedRaceId={selectedRaceId}
+              selectedPetId={selectedPetId}
+              onBack={() => dispatch("B")}
+            />
+          );
+        }
+        // Spectator path (watching from race-list) — no wallet needed
+        return (
+          <LiveRaceScreen
+            raceId={selectedRaceId ?? ""}
+            apiClient={apiClient}
+            socket={raceSocket}
+            playSfx={play}
+            onBack={() => dispatch("B")}
+          />
+        );
+
       case "player-menu":
       case "my-giglings":
       case "join-race":
@@ -370,6 +421,10 @@ export function ConsoleShell() {
             socket={raceSocket}
             onNavigateToLiveRace={navigateToLiveRace}
             onFocusCountChange={handlePlayerFocusCountChange}
+            onSelectMenuItem={selectMenuItem}
+            joinRaceActionRef={joinRaceActionRef}
+            joinRaceCloseRef={joinRaceCloseRef}
+            joinRaceNavRef={joinRaceNavRef}
           />
         );
 
