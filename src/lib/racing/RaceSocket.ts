@@ -67,12 +67,14 @@ export class GigaSocketRaceSocket implements RaceSocket {
       onTick?: (raw: unknown) => void;
       onBroadcast?: (raw: unknown) => void;
       onItem?: (raw: unknown) => void;
+      onAnyEvent?: (event: string, raw: unknown) => void;
     },
   ): RaceSocketSubscription {
     const channel = this.pusher.subscribe(`race-${raceId}`);
     if (handlers.onTick) channel.bind("tick-advanced", handlers.onTick);
     if (handlers.onBroadcast) channel.bind("race-broadcast", handlers.onBroadcast);
     if (handlers.onItem) channel.bind("item-submitted", handlers.onItem);
+    if (handlers.onAnyEvent) channel.bind_global(handlers.onAnyEvent);
     return {
       unsubscribe() {
         channel.unbind_all();

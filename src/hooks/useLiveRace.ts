@@ -127,9 +127,9 @@ export function useLiveRace(
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     log(`race.status → ${race?.status ?? "null"}`);
-    if (race?.status === "open") {
+    if (race?.status === "open" || race?.status === "resolving") {
       startPolling();
-    } else if (race?.status === "resolving" || race?.status === "resolved") {
+    } else if (race?.status === "resolved" || race?.status === "cancelled") {
       stopPolling();
     }
   }, [race?.status, startPolling, stopPolling, log]);
@@ -179,6 +179,10 @@ export function useLiveRace(
         }
       },
       onItem: addItem,
+      onAnyEvent: (event, raw) => {
+        const r = raw as Record<string, unknown>;
+        log(`ANY event="${event}" id=${r?.id} phase=${r?.phase} keys=${Object.keys(r ?? {}).join(",")}`);
+      },
     });
 
     return () => {
