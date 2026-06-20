@@ -50,7 +50,14 @@ export function JoinRaceScreen({
   const [modalFocusIdx, setModalFocusIdx] = useState(0);
   const modalOpen = selectedRace !== null;
 
-  const openRaces = races.filter((r) => r.status === "open" && !r.isPrivate && r.name !== "Custom Race");
+  const openRaces = races.filter((r) => r.status === "open");
+  // Debug: log all races and why they're filtered
+  if (process.env.NODE_ENV !== "production") {
+    races.forEach((r) => {
+      if (r.status === "open") console.log(`[JoinRace] SHOW id=${r.id} name="${r.name}" isPrivate=${r.isPrivate}`);
+      else console.log(`[JoinRace] SKIP id=${r.id} name="${r.name}" status=${r.status} isPrivate=${r.isPrivate}`);
+    });
+  }
   const eligibleGiglings = giglings.filter((g) => g.eligibility.kind === "eligible");
 
   const openRacesRef = useRef<Race[]>([]);
