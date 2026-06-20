@@ -13,7 +13,11 @@ export interface RacingApiClient {
 
 async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
   const res = await fetch(url, { signal });
-  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
+  if (!res.ok) {
+    let body = "";
+    try { body = await res.text(); } catch { /* ignore */ }
+    throw new Error(`HTTP ${res.status} fetching ${url} — body: ${body.slice(0, 300)}`);
+  }
   return res.json();
 }
 

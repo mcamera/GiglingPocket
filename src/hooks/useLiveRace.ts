@@ -86,8 +86,17 @@ export function useLiveRace(
     abortRef.current = ctrl;
     try {
       log(`GET race-state id=${raceId}`);
-      const raw = await apiClient.getRaceState(raceId, ctrl.signal);
-      log(`← raw keys=${Object.keys(raw as object ?? {}).join(",") || serialize(raw)}`);
+      let raw: unknown;
+      try {
+        raw = await apiClient.getRaceState(raceId, ctrl.signal);
+        log(`← race-state keys=${Object.keys(raw as object ?? {}).join(",") || serialize(raw)}`);
+      } catch (firstErr) {
+        if ((firstErr as Error).name === "AbortError") throw firstErr;
+        log(`← race-state FAILED: ${(firstErr as Error).message.slice(0, 120)}`);
+        log(`→ fallback GET /race/${raceId}`);
+        raw = await apiClient.getRace(raceId, ctrl.signal);
+        log(`← /race keys=${Object.keys(raw as object ?? {}).join(",") || serialize(raw)}`);
+      }
       const unwrapped = unwrapRaceState(raw);
       const u = unwrapped as Record<string, unknown>;
       log(`← unwrapped id=${u?.id} phase=${u?.phase} raceId=${u?.raceId} keys=${Object.keys(u ?? {}).join(",")}`);
@@ -97,7 +106,7 @@ export function useLiveRace(
       setState("ready");
     } catch (e) {
       if ((e as Error).name !== "AbortError") {
-        log(`← ERROR ${(e as Error).message}`);
+        log(`← ERROR ${(e as Error).message.slice(0, 150)}`);
         if (liveStateRef.current !== "ready") setState("error");
       }
     }
@@ -129,7 +138,7 @@ export function useLiveRace(
     if (!raceId) return;
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    log(`mount raceId=${raceId} socketState=${socket.state}`);
+    log(`mount raceId=${raceId} socketState=${socket.state} pusherKey=${process.env.NEXT_PUBLIC_GIGASOCKET_KEY ? "SET("+String(process.env.NEXT_PUBLIC_GIGASOCKET_KEY).slice(0,6)+"…)" : "EMPTY"}`);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchState();
 
