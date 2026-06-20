@@ -21,13 +21,18 @@ export interface PetRacingClient {
   /** Grant PetRacingSystem operator approval on GigaPetNFT (one-time, required before first join). */
   approveNft(): Promise<{ hash: string }>;
 
-  /** Submit joinRace on Abstract (chainId 2741). hookData = "0x" for races with no hook. */
+  /** Submit joinRace on Abstract (chainId 2741). hookData = "0x" for races with no hook.
+   *  Runs simulateContract first — throws before opening the wallet popup if the tx would revert. */
   joinRace(input: {
     raceId: string;
     petId: string;
     feeWei: bigint;
+    account: string;
     hookData?: `0x${string}`;
   }): Promise<{ hash: string }>;
+
+  /** Leave an OPEN race (after leaveCooldownSecs). Refunds entry fee. */
+  leaveRace(input: { raceId: string; petId: string }): Promise<{ hash: string }>;
 
   /** Submit claimReward for one resolved race + pet pair. */
   claimReward(input: { raceId: string; petId: string }): Promise<{ hash: string }>;

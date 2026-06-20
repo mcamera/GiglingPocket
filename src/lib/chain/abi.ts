@@ -1,7 +1,8 @@
 // ABI subset for PetRacingSystem @ 0xF6Ed2a53F311352c869e268601AAe5B78B9a9650
-// Signatures verified against https://abscan.org (2026-06-18).
-// Only the functions used by F003 (joinRace, claimReward, and their read deps) are included.
+// Source: contracts-zk/src/gigaverse/petRacing/ (PetRacingSystem.sol, RaceTypes.sol)
+// Functions and errors used by F003; extend as needed for future features.
 export const PET_RACING_ABI = [
+  // ── Read ──────────────────────────────────────────────────────────────────
   {
     name: "getRaceJoinFee",
     type: "function",
@@ -44,6 +45,7 @@ export const PET_RACING_ABI = [
       { name: "jackpotAmount", type: "uint256" },
     ],
   },
+  // ── Write ─────────────────────────────────────────────────────────────────
   {
     name: "joinRace",
     type: "function",
@@ -52,6 +54,17 @@ export const PET_RACING_ABI = [
       { name: "raceId", type: "uint256" },
       { name: "petId", type: "uint256" },
       { name: "hookData", type: "bytes" },
+    ],
+    outputs: [],
+  },
+  {
+    // OPEN only, callable after leaveCooldownSecs; refunds entry fee
+    name: "leaveRace",
+    type: "function",
+    stateMutability: "nonpayable",
+    inputs: [
+      { name: "raceId", type: "uint256" },
+      { name: "petId", type: "uint256" },
     ],
     outputs: [],
   },
@@ -65,6 +78,16 @@ export const PET_RACING_ABI = [
     ],
     outputs: [],
   },
+  // ── Custom errors (RaceTypes.sol) — enables viem to decode revert reasons ─
+  { name: "RaceFull",          type: "error", inputs: [] },
+  { name: "WrongEntryFee",     type: "error", inputs: [{ name: "expected", type: "uint256" }, { name: "provided", type: "uint256" }] },
+  { name: "PetLocked",         type: "error", inputs: [{ name: "petId", type: "uint256" }] },
+  { name: "JoinNotAllowed",    type: "error", inputs: [] },
+  { name: "PetAlreadyInRace",  type: "error", inputs: [{ name: "raceId", type: "uint256" }, { name: "petId", type: "uint256" }] },
+  { name: "PetNotHatched",     type: "error", inputs: [{ name: "petId", type: "uint256" }] },
+  { name: "NotPetOwner",       type: "error", inputs: [{ name: "petId", type: "uint256" }] },
+  { name: "RaceNotOpen",       type: "error", inputs: [] },
+  { name: "PetOnCooldown",     type: "error", inputs: [{ name: "petId", type: "uint256" }, { name: "cooldownEnd", type: "uint256" }] },
 ] as const;
 
 // Minimal ABI for GigaPetNFT — only the approval check + grant needed for joinRace

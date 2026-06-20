@@ -27,6 +27,7 @@ const SPECIAL_EVENT_CREATORS: { wallets: string[]; name: string }[] = [
       "0x10a4523b1df2f3a348c83f20ff96862e2ae25c85",
       "0x5a3e961e0f1e33e8f76f1d98d6ac843d6e56cde2",
       "0x9f7a3ef5e55df6e1b6f5eab0bef0c35e2a0f8ef9",
+      "0x0b2f186de0b4945aa5fd2089a554d7047a5cbdee",
     ],
   },
 ];
@@ -238,6 +239,27 @@ function toRaceResult(raw: unknown): RaceResult | null {
   return { standings: rawStandings.map(toStanding) };
 }
 
+function resultFromFinalRanking(r: Record<string, unknown>): RaceResult | null {
+  if (!Array.isArray(r.finalRanking) || (r.finalRanking as unknown[]).length === 0) return null;
+  const ranking = r.finalRanking as unknown[];
+  const entries = Array.isArray(r.entries) ? (r.entries as unknown[]) : [];
+  const entryByPetId = new Map<string, Record<string, unknown>>();
+  for (const e of entries) {
+    const entry = e as Record<string, unknown>;
+    const pid = strOrNumId(entry.petId);
+    if (pid) entryByPetId.set(pid, entry);
+  }
+  const standings = ranking.map((petId, idx) => {
+    const pid = strOrNumId(petId) ?? String(petId);
+    const entry = entryByPetId.get(pid);
+    return {
+      rank: idx + 1,
+      gigling: toGiglingSummary({ id: pid, ownerAddress: entry?.ownerAddress }),
+    };
+  });
+  return { standings };
+}
+
 export function toRace(raw: unknown): Race {
   if (!raw || typeof raw !== "object") {
     return { id: "unknown", name: null, status: "idle", participants: [], participantCount: 0, startedAt: null, resolvedAt: null, result: null };
@@ -259,7 +281,7 @@ export function toRace(raw: unknown): Race {
     participantCount: participants.length || num(r.participantCount ?? r.playerCount ?? r.petCount),
     startedAt: typeof r.startedAt === "number" ? r.startedAt : null,
     resolvedAt: typeof r.resolvedAt === "number" ? r.resolvedAt : null,
-    result: toRaceResult(r.result ?? r.outcome),
+    result: toRaceResult(r.result ?? r.outcome) ?? resultFromFinalRanking(r),
     entryFeeWei,
     poolWei: r.pool != null ? BigInt(String(r.pool)) : undefined,
     fieldSize: typeof r.fieldSize === "number" ? r.fieldSize : undefined,

@@ -19,6 +19,7 @@ interface PlayerMenuScreenProps {
   apiClient: RacingApiClient;
   onConnect: () => void;
   onDisconnect: () => void;
+  onSelect?: (index: number) => void;
 }
 
 export function PlayerMenuScreen({
@@ -27,6 +28,7 @@ export function PlayerMenuScreen({
   apiClient,
   onConnect,
   onDisconnect,
+  onSelect,
 }: PlayerMenuScreenProps) {
   const { address, status, isCorrectChain, switchToAbstract } = useWallet();
   const claimsCount = usePendingClaimsCount(
@@ -81,10 +83,11 @@ export function PlayerMenuScreen({
         <nav className="space-y-4 w-full max-w-[200px] sm:max-w-[160px]" aria-label="Player menu">
           {PLAYER_ENTRIES.map((entry, i) => (
             <FocusCursor key={entry.id} active={i === focusIndex}>
-              <div
-                className="text-[11px] sm:text-[8px] pl-4 py-1 uppercase tracking-wider relative"
+              <button
+                className="w-full text-left text-[11px] sm:text-[8px] pl-4 py-1 uppercase tracking-wider relative"
                 role="menuitem"
                 aria-current={i === focusIndex ? true : undefined}
+                onClick={() => onSelect?.(i)}
               >
                 {entry.label}
                 {entry.id === "claims" && claimsCount > 0 && (
@@ -95,7 +98,7 @@ export function PlayerMenuScreen({
                 <div className="text-ink-muted text-[9px] sm:text-[6px] lowercase tracking-normal mt-0.5">
                   {entry.hint}
                 </div>
-              </div>
+              </button>
             </FocusCursor>
           ))}
         </nav>

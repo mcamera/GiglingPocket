@@ -9,6 +9,8 @@ export interface FakeRacingApiClientOptions {
   getPetProfiles?: unknown;
   getGiglingStats?: unknown;
   getEloLeaderboard?: unknown;
+  getRaceTick?: unknown;
+  getRaceItems?: unknown;
 }
 
 export class FakeRacingApiClient implements RacingApiClient {
@@ -21,6 +23,8 @@ export class FakeRacingApiClient implements RacingApiClient {
     getPetProfiles: [],
     getGiglingStats: [],
     getEloLeaderboard: [],
+    getRaceTick: [],
+    getRaceItems: [],
   };
 
   constructor(private fixtures: FakeRacingApiClientOptions = {}) {}
@@ -56,5 +60,13 @@ export class FakeRacingApiClient implements RacingApiClient {
   async getEloLeaderboard(_signal?: AbortSignal) {
     this.calls.getEloLeaderboard.push(undefined);
     return this.fixtures.getEloLeaderboard ?? [];
+  }
+  async getRaceTick(raceId: string, _signal?: AbortSignal) {
+    this.calls.getRaceTick.push(raceId);
+    return this.fixtures.getRaceTick ?? null;
+  }
+  async getRaceItems(raceId: string, _signal?: AbortSignal) {
+    this.calls.getRaceItems.push(raceId);
+    return this.fixtures.getRaceItems ?? { success: true, items: [], allowedItems: [] };
   }
 }

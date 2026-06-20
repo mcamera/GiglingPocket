@@ -10,9 +10,10 @@ const SPECTATOR_ENTRIES = [
 
 interface SpectatorMenuScreenProps {
   focusIndex: number;
+  onSelect?: (index: number) => void;
 }
 
-export function SpectatorMenuScreen({ focusIndex }: SpectatorMenuScreenProps) {
+export function SpectatorMenuScreen({ focusIndex, onSelect }: SpectatorMenuScreenProps) {
   return (
     <div className="w-full h-full flex flex-col items-center justify-center bg-screen p-4 font-pixel">
       <div className="text-highlight text-[11px] sm:text-[8px] mb-2 tracking-widest uppercase">
@@ -25,16 +26,17 @@ export function SpectatorMenuScreen({ focusIndex }: SpectatorMenuScreenProps) {
       <nav className="space-y-4 w-full max-w-[200px] sm:max-w-[160px]" aria-label="Spectator menu">
         {SPECTATOR_ENTRIES.map((entry, i) => (
           <FocusCursor key={entry.id} active={i === focusIndex}>
-            <div
-              className="text-[11px] sm:text-[8px] pl-4 py-1 uppercase tracking-wider"
+            <button
+              className="w-full text-left text-[11px] sm:text-[8px] pl-4 py-1 uppercase tracking-wider"
               role="menuitem"
               aria-current={i === focusIndex ? true : undefined}
+              onClick={() => onSelect?.(i)}
             >
               {entry.label}
               <div className="text-ink-muted text-[9px] sm:text-[6px] lowercase tracking-normal mt-0.5">
                 {entry.hint}
               </div>
-            </div>
+            </button>
           </FocusCursor>
         ))}
       </nav>

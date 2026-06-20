@@ -62,7 +62,7 @@ describe("toGigling", () => {
 describe("toRace", () => {
   it("maps status from phase code", () => {
     const r = toRace({ id: "r1", phase: 2 });
-    expect(r.status).toBe("in-progress");
+    expect(r.status).toBe("resolving");
   });
   it("returns idle race on null input", () => {
     const r = toRace(null);

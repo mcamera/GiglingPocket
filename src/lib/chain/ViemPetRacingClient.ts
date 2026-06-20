@@ -4,6 +4,32 @@ import type { PetRacingClient } from "./PetRacingClient";
 import { PET_RACING_ABI, GIGA_PET_NFT_ABI } from "./abi";
 import { PET_RACING_ADDRESS, GIGA_PET_NFT_ADDRESS } from "./constants";
 
+// Human-readable labels for PetRacingSystem custom errors (RaceTypes.sol)
+const CUSTOM_ERROR_LABELS: Record<string, string> = {
+  RaceFull:        "Race is already full",
+  WrongEntryFee:   "Entry fee mismatch — please retry",
+  PetLocked:       "Gigling is locked",
+  JoinNotAllowed:  "Not eligible for this race",
+  PetAlreadyInRace:"Gigling is already in this race",
+  PetNotHatched:   "Gigling has not hatched yet",
+  NotPetOwner:     "You don't own this Gigling",
+  RaceNotOpen:     "Race is no longer open",
+  PetOnCooldown:   "Gigling is on cooldown",
+};
+
+function extractRevertError(err: unknown): Error {
+  if (!(err instanceof Error)) return new Error("Transaction would fail — check race eligibility");
+  const msg = err.message;
+  // viem decodes custom errors as e.g. "ContractFunctionExecutionError: ...errorName: RaceFull..."
+  for (const [name, label] of Object.entries(CUSTOM_ERROR_LABELS)) {
+    if (msg.includes(name)) return new Error(label);
+  }
+  // Fallback: extract innermost revert reason string
+  const match = msg.match(/reverted with the following reason:\s*(.+)/i)
+    ?? msg.match(/reason:\s*(.+)/i);
+  return new Error(match ? match[1].trim() : "Transaction would fail — check race eligibility");
+}
+
 type PetPayoutResult = {
   amount: bigint;
   claimed: boolean;
@@ -84,15 +110,43 @@ export class ViemPetRacingClient implements PetRacingClient {
     raceId: string;
     petId: string;
     feeWei: bigint;
+    account: string;
     hookData?: `0x${string}`;
   }): Promise<{ hash: string }> {
+    const args = [BigInt(input.raceId), BigInt(input.petId), input.hookData ?? "0x"] as const;
+    const callValue = input.feeWei > 0n ? { value: input.feeWei } : {};
+
+    // Simulate before opening the wallet popup — surfaces revert reasons early
+    try {
+      await this.publicClient.simulateContract({
+        address: PET_RACING_ADDRESS,
+        abi: PET_RACING_ABI,
+        functionName: "joinRace",
+        args,
+        account: input.account as `0x${string}`,
+        ...callValue,
+      });
+    } catch (simErr) {
+      throw extractRevertError(simErr);
+    }
+
     const hash = await this.abstractClient.writeContract({
       address: PET_RACING_ADDRESS,
       abi: PET_RACING_ABI,
       functionName: "joinRace",
-      args: [BigInt(input.raceId), BigInt(input.petId), input.hookData ?? "0x"],
+      args,
       // AGW fails with value: 0n — omit the field entirely for free races
-      ...(input.feeWei > 0n ? { value: input.feeWei } : {}),
+      ...callValue,
+    });
+    return { hash };
+  }
+
+  async leaveRace(input: { raceId: string; petId: string }): Promise<{ hash: string }> {
+    const hash = await this.abstractClient.writeContract({
+      address: PET_RACING_ADDRESS,
+      abi: PET_RACING_ABI,
+      functionName: "leaveRace",
+      args: [BigInt(input.raceId), BigInt(input.petId)],
     });
     return { hash };
   }

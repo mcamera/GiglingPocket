@@ -65,6 +65,7 @@ export interface RaceResult {
 
 export interface Race {
   id: string;
+  name: string | null;
   status: RaceStatus;
   participants: RaceParticipant[];
   participantCount: number;
@@ -73,11 +74,39 @@ export interface Race {
   result: RaceResult | null;
   // Player-mode join fields (populated from REST API when available)
   entryFeeWei?: bigint;
+  poolWei?: bigint;
   fieldSize?: number;
+  trackLength?: number;
+  raceTemp?: string;
   payoutBps?: readonly number[];
   protocolFeeBps?: number;
   creatorFeeBps?: number;
   isPrivate?: boolean;
+}
+
+export interface TrackSegment {
+  startM: number;
+  endM: number;
+  factionId: number;
+}
+
+export interface AnimParticipant {
+  id: string;
+  positionM: number;
+  progress: number; // 0-1
+  rank: number;
+  speedMultiplier: number;
+  finished: boolean;
+  color?: string;
+}
+
+export interface RaceAnimState {
+  participants: AnimParticipant[];
+  segments: TrackSegment[];
+  trackLengthM: number;
+  tick: number;
+  totalTicks: number;
+  done: boolean;
 }
 
 export interface ItemEvent {

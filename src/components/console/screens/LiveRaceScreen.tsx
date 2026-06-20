@@ -36,7 +36,7 @@ export function LiveRaceScreen({
   leaveState = "idle",
   leaveError,
 }: LiveRaceScreenProps) {
-  const { race, state, socketState, items, debugLog } = useLiveRace(raceId, apiClient, socket);
+  const { race, state, socketState, items, debugLog, animState } = useLiveRace(raceId, apiClient, socket);
   const logEndRef = useRef<HTMLDivElement>(null);
   const prevStatusRef = useRef<string | null>(null);
   const prevItemCountRef = useRef(0);
@@ -166,8 +166,8 @@ export function LiveRaceScreen({
           </div>
         )}
 
-        {state === "ready" && race && status === "resolving" && (
-          <RaceTrack participants={race.participants} />
+        {state === "ready" && race && (status === "resolving" || (status === "open" && animState)) && (
+          <RaceTrack participants={race.participants} animState={animState} />
         )}
 
         {state === "ready" && race && (status === "resolved" || status === "cancelled") && (

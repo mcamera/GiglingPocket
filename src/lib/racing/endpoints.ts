@@ -14,4 +14,8 @@ export const paths = {
   eloLeaderboard: () => `${RACING_BASE}/leaderboard/elo`,
   // Full gigling profiles with name/rarity/faction/stats/ELO
   petProfiles: (ids: string[]) => `${RACING_PROFILES_BASE}/pets?ids=${ids.map(encodeURIComponent).join(",")}`,
+  // POST — returns full tick history (positions, ranks, segments) for race replay
+  raceTick: (id: string) => `${RACING_BASE}/race/${encodeURIComponent(id)}/tick`,
+  // GET — available items (butterflies/dungs) for the current player in this race
+  raceItems: (id: string) => `${RACING_BASE}/race/${encodeURIComponent(id)}/items`,
 };

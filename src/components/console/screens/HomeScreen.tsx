@@ -5,9 +5,10 @@ import { FocusCursor } from "../FocusCursor";
 
 interface HomeScreenProps {
   focusIndex: number;
+  onSelect?: (index: number) => void;
 }
 
-export function HomeScreen({ focusIndex }: HomeScreenProps) {
+export function HomeScreen({ focusIndex, onSelect }: HomeScreenProps) {
   return (
     <div className="w-full h-full flex flex-col items-center justify-center bg-screen p-4 font-pixel">
       <div className="text-highlight text-[14px] sm:text-[10px] mb-8 text-center tracking-widest">
@@ -17,16 +18,17 @@ export function HomeScreen({ focusIndex }: HomeScreenProps) {
       <nav className="space-y-4 w-full max-w-[200px] sm:max-w-[160px]" aria-label="Main menu">
         {MENU_ENTRIES.map((entry, i) => (
           <FocusCursor key={entry.id} active={i === focusIndex}>
-            <div
-              className="text-[11px] sm:text-[8px] pl-4 py-1 uppercase tracking-wider"
+            <button
+              className="w-full text-left text-[11px] sm:text-[8px] pl-4 py-1 uppercase tracking-wider"
               role="menuitem"
               aria-current={i === focusIndex ? true : undefined}
+              onClick={() => onSelect?.(i)}
             >
               {entry.label}
               {entry.state === "coming-soon" && (
                 <span className="text-ink-muted text-[9px] sm:text-[6px] ml-2">SOON</span>
               )}
-            </div>
+            </button>
           </FocusCursor>
         ))}
       </nav>

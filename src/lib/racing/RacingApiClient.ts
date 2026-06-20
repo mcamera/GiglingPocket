@@ -9,10 +9,12 @@ export interface RacingApiClient {
   getPetProfiles(ids: string[], signal?: AbortSignal): Promise<unknown>;
   getGiglingStats(giglingId: string, signal?: AbortSignal): Promise<unknown>;
   getEloLeaderboard(signal?: AbortSignal): Promise<unknown>;
+  getRaceTick(raceId: string, signal?: AbortSignal): Promise<unknown>;
+  getRaceItems(raceId: string, signal?: AbortSignal): Promise<unknown>;
 }
 
-async function fetchJson(url: string, signal?: AbortSignal): Promise<unknown> {
-  const res = await fetch(url, { signal });
+async function fetchJson(url: string, signal?: AbortSignal, method = "GET"): Promise<unknown> {
+  const res = await fetch(url, { signal, method, ...(method === "POST" ? { headers: { "Content-Type": "application/json" }, body: "{}" } : {}) });
   if (!res.ok) {
     let body = "";
     try { body = await res.text(); } catch { /* ignore */ }
@@ -45,5 +47,11 @@ export class HttpRacingApiClient implements RacingApiClient {
   }
   getEloLeaderboard(signal?: AbortSignal) {
     return fetchJson(paths.eloLeaderboard(), signal);
+  }
+  getRaceTick(raceId: string, signal?: AbortSignal) {
+    return fetchJson(paths.raceTick(raceId), signal, "POST");
+  }
+  getRaceItems(raceId: string, signal?: AbortSignal) {
+    return fetchJson(paths.raceItems(raceId), signal);
   }
 }

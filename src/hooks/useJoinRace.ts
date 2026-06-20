@@ -48,31 +48,20 @@ export function useJoinRace(chainClient: PetRacingClient | null, address: string
         if (!approved) {
           setState({ kind: "approving" });
           setTxState({ kind: "submitting" });
-          const { hash: approveHash } = await chainClient.approveNft();
-          await chainClient.waitForReceipt(approveHash);
+          await chainClient.approveNft();
+          // Don't wait for approval receipt — AGW confirms atomically;
+          // joinRace submitted right after will fail if approval didn't land,
+          // which the user can retry.
         }
 
         setState({ kind: "submitting" });
         setTxState({ kind: "submitting" });
 
-        const { hash } = await chainClient.joinRace({ raceId, petId, feeWei });
+        const { hash } = await chainClient.joinRace({ raceId, petId, feeWei, account: address });
 
-        setState({ kind: "pending", hash });
-        setTxState({ kind: "pending", hash });
-
-        try {
-          const receipt = await chainClient.waitForReceipt(hash);
-          if (receipt.status === "reverted") {
-            const msg = "Transaction reverted";
-            setState({ kind: "error", message: msg });
-            setTxState({ kind: "error", message: msg });
-            return;
-          }
-        } catch {
-          // Receipt polling timed out — tx was submitted and likely confirmed.
-          // Navigate to live race so the player can see the result.
-        }
-
+        // Tx submitted and signed — navigate immediately without waiting for
+        // on-chain confirmation. Polling the receipt blocks the mobile UX and
+        // the WebSocket drops while the AGW popup is open.
         setState({ kind: "success", hash });
         setTxState({ kind: "success", hash });
       } catch (err) {
