@@ -178,6 +178,12 @@ export function useLiveRace(
     }
   }, [race?.status, startPolling, stopPolling, log]);
 
+  // Reset animation guards when raceId changes so a reused component starts fresh.
+  useEffect(() => {
+    animDoneRef.current = false;
+    tickFetchedRef.current = false;
+  }, [raceId]);
+
   // Stream tick data while the race resolves and replay client-side in real time.
   // The server delivers ticks in batches (e.g. 50→100→150→235) all with finished=false
   // until the final batch. We start animating with the first batch and extend the buffer
@@ -357,11 +363,13 @@ export function useLiveRace(
         // against any post-unmount setState if the component fully unmounts.
         // Retries continue until fetchDone=true; animDoneRef blocks any future restart.
       } else {
-        // Animation not yet started or already done — full reset.
+        // Animation not yet started (QUEUING) or already done — reset for next run.
         alive = false;
         if (retryTimer) clearTimeout(retryTimer);
         tickFetchedRef.current = false;
-        animDoneRef.current = false;
+        // Do NOT reset animDoneRef here: if animation just completed and status is
+        // transitioning resolving→resolved, resetting it would cause a restart on the
+        // next effect run. animDoneRef is only reset by the raceId-change effect below.
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setAnimFetching(false);
       }
