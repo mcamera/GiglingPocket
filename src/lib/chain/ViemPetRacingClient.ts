@@ -1,4 +1,4 @@
-import type { PublicClient } from "viem";
+import type { AbiEvent, PublicClient } from "viem";
 import type { AbstractClient } from "@abstract-foundation/agw-client";
 import type { PetRacingClient } from "./PetRacingClient";
 import { PET_RACING_ABI, GIGA_PET_NFT_ABI } from "./abi";
@@ -171,13 +171,13 @@ export class ViemPetRacingClient implements PetRacingClient {
     const [received, sent] = await Promise.all([
       this.publicClient.getLogs({
         address: GIGA_PET_NFT_ADDRESS,
-        event: transferEvent as Parameters<typeof this.publicClient.getLogs>[0]["event"],
+        event: transferEvent as AbiEvent,
         args: { to: owner },
         fromBlock: 0n,
       }),
       this.publicClient.getLogs({
         address: GIGA_PET_NFT_ADDRESS,
-        event: transferEvent as Parameters<typeof this.publicClient.getLogs>[0]["event"],
+        event: transferEvent as AbiEvent,
         args: { from: owner },
         fromBlock: 0n,
       }),

@@ -12,7 +12,7 @@ function makeApiClient(races: unknown[]): RacingApiClient {
     getPetStatsBatch: vi.fn(),
     getGiglingStats: vi.fn(),
     getEloLeaderboard: vi.fn(),
-  } as RacingApiClient;
+  } as unknown as RacingApiClient;
 }
 
 const OWNER = "0xPlayerAddress";
