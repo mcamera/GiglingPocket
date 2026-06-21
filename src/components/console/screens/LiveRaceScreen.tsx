@@ -26,6 +26,8 @@ interface LiveRaceScreenProps {
   disableRecording?: boolean;
   /** Override poll interval in ms (default 3000; set lower for replay). */
   pollIntervalMs?: number;
+  /** Always show debug log (useful in replay/dev mode). */
+  showDebugLog?: boolean;
 }
 
 export function LiveRaceScreen({
@@ -41,6 +43,7 @@ export function LiveRaceScreen({
   leaveError,
   disableRecording,
   pollIntervalMs,
+  showDebugLog,
 }: LiveRaceScreenProps) {
   const { race, state, socketState, items, debugLog, animState, animFetching, preRaceState } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording, pollIntervalMs });
 
@@ -125,6 +128,19 @@ export function LiveRaceScreen({
               ))}
               <div ref={logEndRef} />
             </div>
+          </div>
+        )}
+
+        {/* Dev replay debug overlay — always show log when requested */}
+        {showDebugLog && state === "ready" && (
+          <div className="absolute bottom-10 left-0 right-0 max-h-32 overflow-y-auto bg-black/80 border-t border-ink-muted/20 px-1 py-1 font-mono pointer-events-none">
+            {debugLog.slice(-20).map((entry, i) => (
+              <div key={i} className="flex gap-1 text-[6px] leading-[1.4] break-all">
+                <span className="flex-shrink-0 text-ink-muted/60">{entry.ts.slice(6)}</span>
+                <span className="text-ink-muted">{entry.msg}</span>
+              </div>
+            ))}
+            <div ref={logEndRef} />
           </div>
         )}
 

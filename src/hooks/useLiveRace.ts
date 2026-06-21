@@ -271,7 +271,7 @@ export function useLiveRace(
         const outer = raw as Record<string, unknown>;
         const d = (outer.data ?? outer) as Record<string, unknown>;
         const raceResult = (d.raceResult ?? outer.raceResult) as Record<string, unknown> | undefined;
-        if (!raceResult) { log(`← /tick: no raceResult`); return; }
+        if (!raceResult) { log(`← /tick: no raceResult (keys=${Object.keys(d).join(",")})`); if (alive) setAnimFetching(false); return; }
 
         // Config, pets and segments are available from the first response (even 0 ticks)
         const config = raceResult.config as Record<string, unknown>;
@@ -348,7 +348,10 @@ export function useLiveRace(
           }, 1000);
         }
       } catch (e) {
-        if (alive) log(`← /tick ERROR: ${(e as Error).message.slice(0, 120)}`);
+        if (alive) {
+          log(`← /tick ERROR: ${(e as Error).message.slice(0, 120)}`);
+          setAnimFetching(false);
+        }
       }
     }
 

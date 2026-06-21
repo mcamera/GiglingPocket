@@ -78,6 +78,7 @@ export default function ReplayPage() {
             playSfx={() => {}}
             disableRecording
             pollIntervalMs={500}
+            showDebugLog
           />
         </div>
       </div>
