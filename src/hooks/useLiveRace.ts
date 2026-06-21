@@ -379,8 +379,11 @@ export function useLiveRace(
     };
   }, [race?.status, raceId, apiClient, log]);
 
-  // Cleanup animation interval on unmount
+  // Cleanup animation interval on unmount. Reset mountedRef on every mount (body),
+  // because React Strict Mode (dev) runs cleanup+remount synchronously, leaving
+  // mountedRef.current=false before any async fetchAndUpdate can complete.
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       if (animIntervalRef.current) clearInterval(animIntervalRef.current);
