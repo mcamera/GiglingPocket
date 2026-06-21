@@ -181,7 +181,8 @@ export function LiveRaceScreen({
             )
         )}
 
-        {state === "ready" && race && (status === "resolved" || status === "cancelled") && !animFetching && (!animState || animState.done) && (
+        {state === "ready" && race && !animFetching &&
+         (animState?.done || (!animState && (status === "resolved" || status === "cancelled"))) && (
           <div className="flex flex-col h-full overflow-y-auto px-3 py-2">
             <div className="text-[10px] sm:text-[7px] text-highlight mb-3 text-center">
               {status === "resolved" ? "FINAL STANDINGS" : "CANCELLED"}

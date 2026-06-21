@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { RacingApiClient } from "../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../lib/racing/RaceSocket";
 import type { ConnectionState } from "../lib/racing/RaceSocket";
-import type { AnimParticipant, ItemEvent, Race, RaceAnimState, TrackSegment } from "../lib/racing/types";
+import type { AnimParticipant, ItemEvent, Race, RaceAnimState, Rarity, TrackSegment } from "../lib/racing/types";
 import { toItemEvent, toRace } from "../lib/racing/mappers";
 
 type LiveRaceState = "loading" | "ready" | "error";
@@ -233,6 +233,36 @@ export function useLiveRace(
         log(`← /tick: ${ticks.length} ticks, ${pets.length} pets, ${segments.length} segments, trackLength=${trackLengthM}m`);
 
         if (ticks.length === 0 || pets.length === 0) return;
+
+        // REST poll may return empty finalRanking after race resolves; build standings from tick data
+        const RARITY_MAP: Record<number, Rarity> = { 0: "uncommon", 1: "uncommon", 2: "rare", 3: "epic", 4: "legendary", 5: "relic" };
+        const tickFinalRanking = Array.isArray(d.finalRanking) && (d.finalRanking as unknown[]).length > 0
+          ? (d.finalRanking as unknown[]).map(Number)
+          : pets.filter((p) => p.finalRank != null).sort((a, b) => a.finalRank - b.finalRank).map((p) => p.id);
+        if (tickFinalRanking.length > 0 && alive) {
+          const petById = new Map(pets.map((p) => [p.id, p]));
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setRace((prev) => {
+            if (!prev || prev.result) return prev;
+            return {
+              ...prev,
+              result: {
+                standings: tickFinalRanking.map((petId, idx) => {
+                  const pet = petById.get(petId);
+                  return {
+                    rank: idx + 1,
+                    gigling: {
+                      id: String(petId),
+                      name: `Gigling #${petId}`,
+                      rarity: RARITY_MAP[pet?.rarity ?? 0] ?? ("uncommon" as Rarity),
+                      faction: String(pet?.factionId ?? ""),
+                    },
+                  };
+                }),
+              },
+            };
+          });
+        }
 
         function renderFrame(idx: number) {
           const frame = ticks[Math.min(idx, ticks.length - 1)];
