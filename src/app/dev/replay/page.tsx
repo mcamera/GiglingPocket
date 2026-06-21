@@ -68,6 +68,9 @@ export default function ReplayPage() {
           <span className="font-pixel text-[9px] text-ink-muted ml-auto">
             {sessionData.polls.length} polls · 500ms interval · replay mode
           </span>
+          {!sessionData.lastTickFetch && (
+            <span className="font-pixel text-[9px] text-yellow-400/80">⚠ no tick data</span>
+          )}
         </div>
         <div className="flex-1 overflow-hidden">
           <LiveRaceScreen

@@ -267,6 +267,11 @@ export function useLiveRace(
         log(`→ POST /tick raceId=${raceId}`);
         const raw = await apiClient.getRaceTick(raceId);
         if (!alive || !mountedRef.current) return;
+        if (!raw || typeof raw !== "object") {
+          log(`← /tick: no tick data (null response)`);
+          if (alive) setAnimFetching(false);
+          return;
+        }
         void recorderRef.current?.record({ type: "tick-fetch", data: raw });
         const outer = raw as Record<string, unknown>;
         const d = (outer.data ?? outer) as Record<string, unknown>;
