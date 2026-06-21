@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../../lib/racing/RaceSocket";
 import type { SfxId } from "../../../lib/sound/SoundEngine";
-import type { Gigling } from "../../../lib/racing/types";
+import type { AnimParticipant, Gigling, RaceAnimState } from "../../../lib/racing/types";
 import { useLiveRace } from "../../../hooks/useLiveRace";
 import { RaceTrack } from "../race/RaceTrack";
 import { ItemEventToast } from "../race/ItemEventToast";
@@ -39,7 +39,22 @@ export function LiveRaceScreen({
   leaveError,
   disableRecording,
 }: LiveRaceScreenProps) {
-  const { race, state, socketState, items, debugLog, animState, animFetching } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording });
+  const { race, state, socketState, items, debugLog, animState, animFetching, preRaceState } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording });
+
+  // Synthetic animState for the pre-race starting grid (pets at position 0, no tick data yet)
+  const preRaceAnimState: RaceAnimState | null = preRaceState && !animState
+    ? {
+        participants: preRaceState.pets.map((p): AnimParticipant => ({
+          id: p.id, slot: p.slot, positionM: 0, progress: 0,
+          rank: p.slot + 1, speedMultiplier: 1, finished: false, color: p.color,
+        })),
+        segments: preRaceState.segments,
+        trackLengthM: preRaceState.trackLengthM,
+        tick: 0,
+        totalTicks: 0, // signals pre-race to RaceTrack
+        done: false,
+      }
+    : null;
   const logEndRef = useRef<HTMLDivElement>(null);
   const prevStatusRef = useRef<string | null>(null);
   const prevItemCountRef = useRef(0);
@@ -173,8 +188,8 @@ export function LiveRaceScreen({
             before standings, so the user sees the race play out even when open→resolved
             happens in a single poll cycle */}
         {state === "ready" && race && (animFetching || (animState && !animState.done)) && (
-          animState
-            ? <RaceTrack participants={race.participants} animState={animState} />
+          (animState ?? preRaceAnimState)
+            ? <RaceTrack participants={race.participants} animState={animState ?? preRaceAnimState!} />
             : (
               <div className="flex flex-col h-full items-center justify-center gap-2">
                 <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse font-pixel">

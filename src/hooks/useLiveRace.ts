@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { RacingApiClient } from "../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../lib/racing/RaceSocket";
 import type { ConnectionState } from "../lib/racing/RaceSocket";
-import type { AnimParticipant, ItemEvent, Race, RaceAnimState, Rarity, TrackSegment } from "../lib/racing/types";
+import type { AnimParticipant, ItemEvent, PreRaceState, Race, RaceAnimState, Rarity, TrackSegment } from "../lib/racing/types";
 import { toItemEvent, toRace } from "../lib/racing/mappers";
 
 type LiveRaceState = "loading" | "ready" | "error";
@@ -93,6 +93,7 @@ export function useLiveRace(
   const [debugLog, setDebugLog] = useState<DebugEntry[]>([]);
   const [animState, setAnimState] = useState<RaceAnimState | null>(null);
   const [animFetching, setAnimFetching] = useState(false);
+  const [preRaceState, setPreRaceState] = useState<PreRaceState | null>(null);
   const recorderRef = useRef(recording ? makeRecorder(raceId) : null);
   const abortRef = useRef<AbortController | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -189,58 +190,74 @@ export function useLiveRace(
     async function fetchAndAnimate() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setAnimFetching(true);
+      // Tracks whether we scheduled a retry — if so, animFetching stays true between retries
+      let retryScheduled = false;
       try {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
         log(`→ POST /tick raceId=${raceId} (race.status=${race?.status})`);
         const raw = await apiClient.getRaceTick(raceId);
         if (!alive) return;
         void recorderRef.current?.record({ type: "tick-fetch", data: raw });
         const outer = raw as Record<string, unknown>;
-        log(`← /tick outer keys=${Object.keys(outer).join(",")}`);
         const d = (outer.data ?? outer) as Record<string, unknown>;
         log(`← /tick d keys=${Object.keys(d).join(",")} finished=${d.finished}`);
         const raceResult = (d.raceResult ?? outer.raceResult) as Record<string, unknown> | undefined;
         if (!raceResult) {
-          log(`← /tick: no raceResult — d.keys=${Object.keys(d).join(",")}`);
-          return;
-        }
-        log(`← /tick raceResult keys=${Object.keys(raceResult).join(",")}`);
-        const hasTicks = Array.isArray(raceResult.ticks) && (raceResult.ticks as unknown[]).length > 0;
-        const finished = hasTicks || Boolean(d.finished ?? raceResult.completed ?? raceResult.finished);
-        if (!finished) {
-          log(`← /tick: not finished yet, retry in 1s`);
-          retryTimer = setTimeout(() => {
-            if (alive) { tickFetchedRef.current = false; void fetchAndAnimate(); }
-          }, 1000);
+          log(`← /tick: no raceResult`);
           return;
         }
 
+        // Parse config + pets + segments first — available even when race hasn't started (0 ticks)
         const config = raceResult.config as Record<string, unknown>;
         const trackLengthM = Number(config?.trackLength ?? 500);
         const msPerTick = Number(config?.secondsPerTick ?? 0.1) * 1000;
 
         const rawPets = (raceResult.pets as unknown[]) ?? [];
-        type RawPet = { id: number; color?: string; factionId: number; rarity: number; finishedAtTick: number; finalRank: number };
+        type RawPet = { id: number; color?: string; factionId: number; rarity: number; finishedAtTick: number | null; finalRank: number | null };
         const pets = rawPets as RawPet[];
-
-        const rawTicks = (raceResult.ticks as unknown[]) ?? [];
-        type RawFrame = { positions: number[]; ranks: number[]; speedMultipliers: number[] };
-        const ticks = rawTicks as RawFrame[];
 
         const rawSegments = (raceResult.segments as unknown[]) ?? [];
         const segments: TrackSegment[] = (rawSegments as Array<{ startM: number; endM: number; factionId: number }>).map(
           (s) => ({ startM: s.startM, endM: s.endM, factionId: s.factionId })
         );
 
-        log(`← /tick: ${ticks.length} ticks, ${pets.length} pets, ${segments.length} segments, trackLength=${trackLengthM}m`);
+        // Expose pet colors + track layout for the pre-race starting grid (even with 0 ticks)
+        if (pets.length > 0 && alive) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setPreRaceState((prev) => prev ?? {
+            pets: pets.map((p, slot) => ({ id: String(p.id), slot, color: p.color })),
+            segments,
+            trackLengthM,
+          });
+        }
+
+        const rawTicks = (raceResult.ticks as unknown[]) ?? [];
+        type RawFrame = { positions: number[]; ranks: number[]; speedMultipliers: number[] };
+        const ticks = rawTicks as RawFrame[];
+
+        // d.finished is the authoritative signal — hasTicks alone is not enough because the
+        // server sends partial ticks mid-race (finished=false). Treating partial ticks as
+        // "done" would start a short animation that ends before the real race finishes.
+        const explicitFinished = d.finished ?? raceResult.completed ?? raceResult.finished;
+        const finished = explicitFinished != null ? Boolean(explicitFinished) : ticks.length > 0;
+
+        log(`← /tick: ${ticks.length} ticks, ${pets.length} pets, ${segments.length} segs, finished=${finished}`);
+
+        if (!finished) {
+          log(`← /tick: not finished, retry in 1s`);
+          retryScheduled = true;
+          retryTimer = setTimeout(() => {
+            if (alive) { tickFetchedRef.current = false; void fetchAndAnimate(); }
+          }, 1000);
+          return;
+        }
 
         if (ticks.length === 0 || pets.length === 0) return;
 
-        // REST poll may return empty finalRanking after race resolves; build standings from tick data
+        // Build standings from tick data (REST poll returns empty finalRanking on phase 3)
         const RARITY_MAP: Record<number, Rarity> = { 0: "uncommon", 1: "uncommon", 2: "rare", 3: "epic", 4: "legendary", 5: "relic" };
         const tickFinalRanking = Array.isArray(d.finalRanking) && (d.finalRanking as unknown[]).length > 0
           ? (d.finalRanking as unknown[]).map(Number)
-          : pets.filter((p) => p.finalRank != null).sort((a, b) => a.finalRank - b.finalRank).map((p) => p.id);
+          : pets.filter((p) => p.finalRank != null).sort((a, b) => (a.finalRank ?? 0) - (b.finalRank ?? 0)).map((p) => p.id);
         if (tickFinalRanking.length > 0 && alive) {
           const petById = new Map(pets.map((p) => [p.id, p]));
           // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -301,8 +318,9 @@ export function useLiveRace(
       } catch (e) {
         if (alive) log(`← /tick ERROR: ${(e as Error).message.slice(0, 120)}`);
       } finally {
+        // Keep animFetching=true while a retry is pending so the pre-race grid stays visible
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        if (alive) setAnimFetching(false);
+        if (alive && !retryScheduled) setAnimFetching(false);
       }
     }
 
@@ -444,5 +462,5 @@ export function useLiveRace(
     };
   }, [raceId, socket, fetchState, addItem, startPolling, stopPolling, log]);
 
-  return { race, state, socketState, items, debugLog, animState, animFetching };
+  return { race, state, socketState, items, debugLog, animState, animFetching, preRaceState };
 }

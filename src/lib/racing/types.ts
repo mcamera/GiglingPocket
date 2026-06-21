@@ -110,6 +110,12 @@ export interface RaceAnimState {
   done: boolean;
 }
 
+export interface PreRaceState {
+  pets: Array<{ id: string; slot: number; color?: string }>;
+  segments: TrackSegment[];
+  trackLengthM: number;
+}
+
 export interface ItemEvent {
   id: string;
   kind: "boost" | "sabotage";

@@ -113,8 +113,13 @@ export function RaceTrack({ participants, animState, knownNames }: RaceTrackProp
       <div className="flex flex-col h-full overflow-hidden">
         {/* status + tick counter */}
         <div className="flex-shrink-0 flex items-center justify-between px-2 pt-1.5 pb-0.5">
-          <span className="font-pixel" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>RACE IN PROGRESS</span>
-          <span className="font-pixel" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>{tick}/{totalTicks}</span>
+          {totalTicks === 0
+            ? <span className="font-pixel motion-safe:animate-pulse" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>QUEUING…</span>
+            : <>
+                <span className="font-pixel" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>RACE IN PROGRESS</span>
+                <span className="font-pixel" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>{tick}/{totalTicks}</span>
+              </>
+          }
         </div>
 
         {/* faction segment bar — aligned with the lane track area */}
