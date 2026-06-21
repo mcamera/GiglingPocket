@@ -19,11 +19,22 @@ interface RaceTrackProps {
   participants?: RaceParticipant[];
   animState?: RaceAnimState | null;
   knownNames?: Map<string, string>;
+  playerPetId?: string | null;
 }
 
 const RANK_TOP = -9; // px above the lane center where the rank label sits
 
-function AnimLane({ p, knownNames }: { p: AnimParticipant; knownNames?: Map<string, string> }) {
+function AnimLane({
+  p,
+  knownNames,
+  isPreRace,
+  isYou,
+}: {
+  p: AnimParticipant;
+  knownNames?: Map<string, string>;
+  isPreRace?: boolean;
+  isYou?: boolean;
+}) {
   const name = knownNames?.get(p.id) ?? `#${p.id}`;
   const isLeading = p.rank === 1;
   const pct = Math.min(97, Math.max(3, p.progress * 100));
@@ -32,12 +43,16 @@ function AnimLane({ p, knownNames }: { p: AnimParticipant; knownNames?: Map<stri
 
   return (
     <div className="flex items-center gap-1.5">
-      {/* name — fixed left column */}
+      {/* name — fixed left column; "▶ " prefix + highlight marks the player's own gigling */}
       <span
         className="flex-shrink-0 truncate font-pixel"
-        style={{ width: 52, fontSize: 7, color: isLeading ? "var(--color-ink)" : "var(--color-ink-muted)" }}
+        style={{
+          width: 52,
+          fontSize: 7,
+          color: isYou ? "var(--color-highlight)" : isLeading ? "var(--color-ink)" : "var(--color-ink-muted)",
+        }}
       >
-        {name}
+        {isYou ? `▶ ${name}` : name}
       </span>
       {/* lane — rank label floats above the moving dot */}
       <div className="flex-1 relative" style={{ height: DOT + 18 }}>
@@ -67,22 +82,24 @@ function AnimLane({ p, knownNames }: { p: AnimParticipant; knownNames?: Map<stri
             {">>"}
           </span>
         )}
-        {/* rank label above the dot */}
-        <span
-          className="absolute font-pixel"
-          style={{
-            left: `${pct}%`,
-            top: RANK_TOP + 9,
-            transform: "translateX(-50%)",
-            fontSize: isLeading ? 6 : 6,
-            color: isLeading ? "var(--color-highlight)" : "var(--color-ink-muted)",
-            lineHeight: 1,
-            whiteSpace: "nowrap",
-            transition: "left 80ms linear",
-          }}
-        >
-          {rankLabel}
-        </span>
+        {/* rank label above the dot — hidden before the race starts (QUEUING) */}
+        {!isPreRace && (
+          <span
+            className="absolute font-pixel"
+            style={{
+              left: `${pct}%`,
+              top: RANK_TOP + 9,
+              transform: "translateX(-50%)",
+              fontSize: 6,
+              color: isLeading ? "var(--color-highlight)" : "var(--color-ink-muted)",
+              lineHeight: 1,
+              whiteSpace: "nowrap",
+              transition: "left 80ms linear",
+            }}
+          >
+            {rankLabel}
+          </span>
+        )}
         {/* pet dot */}
         <div
           className="absolute rounded-full"
@@ -93,7 +110,7 @@ function AnimLane({ p, knownNames }: { p: AnimParticipant; knownNames?: Map<stri
             left: `${pct}%`,
             transform: "translateX(-50%)",
             backgroundColor: color,
-            boxShadow: isLeading ? `0 0 6px ${color}` : undefined,
+            boxShadow: isLeading || isYou ? `0 0 6px ${color}` : undefined,
             transition: "left 80ms linear",
           }}
         />
@@ -102,18 +119,19 @@ function AnimLane({ p, knownNames }: { p: AnimParticipant; knownNames?: Map<stri
   );
 }
 
-export function RaceTrack({ participants, animState, knownNames }: RaceTrackProps) {
+export function RaceTrack({ participants, animState, knownNames, playerPetId }: RaceTrackProps) {
   // ── Animated mode ──────────────────────────────────────────────────────────
   if (animState && animState.participants.length > 0) {
-    // Sort by slot (fixed lane assignment) — rank changes but lanes never swap
+    // Sort by slot (lobby join order — slot 0 = first to join, never reorders by rank)
     const sorted = [...animState.participants].sort((a, b) => a.slot - b.slot);
     const { segments, trackLengthM, tick, totalTicks } = animState;
+    const isPreRace = totalTicks === 0;
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
         {/* status + tick counter */}
         <div className="flex-shrink-0 flex items-center justify-between px-2 pt-1.5 pb-0.5">
-          {totalTicks === 0
+          {isPreRace
             ? <span className="font-pixel motion-safe:animate-pulse" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>QUEUING…</span>
             : <>
                 <span className="font-pixel" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>RACE IN PROGRESS</span>
@@ -145,7 +163,13 @@ export function RaceTrack({ participants, animState, knownNames }: RaceTrackProp
         {/* lanes */}
         <div className="flex-1 overflow-y-auto px-2 flex flex-col gap-0.5 py-0.5">
           {sorted.map((p) => (
-            <AnimLane key={p.id} p={p} knownNames={knownNames} />
+            <AnimLane
+              key={p.id}
+              p={p}
+              knownNames={knownNames}
+              isPreRace={isPreRace}
+              isYou={!!playerPetId && p.id === playerPetId}
+            />
           ))}
         </div>
       </div>

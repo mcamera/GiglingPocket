@@ -189,7 +189,7 @@ export function LiveRaceScreen({
             happens in a single poll cycle */}
         {state === "ready" && race && (animFetching || (animState && !animState.done)) && (
           (animState ?? preRaceAnimState)
-            ? <RaceTrack participants={race.participants} animState={animState ?? preRaceAnimState!} />
+            ? <RaceTrack participants={race.participants} animState={animState ?? preRaceAnimState!} playerPetId={playerPetId} />
             : (
               <div className="flex flex-col h-full items-center justify-center gap-2">
                 <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse font-pixel">

@@ -105,6 +105,8 @@ export function useLiveRace(
   const tickFetchedRef = useRef(false);
   const animIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const animTickIdxRef = useRef(0);
+  const animDoneRef = useRef(false); // prevents restart after animation completes (resolving→resolved)
+  const mountedRef = useRef(true);
 
   const log = useCallback((msg: string) => {
     const entry: DebugEntry = { ts: now(), msg };
@@ -183,6 +185,7 @@ export function useLiveRace(
   useEffect(() => {
     if (race?.status !== "resolving" && race?.status !== "resolved") return;
     if (tickFetchedRef.current) return;
+    if (animDoneRef.current) return; // animation already completed for this race — don't restart
     tickFetchedRef.current = true;
 
     let alive = true;
@@ -244,6 +247,7 @@ export function useLiveRace(
         } else if (fetchDone) {
           // Buffer exhausted and server finished — mark done and stop
           renderFrame(ticksBuffer.length - 1);
+          animDoneRef.current = true;
           clearInterval(animIntervalRef.current!);
           animIntervalRef.current = null;
         }
@@ -256,7 +260,7 @@ export function useLiveRace(
       try {
         log(`→ POST /tick raceId=${raceId}`);
         const raw = await apiClient.getRaceTick(raceId);
-        if (!alive) return;
+        if (!alive || !mountedRef.current) return;
         void recorderRef.current?.record({ type: "tick-fetch", data: raw });
         const outer = raw as Record<string, unknown>;
         const d = (outer.data ?? outer) as Record<string, unknown>;
@@ -334,7 +338,7 @@ export function useLiveRace(
         // Keep fetching until the server signals completion
         if (!isFinished && alive) {
           retryTimer = setTimeout(() => {
-            if (alive) { tickFetchedRef.current = false; void fetchAndUpdate(); }
+            if (alive && mountedRef.current) { tickFetchedRef.current = false; void fetchAndUpdate(); }
           }, 1000);
         }
       } catch (e) {
@@ -347,22 +351,27 @@ export function useLiveRace(
     void fetchAndUpdate();
 
     return () => {
-      alive = false;
-      if (retryTimer) clearTimeout(retryTimer);
-      if (!animIntervalRef.current) {
-        // Animation not running — reset so the next effect run can start fresh
+      if (animIntervalRef.current) {
+        // Animation is running across a resolving→resolved status transition.
+        // Keep alive=true so renderFrame keeps updating state; mountedRef guards
+        // against any post-unmount setState if the component fully unmounts.
+        // Retries continue until fetchDone=true; animDoneRef blocks any future restart.
+      } else {
+        // Animation not yet started or already done — full reset.
+        alive = false;
+        if (retryTimer) clearTimeout(retryTimer);
         tickFetchedRef.current = false;
+        animDoneRef.current = false;
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setAnimFetching(false);
       }
-      // If animation is running, leave it; alive=false suppresses new setState calls,
-      // and the unmount cleanup below will clear the interval.
     };
   }, [race?.status, raceId, apiClient, log]);
 
   // Cleanup animation interval on unmount
   useEffect(() => {
     return () => {
+      mountedRef.current = false;
       if (animIntervalRef.current) clearInterval(animIntervalRef.current);
     };
   }, []);
