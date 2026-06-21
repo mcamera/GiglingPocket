@@ -11,6 +11,43 @@ type LiveRaceState = "loading" | "ready" | "error";
 
 export interface DebugEntry { ts: string; msg: string }
 
+// ── Race recorder (dev only) ──────────────────────────────────────────────────
+// Records every REST response and socket event to recordings/race-{id}-{ts}.jsonl
+// so races can be replayed without consuming daily race limits.
+
+type RecordedEvent =
+  | { type: "poll";             url: string;  data: unknown }
+  | { type: "tick-fetch";       data: unknown }
+  | { type: "socket-tick";      data: unknown }
+  | { type: "socket-broadcast"; data: unknown }
+  | { type: "socket-item";      data: unknown }
+  | { type: "socket-any";       event: string; data: unknown }
+  | { type: "socket-state";     state: string };
+
+function makeRecorder(raceId: string) {
+  if (process.env.NODE_ENV !== "development") return null;
+  const filename = `race-${raceId}-${Date.now()}.jsonl`;
+  let dropped = 0;
+
+  async function record(event: RecordedEvent) {
+    const line = JSON.stringify({ t: Date.now(), ...event });
+    try {
+      await fetch("/api/race-record", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ file: filename, line }),
+      });
+    } catch {
+      dropped++;
+      if (dropped <= 3) console.warn("[RaceRecorder] failed to write event");
+    }
+  }
+
+  console.info(`[RaceRecorder] recording → recordings/${filename}`);
+  return { record, filename };
+}
+// ─────────────────────────────────────────────────────────────────────────────
+
 const POLL_INTERVAL_MS = 3_000;
 const TOAST_DURATION_MS = 4_000;
 const MAX_LOG = 60;
@@ -51,6 +88,7 @@ export function useLiveRace(
   const [debugLog, setDebugLog] = useState<DebugEntry[]>([]);
   const [animState, setAnimState] = useState<RaceAnimState | null>(null);
   const [animFetching, setAnimFetching] = useState(false);
+  const recorderRef = useRef(makeRecorder(raceId));
   const abortRef = useRef<AbortController | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const seenItemIds = useRef<Set<string>>(new Set());
@@ -93,6 +131,7 @@ export function useLiveRace(
     try {
       log(`GET /race/${raceId}`);
       const raw = await apiClient.getRace(raceId, ctrl.signal);
+      void recorderRef.current?.record({ type: "poll", url: `/race/${raceId}`, data: raw });
       const unwrapped = unwrapRaceState(raw);
       const u = unwrapped as Record<string, unknown>;
       log(`← id=${u?.id} phase=${u?.phase} keys=${Object.keys(u ?? {}).join(",")}`);
@@ -149,6 +188,7 @@ export function useLiveRace(
         log(`→ POST /tick raceId=${raceId} (race.status=${race?.status})`);
         const raw = await apiClient.getRaceTick(raceId);
         if (!alive) return;
+        void recorderRef.current?.record({ type: "tick-fetch", data: raw });
         const outer = raw as Record<string, unknown>;
         log(`← /tick outer keys=${Object.keys(outer).join(",")}`);
         const d = (outer.data ?? outer) as Record<string, unknown>;
@@ -307,9 +347,12 @@ export function useLiveRace(
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchState();
 
+    const rec = recorderRef.current;
+
     const unsub = socket.onStateChange((s) => {
       log(`socket → ${s}`);
       setSocketState(s);
+      void rec?.record({ type: "socket-state", state: s });
       if (s === "connecting" || s === "reconnecting") {
         startPolling();
       } else if (s === "connected" && raceStatusRef.current !== "open") {
@@ -321,6 +364,7 @@ export function useLiveRace(
       onTick: (raw) => {
         const r = raw as Record<string, unknown>;
         log(`onTick keys=${Object.keys(r ?? {}).join(",")} id=${r?.id} phase=${r?.phase} pos=${serialize(r?.positions ?? r?.leaderboard)}`);
+        void rec?.record({ type: "socket-tick", data: raw });
         const updated = toRace(raw);
         log(`onTick→toRace id=${updated.id} status=${updated.status} n=${updated.participants.length}`);
         if (updated.id !== "unknown") {
@@ -333,6 +377,7 @@ export function useLiveRace(
       onBroadcast: (raw) => {
         const r = raw as Record<string, unknown>;
         log(`onBroadcast keys=${Object.keys(r ?? {}).join(",")} id=${r?.id} phase=${r?.phase}`);
+        void rec?.record({ type: "socket-broadcast", data: raw });
         const updated = toRace(raw);
         log(`onBroadcast→toRace id=${updated.id} status=${updated.status} n=${updated.participants.length}`);
         if (updated.id !== "unknown") {
@@ -343,10 +388,14 @@ export function useLiveRace(
           void fetchState();
         }
       },
-      onItem: addItem,
+      onItem: (raw) => {
+        void rec?.record({ type: "socket-item", data: raw });
+        addItem(raw);
+      },
       onAnyEvent: (event, raw) => {
         const r = raw as Record<string, unknown>;
         log(`ANY event="${event}" id=${r?.id} phase=${r?.phase} keys=${Object.keys(r ?? {}).join(",")}`);
+        void rec?.record({ type: "socket-any", event, data: raw });
       },
     });
 
