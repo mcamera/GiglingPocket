@@ -84,6 +84,7 @@ export function useLiveRace(
   raceId: string,
   apiClient: RacingApiClient,
   socket: RaceSocket,
+  { recording = true }: { recording?: boolean } = {},
 ) {
   const [race, setRace] = useState<Race | null>(null);
   const [state, setState] = useState<LiveRaceState>("loading");
@@ -92,7 +93,7 @@ export function useLiveRace(
   const [debugLog, setDebugLog] = useState<DebugEntry[]>([]);
   const [animState, setAnimState] = useState<RaceAnimState | null>(null);
   const [animFetching, setAnimFetching] = useState(false);
-  const recorderRef = useRef(makeRecorder(raceId));
+  const recorderRef = useRef(recording ? makeRecorder(raceId) : null);
   const abortRef = useRef<AbortController | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const seenItemIds = useRef<Set<string>>(new Set());
@@ -141,7 +142,8 @@ export function useLiveRace(
       log(`← id=${u?.id} phase=${u?.phase} keys=${Object.keys(u ?? {}).join(",")}`);
       const mapped = toRace(unwrapped);
       log(`← toRace id=${mapped.id} status=${mapped.status} n=${mapped.participants.length}`);
-      setRace(mapped);
+      // Preserve race.result set by tick data if the new poll has no standings
+      setRace((prev) => ({ ...mapped, result: mapped.result ?? prev?.result ?? null }));
       setState("ready");
     } catch (e) {
       if ((e as Error).name !== "AbortError") {
@@ -402,7 +404,7 @@ export function useLiveRace(
         const updated = toRace(raw);
         log(`onTick→toRace id=${updated.id} status=${updated.status} n=${updated.participants.length}`);
         if (updated.id !== "unknown") {
-          setRace(updated);
+          setRace((prev) => ({ ...updated, result: updated.result ?? prev?.result ?? null }));
           setState("ready");
         } else {
           log(`onTick WARN: unknown race, ignoring`);
@@ -415,7 +417,7 @@ export function useLiveRace(
         const updated = toRace(raw);
         log(`onBroadcast→toRace id=${updated.id} status=${updated.status} n=${updated.participants.length}`);
         if (updated.id !== "unknown") {
-          setRace(updated);
+          setRace((prev) => ({ ...updated, result: updated.result ?? prev?.result ?? null }));
           setState("ready");
         } else {
           log(`onBroadcast WARN: unknown race, fallback fetchState`);

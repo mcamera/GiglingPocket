@@ -22,6 +22,8 @@ interface LiveRaceScreenProps {
   onLeaveRace?: () => Promise<void>;
   leaveState?: "idle" | "pending" | "error";
   leaveError?: string | null;
+  /** Disable race recording (e.g. during replay playback). */
+  disableRecording?: boolean;
 }
 
 export function LiveRaceScreen({
@@ -35,8 +37,9 @@ export function LiveRaceScreen({
   onLeaveRace,
   leaveState = "idle",
   leaveError,
+  disableRecording,
 }: LiveRaceScreenProps) {
-  const { race, state, socketState, items, debugLog, animState, animFetching } = useLiveRace(raceId, apiClient, socket);
+  const { race, state, socketState, items, debugLog, animState, animFetching } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording });
   const logEndRef = useRef<HTMLDivElement>(null);
   const prevStatusRef = useRef<string | null>(null);
   const prevItemCountRef = useRef(0);
@@ -185,7 +188,7 @@ export function LiveRaceScreen({
          (animState?.done || (!animState && (status === "resolved" || status === "cancelled"))) && (
           <div className="flex flex-col h-full overflow-y-auto px-3 py-2">
             <div className="text-[10px] sm:text-[7px] text-highlight mb-3 text-center">
-              {status === "resolved" ? "FINAL STANDINGS" : "CANCELLED"}
+              {status === "cancelled" ? "CANCELLED" : "FINAL STANDINGS"}
             </div>
             {race.result?.standings.map((s) => (
               <div key={s.gigling.id} className="flex items-center gap-2 py-1">

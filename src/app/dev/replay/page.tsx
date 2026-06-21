@@ -76,6 +76,7 @@ export default function ReplayPage() {
             apiClient={apiClient}
             socket={socket}
             playSfx={() => {}}
+            disableRecording
           />
         </div>
       </div>
