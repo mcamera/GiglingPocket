@@ -2,16 +2,9 @@
 
 import type { AnimParticipant, RaceAnimState, RaceParticipant } from "../../../lib/racing/types";
 
-// Faction colors for track segments
 const FACTION_COLORS: Record<number, string> = {
-  1: "#7c3aed", // Crusader - violet
-  2: "#1d4ed8", // Overseer - blue
-  3: "#0f766e", // Athena - teal
-  4: "#b45309", // Archon - amber
-  5: "#15803d", // Foxglove - green
-  6: "#be185d", // Summoner - pink
-  7: "#c2410c", // Chobo - orange
-  8: "#4f46e5", // Gigus - indigo
+  1: "#7c3aed", 2: "#1d4ed8", 3: "#0f766e", 4: "#b45309",
+  5: "#15803d", 6: "#be185d", 7: "#c2410c", 8: "#4f46e5",
 };
 
 const FACTION_NAMES: Record<number, string> = {
@@ -19,112 +12,145 @@ const FACTION_NAMES: Record<number, string> = {
   5: "Foxglove", 6: "Summoner", 7: "Chobo", 8: "Gigus",
 };
 
+// px, diameter of the pet dot on the lane
+const DOT = 7;
+
 interface RaceTrackProps {
   participants?: RaceParticipant[];
   animState?: RaceAnimState | null;
   knownNames?: Map<string, string>;
 }
 
-const RARITY_DOT: Record<string, string> = {
-  uncommon: "bg-ink-muted",
-  rare:     "bg-highlight",
-  epic:     "bg-highlight",
-  legendary:"bg-highlight",
-  giga:     "bg-highlight",
-};
+const RANK_TOP = -9; // px above the lane center where the rank label sits
 
-function AnimLane({ p, trackLengthM, knownNames }: { p: AnimParticipant; trackLengthM: number; knownNames?: Map<string, string> }) {
-  const name = knownNames?.get(p.id) ?? `Gigling #${p.id}`;
-  const pct = Math.round(p.progress * 100);
+function AnimLane({ p, knownNames }: { p: AnimParticipant; knownNames?: Map<string, string> }) {
+  const name = knownNames?.get(p.id) ?? `#${p.id}`;
   const isLeading = p.rank === 1;
-  const boosted = p.speedMultiplier > 1;
+  const pct = Math.min(97, Math.max(3, p.progress * 100));
+  const color = p.color ?? (isLeading ? "var(--color-highlight)" : "#6b7280");
+  const rankLabel = isLeading ? "LEADER" : String(p.rank);
+
   return (
-    <div className="flex items-center gap-2">
-      <span className={`text-[9px] sm:text-[6px] w-4 flex-shrink-0 text-right ${isLeading ? "text-highlight" : "text-ink-muted"}`}>
-        {p.rank}
-      </span>
+    <div className="flex items-center gap-1.5">
+      {/* name — fixed left column */}
       <span
-        className="w-2 h-2 rounded-full flex-shrink-0 border"
-        style={{ backgroundColor: p.color ?? (isLeading ? "var(--color-highlight)" : "var(--color-ink-muted)"), borderColor: "transparent" }}
-      />
-      <span className={`text-[9px] sm:text-[7px] flex-1 truncate ${isLeading ? "text-ink" : "text-ink-muted"}`}>
+        className="flex-shrink-0 truncate font-pixel"
+        style={{ width: 52, fontSize: 7, color: isLeading ? "var(--color-ink)" : "var(--color-ink-muted)" }}
+      >
         {name}
-        {boosted && <span className="ml-1 text-[7px] text-highlight">↑</span>}
       </span>
-      <div className="w-[64px] sm:w-[48px] h-[5px] bg-screen border border-ink-muted flex-shrink-0 relative overflow-hidden">
+      {/* lane — rank label floats above the moving dot */}
+      <div className="flex-1 relative" style={{ height: DOT + 18 }}>
+        {/* lane line — vertically centered in the lower portion */}
         <div
-          className="h-full transition-all duration-75"
+          className="absolute left-0 right-0"
+          style={{ bottom: 4, height: 1, backgroundColor: "var(--color-ink-muted)", opacity: 0.2 }}
+        />
+        {/* finish marker */}
+        <div
+          className="absolute right-0"
+          style={{ bottom: 1, height: DOT + 6, width: 1, backgroundColor: "var(--color-ink-muted)", opacity: 0.4 }}
+        />
+        {/* boost >> — just before the dot */}
+        {p.speedMultiplier > 1 && (
+          <span
+            className="absolute font-pixel"
+            style={{
+              left: `${pct}%`,
+              bottom: 4 + DOT / 2,
+              transform: "translate(calc(-100% - 2px), 50%)",
+              fontSize: 7,
+              color: "var(--color-highlight)",
+              lineHeight: 1,
+            }}
+          >
+            {">>"}
+          </span>
+        )}
+        {/* rank label above the dot */}
+        <span
+          className="absolute font-pixel"
           style={{
-            width: `${pct}%`,
-            backgroundColor: p.color ?? (isLeading ? "var(--color-highlight)" : "var(--color-ink-muted)"),
+            left: `${pct}%`,
+            top: RANK_TOP + 9,
+            transform: "translateX(-50%)",
+            fontSize: isLeading ? 6 : 6,
+            color: isLeading ? "var(--color-highlight)" : "var(--color-ink-muted)",
+            lineHeight: 1,
+            whiteSpace: "nowrap",
+            transition: "left 80ms linear",
+          }}
+        >
+          {rankLabel}
+        </span>
+        {/* pet dot */}
+        <div
+          className="absolute rounded-full"
+          style={{
+            width: DOT,
+            height: DOT,
+            bottom: 4 - DOT / 2 + 0.5,
+            left: `${pct}%`,
+            transform: "translateX(-50%)",
+            backgroundColor: color,
+            boxShadow: isLeading ? `0 0 6px ${color}` : undefined,
+            transition: "left 80ms linear",
           }}
         />
       </div>
-      <span className="text-[7px] text-ink-muted w-6 text-right flex-shrink-0">
-        {Math.round(p.positionM)}m
-      </span>
     </div>
   );
 }
 
 export function RaceTrack({ participants, animState, knownNames }: RaceTrackProps) {
-  // Animated mode — use animState when available
+  // ── Animated mode ──────────────────────────────────────────────────────────
   if (animState && animState.participants.length > 0) {
-    const sorted = [...animState.participants].sort((a, b) => a.rank - b.rank);
+    // Sort by slot (fixed lane assignment) — rank changes but lanes never swap
+    const sorted = [...animState.participants].sort((a, b) => a.slot - b.slot);
     const { segments, trackLengthM, tick, totalTicks } = animState;
 
     return (
-      <div className="flex flex-col h-full font-pixel overflow-hidden">
-        {/* Track segment bar */}
+      <div className="flex flex-col h-full overflow-hidden">
+        {/* status + tick counter */}
+        <div className="flex-shrink-0 flex items-center justify-between px-2 pt-1.5 pb-0.5">
+          <span className="font-pixel" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>RACE IN PROGRESS</span>
+          <span className="font-pixel" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>{tick}/{totalTicks}</span>
+        </div>
+
+        {/* faction segment bar — aligned with the lane track area */}
         {segments.length > 0 && (
-          <div className="flex-shrink-0 px-2 pt-2 pb-1">
-            <div className="flex h-[6px] w-full rounded-sm overflow-hidden">
-              {segments.map((seg, i) => {
-                const widthPct = ((seg.endM - seg.startM) / trackLengthM) * 100;
-                const color = FACTION_COLORS[seg.factionId] ?? "#4b5563";
-                return (
-                  <div
-                    key={i}
-                    title={FACTION_NAMES[seg.factionId]}
-                    style={{ width: `${widthPct}%`, backgroundColor: color }}
-                  />
-                );
-              })}
-            </div>
-            <div className="flex justify-between mt-0.5">
+          <div className="flex-shrink-0 flex items-center gap-1.5 px-2 pb-1">
+            {/* spacers matching rank (12px) + gap (6px) + name (44px) + gap (6px) = 68px */}
+            <div style={{ width: 12 + 6 + 44 + 6, flexShrink: 0 }} />
+            <div className="flex-1 flex overflow-hidden" style={{ height: 4, borderRadius: 2 }}>
               {segments.map((seg, i) => (
                 <div
                   key={i}
-                  className="text-[6px] text-ink-muted truncate"
-                  style={{ width: `${((seg.endM - seg.startM) / trackLengthM) * 100}%`, color: FACTION_COLORS[seg.factionId] ?? undefined }}
-                >
-                  {FACTION_NAMES[seg.factionId]?.slice(0, 4)}
-                </div>
+                  title={FACTION_NAMES[seg.factionId]}
+                  style={{
+                    width: `${((seg.endM - seg.startM) / trackLengthM) * 100}%`,
+                    backgroundColor: FACTION_COLORS[seg.factionId] ?? "#4b5563",
+                  }}
+                />
               ))}
             </div>
           </div>
         )}
 
-        {/* Progress: tick counter */}
-        <div className="flex-shrink-0 px-2 pb-1 flex items-center justify-between">
-          <span className="text-[7px] text-ink-muted">RACE IN PROGRESS</span>
-          <span className="text-[7px] text-ink-muted">{tick}/{totalTicks}</span>
-        </div>
-
-        {/* Lanes */}
-        <div className="flex-1 overflow-y-auto px-2 flex flex-col gap-1.5 py-1">
+        {/* lanes */}
+        <div className="flex-1 overflow-y-auto px-2 flex flex-col gap-0.5 py-0.5">
           {sorted.map((p) => (
-            <AnimLane key={p.id} p={p} trackLengthM={trackLengthM} knownNames={knownNames} />
+            <AnimLane key={p.id} p={p} knownNames={knownNames} />
           ))}
         </div>
       </div>
     );
   }
 
-  // Fallback: static participant list (open/waiting phase)
+  // ── Static fallback (open/waiting) ─────────────────────────────────────────
   if (!participants || participants.length === 0) {
     return (
-      <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted font-pixel">
+      <div className="flex items-center justify-center h-full font-pixel" style={{ fontSize: 9, color: "var(--color-ink-muted)" }}>
         Waiting for race data…
       </div>
     );
@@ -135,19 +161,12 @@ export function RaceTrack({ participants, animState, knownNames }: RaceTrackProp
     <div className="flex flex-col gap-1.5 px-2 py-2 font-pixel">
       {sorted.map((p) => (
         <div key={p.gigling.id} className="flex items-center gap-2">
-          <span className={`text-[9px] sm:text-[6px] w-4 flex-shrink-0 text-right ${p.isLeading ? "text-highlight" : "text-ink-muted"}`}>
+          <span style={{ width: 12, fontSize: 9, textAlign: "right", color: p.isLeading ? "var(--color-highlight)" : "var(--color-ink-muted)", flexShrink: 0 }}>
             {p.position}
           </span>
-          <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${RARITY_DOT[p.gigling.rarity] ?? "bg-ink-muted"}`} />
-          <span className={`text-[9px] sm:text-[7px] flex-1 truncate ${p.isLeading ? "text-ink" : "text-ink-muted"}`}>
+          <span style={{ fontSize: 9, color: p.isLeading ? "var(--color-ink)" : "var(--color-ink-muted)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {p.gigling.name}
           </span>
-          <div className="w-[60px] sm:w-[48px] h-[5px] bg-screen border border-ink-muted flex-shrink-0">
-            <div
-              className={`h-full ${p.isLeading ? "bg-highlight" : "bg-ink-muted"}`}
-              style={{ width: `${Math.round(p.phaseProgress * 100)}%` }}
-            />
-          </div>
         </div>
       ))}
     </div>

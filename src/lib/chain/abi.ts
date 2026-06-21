@@ -90,7 +90,7 @@ export const PET_RACING_ABI = [
   { name: "PetOnCooldown",     type: "error", inputs: [{ name: "petId", type: "uint256" }, { name: "cooldownEnd", type: "uint256" }] },
 ] as const;
 
-// Minimal ABI for GigaPetNFT — only the approval check + grant needed for joinRace
+// Minimal ABI for GigaPetNFT — approval check/grant for joinRace + ownership queries
 export const GIGA_PET_NFT_ABI = [
   {
     name: "isApprovedForAll",
@@ -111,5 +111,15 @@ export const GIGA_PET_NFT_ABI = [
       { name: "approved", type: "bool" },
     ],
     outputs: [],
+  },
+  // ERC721 Transfer event — used to enumerate all tokens owned via getLogs
+  {
+    name: "Transfer",
+    type: "event",
+    inputs: [
+      { name: "from", type: "address", indexed: true },
+      { name: "to", type: "address", indexed: true },
+      { name: "tokenId", type: "uint256", indexed: true },
+    ],
   },
 ] as const;

@@ -36,7 +36,7 @@ export function LiveRaceScreen({
   leaveState = "idle",
   leaveError,
 }: LiveRaceScreenProps) {
-  const { race, state, socketState, items, debugLog, animState } = useLiveRace(raceId, apiClient, socket);
+  const { race, state, socketState, items, debugLog, animState, animFetching } = useLiveRace(raceId, apiClient, socket);
   const logEndRef = useRef<HTMLDivElement>(null);
   const prevStatusRef = useRef<string | null>(null);
   const prevItemCountRef = useRef(0);
@@ -166,11 +166,22 @@ export function LiveRaceScreen({
           </div>
         )}
 
-        {state === "ready" && race && (status === "resolving" || (status === "open" && animState)) && (
-          <RaceTrack participants={race.participants} animState={animState} />
+        {/* Fetching tick data or replaying animation — shown as soon as fetch starts,
+            before standings, so the user sees the race play out even when open→resolved
+            happens in a single poll cycle */}
+        {state === "ready" && race && (animFetching || (animState && !animState.done)) && (
+          animState
+            ? <RaceTrack participants={race.participants} animState={animState} />
+            : (
+              <div className="flex flex-col h-full items-center justify-center gap-2">
+                <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse font-pixel">
+                  RACE IN PROGRESS…
+                </span>
+              </div>
+            )
         )}
 
-        {state === "ready" && race && (status === "resolved" || status === "cancelled") && (
+        {state === "ready" && race && (status === "resolved" || status === "cancelled") && !animFetching && (!animState || animState.done) && (
           <div className="flex flex-col h-full overflow-y-auto px-3 py-2">
             <div className="text-[10px] sm:text-[7px] text-highlight mb-3 text-center">
               {status === "resolved" ? "FINAL STANDINGS" : "CANCELLED"}

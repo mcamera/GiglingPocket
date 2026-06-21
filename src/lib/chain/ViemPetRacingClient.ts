@@ -161,6 +161,40 @@ export class ViemPetRacingClient implements PetRacingClient {
     return { hash };
   }
 
+  async getPetIdsByOwner(ownerAddress: string): Promise<string[]> {
+    const owner = ownerAddress.toLowerCase() as `0x${string}`;
+
+    // GigaPetNFT doesn't implement ERC721Enumerable — enumerate via Transfer event logs.
+    // Query all Transfer(to=owner) and Transfer(from=owner) to derive current holdings.
+    const transferEvent = GIGA_PET_NFT_ABI.find((e) => e.name === "Transfer" && e.type === "event")!;
+
+    const [received, sent] = await Promise.all([
+      this.publicClient.getLogs({
+        address: GIGA_PET_NFT_ADDRESS,
+        event: transferEvent as Parameters<typeof this.publicClient.getLogs>[0]["event"],
+        args: { to: owner },
+        fromBlock: 0n,
+      }),
+      this.publicClient.getLogs({
+        address: GIGA_PET_NFT_ADDRESS,
+        event: transferEvent as Parameters<typeof this.publicClient.getLogs>[0]["event"],
+        args: { from: owner },
+        fromBlock: 0n,
+      }),
+    ]);
+
+    type TransferArgs = { from: `0x${string}`; to: `0x${string}`; tokenId: bigint };
+    const sentIds = new Set(sent.map((log) => String((log.args as TransferArgs).tokenId)));
+    const owned = [
+      ...new Set(
+        received
+          .map((log) => String((log.args as TransferArgs).tokenId))
+          .filter((id) => !sentIds.has(id))
+      ),
+    ];
+    return owned;
+  }
+
   async waitForReceipt(hash: string): Promise<{ status: "success" | "reverted" }> {
     const receipt = await this.publicClient.waitForTransactionReceipt({
       hash: hash as `0x${string}`,

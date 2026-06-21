@@ -65,4 +65,9 @@ export class FakePetRacingClient implements PetRacingClient {
   async waitForReceipt(_hash: string): Promise<{ status: "success" | "reverted" }> {
     return { status: this.receiptStatus };
   }
+
+  ownedPetIds: string[] = [];
+  async getPetIdsByOwner(_ownerAddress: string): Promise<string[]> {
+    return this.ownedPetIds;
+  }
 }

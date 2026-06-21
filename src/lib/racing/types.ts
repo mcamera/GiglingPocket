@@ -92,6 +92,7 @@ export interface TrackSegment {
 
 export interface AnimParticipant {
   id: string;
+  slot: number; // fixed lane order (index in raceResult.pets[])
   positionM: number;
   progress: number; // 0-1
   rank: number;

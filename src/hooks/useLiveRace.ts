@@ -50,6 +50,7 @@ export function useLiveRace(
   const [items, setItems] = useState<ItemEvent[]>([]);
   const [debugLog, setDebugLog] = useState<DebugEntry[]>([]);
   const [animState, setAnimState] = useState<RaceAnimState | null>(null);
+  const [animFetching, setAnimFetching] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const seenItemIds = useRef<Set<string>>(new Set());
@@ -135,26 +136,36 @@ export function useLiveRace(
     if (tickFetchedRef.current) return;
     tickFetchedRef.current = true;
 
-    let cancelled = false;
+    // `alive` guards setState calls — only false on true unmount, not on status changes.
+    // This lets the fetch + animation complete across resolving→resolved transitions.
+    let alive = true;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
     async function fetchAndAnimate() {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAnimFetching(true);
       try {
         // eslint-disable-next-line react-hooks/set-state-in-effect
-        log(`→ POST /tick raceId=${raceId}`);
+        log(`→ POST /tick raceId=${raceId} (race.status=${race?.status})`);
         const raw = await apiClient.getRaceTick(raceId);
-        if (cancelled) return;
+        if (!alive) return;
         const outer = raw as Record<string, unknown>;
+        log(`← /tick outer keys=${Object.keys(outer).join(",")}`);
         const d = (outer.data ?? outer) as Record<string, unknown>;
-        const raceResult = d.raceResult as Record<string, unknown> | undefined;
+        log(`← /tick d keys=${Object.keys(d).join(",")} finished=${d.finished}`);
+        const raceResult = (d.raceResult ?? outer.raceResult) as Record<string, unknown> | undefined;
         if (!raceResult) {
-          log(`← /tick: no raceResult field`);
+          log(`← /tick: no raceResult — d.keys=${Object.keys(d).join(",")}`);
           return;
         }
-        const finished = Boolean(d.finished ?? raceResult.completed);
+        log(`← /tick raceResult keys=${Object.keys(raceResult).join(",")}`);
+        const hasTicks = Array.isArray(raceResult.ticks) && (raceResult.ticks as unknown[]).length > 0;
+        const finished = hasTicks || Boolean(d.finished ?? raceResult.completed ?? raceResult.finished);
         if (!finished) {
           log(`← /tick: not finished yet, retry in 1s`);
-          retryTimer = setTimeout(() => { tickFetchedRef.current = false; void fetchAndAnimate(); }, 1000);
+          retryTimer = setTimeout(() => {
+            if (alive) { tickFetchedRef.current = false; void fetchAndAnimate(); }
+          }, 1000);
           return;
         }
 
@@ -186,6 +197,7 @@ export function useLiveRace(
             const pet = pets[slotIdx];
             return {
               id: String(pet?.id ?? slotIdx),
+              slot: slotIdx,
               positionM: posM,
               progress: Math.min(1, posM / trackLengthM),
               rank: frame.ranks[slotIdx] ?? slotIdx + 1,
@@ -211,14 +223,30 @@ export function useLiveRace(
           }
         }, msPerTick);
       } catch (e) {
-        if (!cancelled) log(`← /tick ERROR: ${(e as Error).message.slice(0, 120)}`);
+        if (alive) log(`← /tick ERROR: ${(e as Error).message.slice(0, 120)}`);
+      } finally {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        if (alive) setAnimFetching(false);
       }
     }
 
     void fetchAndAnimate();
     return () => {
-      cancelled = true;
-      if (retryTimer) clearTimeout(retryTimer);
+      // On status change (resolving→resolved), the animation interval is already running —
+      // don't touch it. Only set alive=false so stale setState calls are suppressed.
+      // On true unmount, the unmount effect below clears the interval.
+      if (animIntervalRef.current) {
+        // Animation already started — let it run, just stop being "alive" for new setState
+        alive = false;
+        if (retryTimer) clearTimeout(retryTimer);
+      } else {
+        // Animation not started yet — full reset so the next effect run can retry
+        alive = false;
+        if (retryTimer) clearTimeout(retryTimer);
+        tickFetchedRef.current = false;
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setAnimFetching(false);
+      }
     };
   }, [race?.status, raceId, apiClient, log]);
 
@@ -331,5 +359,5 @@ export function useLiveRace(
     };
   }, [raceId, socket, fetchState, addItem, startPolling, stopPolling, log]);
 
-  return { race, state, socketState, items, debugLog, animState };
+  return { race, state, socketState, items, debugLog, animState, animFetching };
 }

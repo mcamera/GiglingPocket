@@ -39,4 +39,7 @@ export interface PetRacingClient {
 
   /** Wait for a submitted tx to be confirmed or reverted. */
   waitForReceipt(hash: string): Promise<{ status: "success" | "reverted" }>;
+
+  /** All token IDs owned by this address, direct on-chain query (ERC-721). */
+  getPetIdsByOwner(ownerAddress: string): Promise<string[]>;
 }
