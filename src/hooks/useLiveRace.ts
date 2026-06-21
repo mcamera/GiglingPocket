@@ -84,7 +84,7 @@ export function useLiveRace(
   raceId: string,
   apiClient: RacingApiClient,
   socket: RaceSocket,
-  { recording = true }: { recording?: boolean } = {},
+  { recording = true, pollIntervalMs = POLL_INTERVAL_MS }: { recording?: boolean; pollIntervalMs?: number } = {},
 ) {
   const [race, setRace] = useState<Race | null>(null);
   const [state, setState] = useState<LiveRaceState>("loading");
@@ -158,8 +158,8 @@ export function useLiveRace(
 
   const startPolling = useCallback(() => {
     if (pollRef.current) return;
-    pollRef.current = setInterval(fetchState, POLL_INTERVAL_MS);
-  }, [fetchState]);
+    pollRef.current = setInterval(fetchState, pollIntervalMs);
+  }, [fetchState, pollIntervalMs]);
 
   const stopPolling = useCallback(() => {
     if (pollRef.current) {

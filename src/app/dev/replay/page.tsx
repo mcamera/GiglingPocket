@@ -66,7 +66,7 @@ export default function ReplayPage() {
           </button>
           <span className="font-pixel text-[9px] text-highlight truncate">{selected}</span>
           <span className="font-pixel text-[9px] text-ink-muted ml-auto">
-            {sessionData.polls.length} polls · replay mode
+            {sessionData.polls.length} polls · 500ms interval · replay mode
           </span>
         </div>
         <div className="flex-1 overflow-hidden">
@@ -77,6 +77,7 @@ export default function ReplayPage() {
             socket={socket}
             playSfx={() => {}}
             disableRecording
+            pollIntervalMs={500}
           />
         </div>
       </div>

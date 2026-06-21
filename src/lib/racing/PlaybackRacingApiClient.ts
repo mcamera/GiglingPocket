@@ -13,6 +13,15 @@ export class PlaybackRacingApiClient implements RacingApiClient {
   constructor(session: PlaybackSession) {
     this.polls = session.polls;
     this.lastTickFetch = session.lastTickFetch;
+    // Skip lobby (open-phase) polls so replay starts immediately at the resolving phase
+    const firstResolvingIdx = this.polls.findIndex((p) => {
+      try {
+        const raw = p as Record<string, unknown>;
+        const inner = (raw.data ?? raw.race ?? raw.state ?? raw) as Record<string, unknown>;
+        return inner?.phase === 2;
+      } catch { return false; }
+    });
+    if (firstResolvingIdx > 0) this.pollIndex = firstResolvingIdx;
   }
 
   async getRace(_raceId: string): Promise<unknown> {

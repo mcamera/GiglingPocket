@@ -24,6 +24,8 @@ interface LiveRaceScreenProps {
   leaveError?: string | null;
   /** Disable race recording (e.g. during replay playback). */
   disableRecording?: boolean;
+  /** Override poll interval in ms (default 3000; set lower for replay). */
+  pollIntervalMs?: number;
 }
 
 export function LiveRaceScreen({
@@ -38,8 +40,9 @@ export function LiveRaceScreen({
   leaveState = "idle",
   leaveError,
   disableRecording,
+  pollIntervalMs,
 }: LiveRaceScreenProps) {
-  const { race, state, socketState, items, debugLog, animState, animFetching, preRaceState } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording });
+  const { race, state, socketState, items, debugLog, animState, animFetching, preRaceState } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording, pollIntervalMs });
 
   // Synthetic animState for the pre-race starting grid (pets at position 0, no tick data yet)
   const preRaceAnimState: RaceAnimState | null = preRaceState && !animState
