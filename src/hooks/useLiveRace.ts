@@ -26,25 +26,29 @@ type RecordedEvent =
 
 function makeRecorder(raceId: string) {
   if (process.env.NODE_ENV !== "development") return null;
-  const filename = `race-${raceId}-${Date.now()}.jsonl`;
+  const session = `race-${raceId}-${Date.now()}`;
+  let seq = 0;
   let dropped = 0;
 
   async function record(event: RecordedEvent) {
-    const line = JSON.stringify({ t: Date.now(), ...event });
+    seq++;
+    const idx = String(seq).padStart(3, "0");
+    const filename = `${idx}-${event.type}.json`;
+    const data = { t: Date.now(), ...event };
     try {
       await fetch("/api/race-record", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ file: filename, line }),
+        body: JSON.stringify({ session, filename, data }),
       });
     } catch {
       dropped++;
-      if (dropped <= 3) console.warn("[RaceRecorder] failed to write event");
+      if (dropped <= 3) console.warn("[RaceRecorder] failed to write", filename);
     }
   }
 
-  console.info(`[RaceRecorder] recording → recordings/${filename}`);
-  return { record, filename };
+  console.info(`[RaceRecorder] recording → recordings/${session}/`);
+  return { record, session };
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
