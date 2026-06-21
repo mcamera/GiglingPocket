@@ -102,10 +102,8 @@ export function useLiveRace(
   const raceStatusRef = useRef<string | null>(null);
   const liveStateRef = useRef<LiveRaceState>("loading");
   // Tick animation refs
-  const tickFetchedRef = useRef(false);
   const animIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const animTickIdxRef = useRef(0);
-  const animDoneRef = useRef(false); // prevents restart after animation completes (resolving→resolved)
   const mountedRef = useRef(true);
 
   const log = useCallback((msg: string) => {
@@ -178,24 +176,35 @@ export function useLiveRace(
     }
   }, [race?.status, startPolling, stopPolling, log]);
 
-  // Reset animation guards when raceId changes so a reused component starts fresh.
+  // Reset animation state when raceId changes so a reused (non-remounted) screen
+  // starts fresh. The streaming effect below re-runs on raceId change too.
   useEffect(() => {
-    animDoneRef.current = false;
-    tickFetchedRef.current = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAnimState(null);
+    setPreRaceState(null);
+    setAnimFetching(false);
   }, [raceId]);
 
   // Stream tick data while the race resolves and replay client-side in real time.
-  // The server delivers ticks in batches (e.g. 50→100→150→235) all with finished=false
-  // until the final batch. We start animating with the first batch and extend the buffer
-  // as new batches arrive, so the animation runs concurrently with server computation.
+  // The server delivers ticks in growing batches (e.g. 50→100→…→N), all with
+  // finished=false until the final batch. We start animating with the first batch
+  // and extend the buffer as new batches arrive, so the animation runs concurrently
+  // with the offchain resolver.
+  //
+  // `shouldStream` flips false→true exactly once (resolving AND resolved both qualify)
+  // and then stays true, so this effect runs once per race and is NOT torn down on the
+  // resolving→resolved transition — eliminating the old restart-from-zero bug.
+  //
+  // The poll loop is SELF-HEALING: it reschedules itself in `finally` after every
+  // attempt (success, empty, or error) until the server reports finished or the
+  // component unmounts. A single transient /tick failure can no longer kill streaming.
+  const shouldStream = race?.status === "resolving" || race?.status === "resolved";
   useEffect(() => {
-    if (race?.status !== "resolving" && race?.status !== "resolved") return;
-    if (tickFetchedRef.current) return;
-    if (animDoneRef.current) return; // animation already completed for this race — don't restart
-    tickFetchedRef.current = true;
+    if (!shouldStream) return;
 
     let alive = true;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    const pollMs = 1000;
 
     // Shared mutable state for the streaming loop (local to this effect instance)
     type RawPet = { id: number; color?: string; factionId: number; rarity: number; finishedAtTick: number | null; finalRank: number | null };
@@ -231,7 +240,6 @@ export function useLiveRace(
           color: pet?.color,
         };
       });
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setAnimState({ participants, segments: currentSegments, trackLengthM: currentTrackLength, tick: safeIdx, totalTicks: ticksBuffer.length, done: isDone });
     }
 
@@ -251,9 +259,8 @@ export function useLiveRace(
           animTickIdxRef.current = nextIdx;
           renderFrame(nextIdx);
         } else if (fetchDone) {
-          // Buffer exhausted and server finished — mark done and stop
+          // Buffer exhausted and server finished — render last frame and stop
           renderFrame(ticksBuffer.length - 1);
-          animDoneRef.current = true;
           clearInterval(animIntervalRef.current!);
           animIntervalRef.current = null;
         }
@@ -261,22 +268,20 @@ export function useLiveRace(
       }, msPerTick);
     }
 
-    // Fetches the latest tick batch and updates the buffer; called repeatedly until finished
-    async function fetchAndUpdate() {
+    // Fetches the latest tick batch and extends the buffer. Reschedules itself in
+    // `finally` until the server reports finished or the effect is torn down.
+    async function poll() {
+      if (!alive) return;
       try {
         log(`→ POST /tick raceId=${raceId}`);
         const raw = await apiClient.getRaceTick(raceId);
         if (!alive || !mountedRef.current) return;
-        if (!raw || typeof raw !== "object") {
-          log(`← /tick: no tick data (null response)`);
-          if (alive) setAnimFetching(false);
-          return;
-        }
-        void recorderRef.current?.record({ type: "tick-fetch", data: raw });
-        const outer = raw as Record<string, unknown>;
+        const outer = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
         const d = (outer.data ?? outer) as Record<string, unknown>;
         const raceResult = (d.raceResult ?? outer.raceResult) as Record<string, unknown> | undefined;
-        if (!raceResult) { log(`← /tick: no raceResult (keys=${Object.keys(d).join(",")})`); if (alive) setAnimFetching(false); return; }
+        if (!raceResult) { log(`← /tick: no raceResult yet — keep polling`); return; }
+
+        void recorderRef.current?.record({ type: "tick-fetch", data: raw });
 
         // Config, pets and segments are available from the first response (even 0 ticks)
         const config = raceResult.config as Record<string, unknown>;
@@ -345,44 +350,37 @@ export function useLiveRace(
         if (ticksBuffer.length > 0 && !animStarted) {
           startAnimLoop();
         }
-
-        // Keep fetching until the server signals completion
-        if (!isFinished && alive) {
-          retryTimer = setTimeout(() => {
-            if (alive && mountedRef.current) { tickFetchedRef.current = false; void fetchAndUpdate(); }
-          }, 1000);
-        }
       } catch (e) {
-        if (alive) {
-          log(`← /tick ERROR: ${(e as Error).message.slice(0, 120)}`);
-          setAnimFetching(false);
+        if (alive) log(`← /tick ERROR: ${(e as Error).message.slice(0, 120)}`);
+      } finally {
+        // Self-healing: keep polling until the server finishes or we're torn down.
+        if (alive && mountedRef.current && !fetchDone) {
+          retryTimer = setTimeout(poll, pollMs);
         }
       }
     }
 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAnimFetching(true);
-    void fetchAndUpdate();
+    void poll();
 
-    return () => {
-      if (animIntervalRef.current) {
-        // Animation is running across a resolving→resolved status transition.
-        // Keep alive=true so renderFrame keeps updating state; mountedRef guards
-        // against any post-unmount setState if the component fully unmounts.
-        // Retries continue until fetchDone=true; animDoneRef blocks any future restart.
-      } else {
-        // Animation not yet started (QUEUING) or already done — reset for next run.
-        alive = false;
-        if (retryTimer) clearTimeout(retryTimer);
-        tickFetchedRef.current = false;
-        // Do NOT reset animDoneRef here: if animation just completed and status is
-        // transitioning resolving→resolved, resetting it would cause a restart on the
-        // next effect run. animDoneRef is only reset by the raceId-change effect below.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setAnimFetching(false);
+    // Background tabs throttle/suspend timers, which previously stalled streaming for
+    // the whole race. On refocus, cancel any (throttled) pending poll and fetch now.
+    const onVisible = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible" && alive && !fetchDone) {
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        void poll();
       }
     };
-  }, [race?.status, raceId, apiClient, log]);
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisible);
+
+    return () => {
+      alive = false;
+      if (retryTimer) clearTimeout(retryTimer);
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisible);
+      if (animIntervalRef.current) { clearInterval(animIntervalRef.current); animIntervalRef.current = null; }
+    };
+  }, [shouldStream, raceId, apiClient, log]);
 
   // Cleanup animation interval on unmount. Reset mountedRef on every mount (body),
   // because React Strict Mode (dev) runs cleanup+remount synchronously, leaving

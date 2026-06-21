@@ -15,6 +15,7 @@ export interface RaceSocket {
       onTick?: (raw: unknown) => void;
       onBroadcast?: (raw: unknown) => void;
       onItem?: (raw: unknown) => void;
+      onAnyEvent?: (event: string, raw: unknown) => void;
     },
   ): RaceSocketSubscription;
   subscribeLobby(handlers: {
