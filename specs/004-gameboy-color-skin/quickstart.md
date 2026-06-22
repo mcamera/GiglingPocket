@@ -29,6 +29,7 @@
 - `src/components/console/FocusCursor.tsx` — selector arrow uses `--color-highlight` (Mario red) so the on-screen selection reads as nostalgic Mario.
 - `src/hooks/useTheme.ts` — use `cycleTheme`.
 - `src/components/console/screens/SettingsScreen.tsx` — THEME control shows current label and cycles.
+- `src/components/console/ConsoleShell.tsx` → `handleIntent` — START toggles the Settings menu from any screen; SELECT cycles the theme globally (FR-015).
 
 ## 3. Run
 

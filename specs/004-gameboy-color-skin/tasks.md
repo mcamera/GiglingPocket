@@ -73,6 +73,7 @@ Single Next.js app. Source under `src/`; tests co-located as `*.test.ts(x)` per 
 - [X] T014 [US2] Update `src/components/console/screens/SettingsScreen.tsx` so the THEME control shows the current theme label (`GBC` / `16-BIT` / `DMG`) and advances the cycle on activation.
 - [X] T015 [P] [US2] Unit test in `src/lib/theme/theme.test.ts`: `cycleTheme` order is exactly `gbc → 16bit → dmg → gbc`, and switching persists to `gp.prefs`.
 - [X] T016 [P] [US2] Unit test in `src/lib/prefs/PreferenceStore.test.ts`: parser accepts `gbc`, preserves previously stored `16bit`/`dmg`, and maps unknown/missing → `gbc`.
+- [X] T016b [US2] Game Boy button semantics in `src/components/console/ConsoleShell.tsx` → `handleIntent` (FR-015): START toggles the Settings menu from any screen; SELECT cycles the theme globally (A still confirms, B backs, d-pad navigates).
 
 **Checkpoint**: Theme switching/persistence works across all three themes.
 

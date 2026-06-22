@@ -11,6 +11,7 @@
 
 - Q: With GameBoy Color added there are three themes (gbc, 16bit, dmg) — how should switching work? → A: Cycle — each activation of the THEME control advances gbc → 16bit → dmg → gbc (one control, no new screen).
 - Q: How deeply should the Mario blue/brown palette apply to in-screen content? → A (corrected 2026-06-22): Scoped, not a full retheme — the Mario palette colors the **screen background**, the **option/selection screens**, and the **selector arrow/cursor** (for nostalgia and a cheerful look); in-screen text and content stay legible. The **chassis and physical buttons** follow a separate **yellow GameBoy Color** aesthetic, not the Mario palette.
+- Q: What should the (previously idle) START and SELECT buttons do, without conflicting with A? → A: Follow Game Boy conventions — d-pad navigates, A confirms, B backs; **START** toggles the Settings menu from any screen, and **SELECT** cycles the theme globally (see FR-015).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -77,7 +78,7 @@ When the player presses A, B, any d-pad direction, or Select/Start, the correspo
 - **FR-001**: System MUST provide a "GameBoy Color" skin that presents the app as a handheld console, composed of a console chassis/background, a framed game screen, and physical control clusters (d-pad, A/B, Select/Start), built from supplied image assets.
 - **FR-002**: The GameBoy Color skin MUST be the default presentation for visitors who have no saved theme preference.
 - **FR-003**: System MUST retain the previously existing theme(s) as selectable alternatives (none removed).
-- **FR-004**: Users MUST be able to switch the active theme by cycling through all three themes in a fixed order (gbc → 16bit → dmg → gbc) via the existing single THEME control, and the selection MUST persist across reloads and sessions.
+- **FR-004**: Users MUST be able to switch the active theme by cycling through all three themes in a fixed order (gbc → 16bit → dmg → gbc) — via the Settings THEME control **or** the global SELECT button (see FR-015) — and the selection MUST persist across reloads and sessions.
 - **FR-005**: Theme switching MUST apply without a full page reload, and on subsequent loads the saved theme MUST be applied with no flash of a different theme.
 - **FR-006**: Under the GameBoy Color skin, the on-screen UI MUST evoke Super Mario Bros for nostalgia: the **screen background** and the **option/selection screens** use a cheerful Mario-style palette (strong sky blue with brown accents), and the **selector arrow/cursor** uses Mario colors. This is a background/accents retheme via theme tokens — in-screen text and content MUST remain legible (see FR-010, SC-005), not a recolor of every content element.
 - **FR-007**: The A button, B button, each d-pad direction, the Select button, and the Start button MUST each display a "pressed" state animation when activated, visibly distinct from their idle state, and return to idle on release.
@@ -88,6 +89,7 @@ When the player presses A, B, any d-pad direction, or Select/Start, the correspo
 - **FR-012**: All interactive controls MUST keep accessible names/labels (A, B, d-pad directions, Select, Start) regardless of the active skin.
 - **FR-013**: System MUST respect the user's reduced-motion preference by providing a non-animated but still visible pressed state.
 - **FR-014**: The console hardware presentation — the chassis/body and the physical controls (d-pad, A, B, Select, Start) — MUST follow a **yellow GameBoy Color** aesthetic (the classic bright-yellow handheld), visually distinct from the Mario-colored screen.
+- **FR-015**: The system buttons MUST follow Game Boy conventions, distinct from A/B so they do not duplicate them: the **d-pad** navigates, **A** confirms, **B** goes back, **START** toggles the Settings menu from any screen (opens it, or closes it when already in Settings), and **SELECT** cycles the active theme globally (see FR-004).
 
 ### Key Entities *(include if feature involves data)*
 

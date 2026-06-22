@@ -31,13 +31,27 @@ The chassis background uses `--skin-chassis` under `gbc` only. Hardware (chassis
 - When an image renders the face, the accessible name comes from `aria-label` (image is decorative / `alt=""`), so screen readers are unaffected by the skin.
 - Controls remain real focusable buttons; focus order and keyboard operation are unchanged from today.
 
-## 5. Theme cycle (Settings → THEME)
+## 5. Button semantics (FR-015 — Game Boy conventions)
 
-- Activating the THEME control calls `cycleTheme(current)` → `gbc → 16bit → dmg → gbc`.
-- The control displays the **current** theme label: `GBC` / `16-BIT` / `DMG`.
+Roles are distinct so no button duplicates another:
+
+| Button | Action |
+|--------|--------|
+| D-pad (Up/Down/Left/Right) | Navigate / move focus (and Left/Right adjust values where relevant, e.g. volume) |
+| A | Confirm / activate the focused item |
+| B | Cancel / go back |
+| START | Toggle the **Settings** menu from any screen — opens it, or closes it (back) when already in Settings |
+| SELECT | Cycle the active theme globally (`gbc → 16bit → dmg → gbc`) |
+
+Wired in `ConsoleShell.tsx` → `handleIntent` (START and SELECT are handled globally before screen-specific logic).
+
+## 6. Theme cycle
+
+- Both the Settings **THEME** control (A on its row) and the global **SELECT** button call `cycleTheme(current)` → `gbc → 16bit → dmg → gbc`.
+- The Settings THEME control displays the **current** theme label: `GBC` / `16-BIT` / `DMG`.
 - Change applies immediately (no reload) and persists to `gp.prefs` (FR-004, FR-005). On next load the pre-hydration script applies it with no flash.
 
-## 6. Acceptance checks
+## 7. Acceptance checks
 
 1. Each of the 8 controls shows a distinct pressed state on touch, mouse, and keyboard, and returns to idle on release.
 2. Pressing a control still triggers its action (navigation/select/etc.) every time.
@@ -45,3 +59,5 @@ The chassis background uses `--skin-chassis` under `gbc` only. Hardware (chassis
 4. THEME cycles through all three themes in order and the label matches the active theme.
 5. Removing any `public/skins/gbc/*.png` leaves the corresponding control visible, labeled, and operable (CSS fallback).
 6. Screen-reader names for all controls are identical across `gbc`/`16bit`/`dmg`.
+7. START opens the Settings menu from any screen and closes it (back) when already in Settings.
+8. SELECT cycles the theme from any screen; A still confirms (no conflict).
