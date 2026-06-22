@@ -84,17 +84,19 @@ export function PlayerMenuScreen({
           {PLAYER_ENTRIES.map((entry, i) => (
             <FocusCursor key={entry.id} active={i === focusIndex}>
               <button
-                className="w-full text-left text-[11px] sm:text-[8px] pl-4 py-1 uppercase tracking-wider relative"
+                className="w-full text-left text-[11px] sm:text-[8px] pl-4 py-1 uppercase tracking-wider"
                 role="menuitem"
                 aria-current={i === focusIndex ? true : undefined}
                 onClick={() => onSelect?.(i)}
               >
-                {entry.label}
-                {entry.id === "claims" && claimsCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-highlight text-screen text-[8px] sm:text-[6px] px-1 rounded-full min-w-[14px] text-center leading-none py-0.5">
-                    {claimsCount}
-                  </span>
-                )}
+                <span className="inline-flex items-center gap-1.5 align-middle">
+                  {entry.label}
+                  {entry.id === "claims" && claimsCount > 0 && (
+                    <span className="inline-flex items-center justify-center bg-highlight text-screen text-[9px] sm:text-[7px] font-bold rounded-full h-[15px] min-w-[15px] px-1 leading-none">
+                      {claimsCount}
+                    </span>
+                  )}
+                </span>
                 <div className="text-ink-muted text-[9px] sm:text-[6px] lowercase tracking-normal mt-0.5">
                   {entry.hint}
                 </div>

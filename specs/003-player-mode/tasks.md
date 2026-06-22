@@ -173,6 +173,10 @@ was added to reproduce races offline without spending daily race limits.
   healing loop, animation starts during resolving, no restart-from-zero, pre-race
   QUEUING grid during setup. Pin behaviour per the constitution's test-stability rule
 - [X] T042 Amend constitution to v1.2.0 — "Test stability (regression locks)" rule
+- [X] T043 US3 manual verification on real wallet: claims badge shows count, Claims
+  screen lists the pending reward, one-tap CLAIM submits the tx and clears the row.
+  Fix claims badge to sit inline beside the CLAIMS label (was absolute-positioned at
+  the row's right edge, small/misaligned) in `PlayerMenuScreen.tsx`
 
 ---
 
