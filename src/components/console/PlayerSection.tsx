@@ -1,0 +1,180 @@
+"use client";
+
+import { useCallback, useMemo, useState } from "react";
+import type { RefObject } from "react";
+import { AbstractWalletProvider, useAbstractClient } from "@abstract-foundation/agw-react";
+import { usePublicClient } from "wagmi";
+import { abstract } from "viem/chains";
+import { useWallet } from "../../hooks/useWallet";
+import { TxStatusProvider } from "../../lib/chain/TxStatusContext";
+import { ViemPetRacingClient } from "../../lib/chain/ViemPetRacingClient";
+import { PlayerMenuScreen } from "./screens/PlayerMenuScreen";
+import { MyGiglingsScreen } from "./screens/MyGiglingsScreen";
+import { JoinRaceScreen } from "./screens/JoinRaceScreen";
+import { ClaimsScreen } from "./screens/ClaimsScreen";
+import { LiveRaceScreen } from "./screens/LiveRaceScreen";
+import type { ScreenId } from "../../lib/nav/intents";
+import type { RacingApiClient } from "../../lib/racing/RacingApiClient";
+import type { RaceSocket } from "../../lib/racing/RaceSocket";
+import type { SfxId } from "../../lib/sound/SoundEngine";
+
+export interface PlayerSectionProps {
+  screen: ScreenId;
+  focusIndex: number;
+  play: (id: SfxId) => void;
+  apiClient: RacingApiClient;
+  socket: RaceSocket;
+  onNavigateToLiveRace: (raceId: string, petId: string) => void;
+  onFocusCountChange: (count: number, resetIndex?: number) => void;
+  onSelectMenuItem?: (index: number) => void;
+  joinRaceActionRef?: RefObject<(() => void) | null>;
+  joinRaceCloseRef?: RefObject<(() => void) | null>;
+  joinRaceNavRef?: RefObject<((intent: "Up" | "Down") => void) | null>;
+  /** Set when navigating to live-race from the player path (join-race). */
+  selectedRaceId?: string | null;
+  selectedPetId?: string | null;
+  onBack?: () => void;
+}
+
+/**
+ * Lazy-loaded wallet boundary — only mounts the AbstractWalletProvider when a player
+ * screen is active. Spectator and boot paths never instantiate this component.
+ */
+export function PlayerSection(props: PlayerSectionProps) {
+  return (
+    <AbstractWalletProvider chain={abstract}>
+      <TxStatusProvider>
+        <PlayerSectionInner {...props} />
+      </TxStatusProvider>
+    </AbstractWalletProvider>
+  );
+}
+
+function PlayerSectionInner({
+  screen,
+  focusIndex,
+  play,
+  apiClient,
+  socket,
+  onNavigateToLiveRace,
+  onFocusCountChange,
+  onSelectMenuItem,
+  joinRaceActionRef,
+  joinRaceCloseRef,
+  joinRaceNavRef,
+  selectedRaceId,
+  selectedPetId,
+  onBack,
+}: PlayerSectionProps) {
+  const { address, connect, disconnect } = useWallet();
+  const publicClient = usePublicClient();
+  const { data: abstractClient } = useAbstractClient();
+
+  const chainClient = useMemo(
+    () =>
+      publicClient && abstractClient
+        ? new ViemPetRacingClient(publicClient, abstractClient)
+        : null,
+    [publicClient, abstractClient],
+  );
+
+  // Leave-race state — kept here so chainClient is in scope
+  const [leaveState, setLeaveState] = useState<"idle" | "pending" | "error">("idle");
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+
+  const handleLeaveRace = useCallback(async () => {
+    if (!chainClient || !selectedRaceId || !selectedPetId) return;
+    setLeaveState("pending");
+    setLeaveError(null);
+    try {
+      await chainClient.leaveRace({ raceId: selectedRaceId, petId: selectedPetId });
+      setLeaveState("idle");
+      onBack?.();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message.split("\n")[0].slice(0, 120) : "Failed to leave";
+      setLeaveState("error");
+      setLeaveError(msg);
+    }
+  }, [chainClient, selectedRaceId, selectedPetId, onBack]);
+
+  switch (screen) {
+    case "player-menu":
+      return (
+        <PlayerMenuScreen
+          focusIndex={focusIndex}
+          chainClient={chainClient!}
+          apiClient={apiClient}
+          onConnect={connect}
+          onDisconnect={disconnect}
+          onSelect={onSelectMenuItem}
+        />
+      );
+
+    case "my-giglings":
+      return (
+        <MyGiglingsScreen
+          focusIndex={focusIndex}
+          address={address}
+          chainClient={chainClient}
+          apiClient={apiClient}
+          onFocusCountChange={onFocusCountChange}
+        />
+      );
+
+    case "join-race":
+      return (
+        <JoinRaceScreen
+          focusIndex={focusIndex}
+          address={address}
+          chainClient={chainClient}
+          apiClient={apiClient}
+          socket={socket}
+          play={play}
+          onJoinSuccess={onNavigateToLiveRace}
+          onFocusCountChange={onFocusCountChange}
+          actionRef={joinRaceActionRef}
+          closeRef={joinRaceCloseRef}
+          navRef={joinRaceNavRef}
+        />
+      );
+
+    case "claims":
+      return (
+        <ClaimsScreen
+          focusIndex={focusIndex}
+          address={address}
+          chainClient={chainClient}
+          apiClient={apiClient}
+          onFocusCountChange={onFocusCountChange}
+        />
+      );
+
+    case "live-race":
+      return (
+        <LiveRaceScreen
+          raceId={selectedRaceId ?? ""}
+          apiClient={apiClient}
+          socket={socket}
+          playSfx={play}
+          playerPetId={selectedPetId ?? null}
+          onLeaveRace={selectedPetId ? handleLeaveRace : undefined}
+          leaveState={leaveState}
+          leaveError={leaveError}
+          onBack={onBack}
+        />
+      );
+
+    default:
+      return <LoadingScreen />;
+  }
+}
+
+function LoadingScreen() {
+  return (
+    <div className="w-full h-full flex items-center justify-center bg-screen font-pixel">
+      <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+        LOADING…
+      </span>
+    </div>
+  );
+}

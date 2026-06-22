@@ -1,0 +1,254 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef } from "react";
+import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
+import type { RaceSocket } from "../../../lib/racing/RaceSocket";
+import type { SfxId } from "../../../lib/sound/SoundEngine";
+import type { AnimParticipant, Gigling, RaceAnimState } from "../../../lib/racing/types";
+import { useLiveRace } from "../../../hooks/useLiveRace";
+import { RaceTrack } from "../race/RaceTrack";
+import { ItemEventToast } from "../race/ItemEventToast";
+import { statusLabel } from "../../../lib/racing/phase";
+
+interface LiveRaceScreenProps {
+  raceId: string;
+  apiClient: RacingApiClient;
+  socket: RaceSocket;
+  playSfx: (id: SfxId) => void;
+  onViewGigling?: (gigling: Gigling) => void;
+  onBack?: () => void;
+  /** Set when the player joined this race (not just spectating). Enables LEAVE RACE. */
+  playerPetId?: string | null;
+  onLeaveRace?: () => Promise<void>;
+  leaveState?: "idle" | "pending" | "error";
+  leaveError?: string | null;
+  /** Disable race recording (e.g. during replay playback). */
+  disableRecording?: boolean;
+  /** Override poll interval in ms (default 3000; set lower for replay). */
+  pollIntervalMs?: number;
+  /** Always show debug log (useful in replay/dev mode). */
+  showDebugLog?: boolean;
+}
+
+export function LiveRaceScreen({
+  raceId,
+  apiClient,
+  socket,
+  playSfx,
+  onViewGigling: _onViewGigling,
+  onBack,
+  playerPetId,
+  onLeaveRace,
+  leaveState = "idle",
+  leaveError,
+  disableRecording,
+  pollIntervalMs,
+  showDebugLog,
+}: LiveRaceScreenProps) {
+  const { race, state, socketState, items, debugLog, animState, animFetching, preRaceState } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording, pollIntervalMs });
+
+  // Synthetic animState for the pre-race starting grid (pets at position 0, no tick data yet)
+  const preRaceAnimState: RaceAnimState | null = preRaceState && !animState
+    ? {
+        participants: preRaceState.pets.map((p): AnimParticipant => ({
+          id: p.id, slot: p.slot, positionM: 0, progress: 0,
+          rank: p.slot + 1, speedMultiplier: 1, finished: false, color: p.color,
+        })),
+        segments: preRaceState.segments,
+        trackLengthM: preRaceState.trackLengthM,
+        tick: 0,
+        totalTicks: 0, // signals pre-race to RaceTrack
+        done: false,
+      }
+    : null;
+  const logEndRef = useRef<HTMLDivElement>(null);
+  const prevStatusRef = useRef<string | null>(null);
+  const prevItemCountRef = useRef(0);
+
+  // Auto-scroll debug log to bottom on new entries
+  useLayoutEffect(() => {
+    logEndRef.current?.scrollIntoView({ block: "end" });
+  }, [debugLog]);
+
+  // SFX: race-start when transitioning to resolving (field full → offchain resolver running)
+  useEffect(() => {
+    if (!race) return;
+    const prev = prevStatusRef.current;
+    if (prev !== race.status) {
+      if (race.status === "resolving") playSfx("race-start");
+      if (race.status === "resolved") playSfx("race-end");
+      prevStatusRef.current = race.status;
+    }
+  }, [race, playSfx]);
+
+  // SFX: item-used when a new item event arrives
+  useEffect(() => {
+    if (items.length > prevItemCountRef.current) {
+      playSfx("item-used");
+    }
+    prevItemCountRef.current = items.length;
+  }, [items, playSfx]);
+
+  const isReconnecting = socketState === "reconnecting" || socketState === "connecting";
+  const status = race?.status ?? null;
+
+  return (
+    <div className="w-full h-full flex flex-col bg-screen font-pixel relative overflow-hidden">
+      {/* Header */}
+      <div className="flex-shrink-0 flex items-center justify-between px-3 py-2 border-b border-ink-muted">
+        <span className="text-[10px] sm:text-[7px] text-highlight uppercase truncate">
+          {race?.name ?? `Race #${raceId.slice(-6)}`}
+        </span>
+        <div className="flex items-center gap-2">
+          {status && (
+            <span className="text-[9px] sm:text-[6px] text-ink-muted">
+              {statusLabel(status)}
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Item event toasts */}
+      <ItemEventToast events={items} />
+
+      {/* Main content */}
+      <div className="flex-1 overflow-hidden">
+        {(state === "loading" || state === "error") && (
+          <div className="flex flex-col h-full">
+            <div className={`flex-shrink-0 flex items-center justify-center py-2 text-[9px] sm:text-[6px] text-ink-muted ${state === "loading" ? "motion-safe:animate-pulse" : ""}`}>
+              {state === "loading" || isReconnecting ? "TUNING IN…" : "CONNECTION ERROR"}
+            </div>
+            {/* Debug log panel */}
+            <div className="flex-1 overflow-y-auto bg-black/40 border-t border-ink-muted/20 px-1 py-1 font-mono">
+              {debugLog.map((entry, i) => (
+                <div key={i} className="flex gap-1 text-[7px] leading-[1.4] break-all">
+                  <span className="flex-shrink-0 text-ink-muted/60">{entry.ts.slice(6)}</span>
+                  <span className="text-ink-muted">{entry.msg}</span>
+                </div>
+              ))}
+              <div ref={logEndRef} />
+            </div>
+          </div>
+        )}
+
+        {/* Dev replay debug overlay — always show log when requested */}
+        {showDebugLog && state === "ready" && (
+          <div className="absolute bottom-10 left-0 right-0 max-h-32 overflow-y-auto bg-black/80 border-t border-ink-muted/20 px-1 py-1 font-mono pointer-events-none">
+            {debugLog.slice(-20).map((entry, i) => (
+              <div key={i} className="flex gap-1 text-[6px] leading-[1.4] break-all">
+                <span className="flex-shrink-0 text-ink-muted/60">{entry.ts.slice(6)}</span>
+                <span className="text-ink-muted">{entry.msg}</span>
+              </div>
+            ))}
+            <div ref={logEndRef} />
+          </div>
+        )}
+
+        {state === "ready" && race && status === "open" && (
+          <div className="flex flex-col h-full">
+            <div className="flex-shrink-0 flex items-center justify-between px-3 py-1.5 border-b border-ink-muted/30">
+              <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+                WAITING TO START
+              </span>
+              <span className="text-[9px] sm:text-[6px] text-ink-muted">
+                {race.participantCount}/{race.fieldSize ?? "?"} JOINED
+              </span>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {race.participants.length === 0 && (
+                <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted">
+                  No participants yet
+                </div>
+              )}
+              {race.participants.map((p, i) => (
+                <div
+                  key={p.gigling.id}
+                  className="flex items-center gap-2 px-3 py-1.5 border-b border-ink-muted/20"
+                >
+                  <span className="text-[9px] sm:text-[6px] text-ink-muted w-4 text-right shrink-0">
+                    {i + 1}
+                  </span>
+                  <span className="text-[10px] sm:text-[7px] text-ink flex-1 truncate">
+                    {p.gigling.name}
+                  </span>
+                  <span className="text-[8px] sm:text-[5px] text-ink-muted uppercase shrink-0">
+                    {p.gigling.rarity}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <div className="flex-shrink-0 border-t border-ink-muted/30 px-3 py-2 flex flex-col gap-1">
+              {leaveError && (
+                <div className="text-[8px] sm:text-[5px] text-red-400 text-center truncate">
+                  {leaveError}
+                </div>
+              )}
+              {onLeaveRace && playerPetId ? (
+                <button
+                  onClick={() => { playSfx("back"); void onLeaveRace(); }}
+                  disabled={leaveState === "pending"}
+                  className="w-full py-1.5 text-[10px] sm:text-[7px] text-ink-muted uppercase tracking-widest border border-ink-muted/40 disabled:opacity-40"
+                >
+                  {leaveState === "pending" ? "LEAVING…" : "LEAVE RACE"}
+                </button>
+              ) : onBack ? (
+                <button
+                  onClick={() => { playSfx("back"); onBack(); }}
+                  className="w-full py-1.5 text-[10px] sm:text-[7px] text-ink-muted uppercase tracking-widest border border-ink-muted/40"
+                >
+                  BACK
+                </button>
+              ) : null}
+            </div>
+          </div>
+        )}
+
+        {/* Fetching tick data or replaying animation — shown as soon as fetch starts,
+            before standings, so the user sees the race play out even when open→resolved
+            happens in a single poll cycle */}
+        {state === "ready" && race && (animFetching || (animState && !animState.done)) && (
+          (animState ?? preRaceAnimState)
+            ? <RaceTrack participants={race.participants} animState={animState ?? preRaceAnimState!} playerPetId={playerPetId} />
+            : (
+              <div className="flex flex-col h-full items-center justify-center gap-2">
+                <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse font-pixel">
+                  RACE IN PROGRESS…
+                </span>
+              </div>
+            )
+        )}
+
+        {state === "ready" && race && !animFetching &&
+         (animState?.done || (!animState && (status === "resolved" || status === "cancelled"))) && (
+          <div className="flex flex-col h-full overflow-y-auto px-3 py-2">
+            <div className="text-[10px] sm:text-[7px] text-highlight mb-3 text-center">
+              {status === "cancelled" ? "CANCELLED" : "FINAL STANDINGS"}
+            </div>
+            {race.result?.standings.map((s) => (
+              <div key={s.gigling.id} className="flex items-center gap-2 py-1">
+                <span className="text-[9px] sm:text-[6px] text-ink-muted w-4 text-right">
+                  {s.rank}
+                </span>
+                <span className="text-[10px] sm:text-[7px] text-ink flex-1 truncate">
+                  {s.gigling.name}
+                </span>
+                {s.rank === 1 && (
+                  <span className="text-[9px] sm:text-[6px] text-highlight">WINNER</span>
+                )}
+              </div>
+            ))}
+            {!race.result && (
+              <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
+                Results unavailable
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted">
+        ↑↓ MOVE &nbsp; B BACK
+      </div>
+    </div>
+  );
+}

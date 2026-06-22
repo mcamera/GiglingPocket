@@ -50,3 +50,7 @@ yarn-error.log*
 # Temporary files
 *.tmp
 .cache/
+recordings/
+
+# Build artifacts
+*.tsbuildinfo

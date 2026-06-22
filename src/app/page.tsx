@@ -1,5 +1,5 @@
-import { ConsoleShell } from "../components/console/ConsoleShell";
+import { ClientShell } from "./ClientShell";
 
 export default function Home() {
-  return <ConsoleShell />;
+  return <ClientShell />;
 }

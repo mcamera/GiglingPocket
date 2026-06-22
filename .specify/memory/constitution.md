@@ -1,25 +1,43 @@
 <!--
 SYNC IMPACT REPORT
-Version change: (template / unversioned) → 1.0.0
-Bump rationale: Initial ratification of a concrete constitution from the template
-  (all placeholders replaced). MAJOR baseline established.
-Modified principles:
-  - [PRINCIPLE_1_NAME] → I. Spec-Driven Development First
-  - [PRINCIPLE_2_NAME] → II. Read/Write Separation (Spectator Without a Wallet)
-  - [PRINCIPLE_3_NAME] → III. Experience-First, Minimally Functional
-  - [PRINCIPLE_4_NAME] → IV. Real Gigaverse Data Only
-  - [PRINCIPLE_5_NAME] → V. Faithful 16-bit Art Direction
-  - (added)          → VI. Always Ship-Ready
-Added sections:
-  - Technology & Platform Constraints (tech stack + language policy)
-  - Development Standards (right-sized for a 10-day solo sprint)
+Version change: 1.1.1 → 1.2.0
+Bump rationale: New normative guidance added (MINOR). Added a "Test stability
+  (regression locks)" rule to Development Standards → Tests: existing tests must not
+  be weakened/skipped/deleted to pass unrelated changes; a test may change only when
+  the behaviour under test is intentionally changed, and the project owner must be
+  warned (which tests, why) before the change. No principle added, removed, or
+  redefined.
+Modified principles: none.
+Added sections: Development Standards → Tests gains a "Test stability" bullet.
 Removed sections: none
 Templates requiring updates:
-  - ✅ .specify/templates/plan-template.md (Constitution Check gate is generic; compatible)
-  - ✅ .specify/templates/spec-template.md (independently-testable slices align w/ Principle II)
-  - ✅ .specify/templates/tasks-template.md (optional-tests model aligns w/ Development Standards)
-  - ⚠ No agent guidance file present yet (e.g., CLAUDE.md) — none required at this time
+  - ✅ .specify/templates/plan-template.md — no change needed
+  - ✅ .specify/templates/spec-template.md — no change needed
+  - ✅ .specify/templates/tasks-template.md — no change needed
 Follow-up TODOs: none
+
+Prior change (1.1.0 → 1.1.1, PATCH): Wording clarification. Disambiguated JWT gating in the
+  Technology & Platform Constraints section so the "+ JWT" qualifier no longer
+  blanket-applies to direct on-chain contract writes. On-chain PetRacingSystem
+  writes (createRace, joinRace, claimReward) are gated behind the Abstract wallet
+  signature ALONE; JWT applies only to Gigaverse REST write endpoints (e.g.
+  use-item). No principle added, removed, or redefined; intent of Principle II
+  (read/write separation) is unchanged.
+Modified principles: II. Read/Write Separation — clarifying parenthetical only
+  (the "(Abstract wallet + JWT)" qualifier reworded to scope JWT to REST writes);
+  principle name, intent, and rationale unchanged.
+Added sections: none
+Removed sections: none
+Templates requiring updates:
+  - ✅ .specify/templates/plan-template.md — no change needed (no hardcoded auth
+    rule; Constitution Check is gate-driven)
+  - ✅ .specify/templates/spec-template.md — no change needed
+  - ✅ .specify/templates/tasks-template.md — no change needed
+Follow-up TODOs: none
+
+Prior change (1.0.0 → 1.1.0, MINOR): Added Git Workflow subsection to Development
+  Standards (feature branches, PR-to-main before done, Vercel prod deploys from
+  main).
 -->
 
 # GiglingPocket Constitution
@@ -47,7 +65,8 @@ keeps each commit pointed at the next demonstrable increment.
 ### II. Read/Write Separation (Spectator Without a Wallet)
 
 Public read paths (no auth, no gas) MUST be strictly isolated from write paths
-(Abstract wallet + JWT). Spectator mode MUST be fully usable with no wallet, no
+(on-chain writes via the Abstract wallet signature; a Gigaverse JWT is additionally
+required only for REST write endpoints). Spectator mode MUST be fully usable with no wallet, no
 login, and no transaction. Reads flow through the Gigaverse REST client and
 Pusher-compatible realtime; writes flow only through the wallet/contract boundary.
 Each mode is an independently shippable vertical slice — the Spectator slice alone
@@ -109,8 +128,15 @@ is the only state that can be submitted.
   Pusher-compatible client (GigaSocket).
 - **Reads**: Gigaverse REST base `https://gigaverse.io/api/racing` (public endpoints)
   and public Pusher channels (`race-{raceId}`, `racing.lobby`, `global.chat.racing`).
-- **Writes**: `PetRacingSystem` at `0x16e0B3D6394CE7597D34b73f5E5Fb165fD74394E`
-  (`createRace`, `joinRace`, `claimReward`) gated behind Abstract wallet + JWT.
+- **Writes (on-chain)**: `PetRacingSystem` at
+  `0x16e0B3D6394CE7597D34b73f5E5Fb165fD74394E` (`createRace`, `joinRace`,
+  `claimReward`) are signed transactions broadcast to Abstract (chainId 2741).
+  They are gated behind the **Abstract wallet transaction signature alone** and do
+  NOT require a Gigaverse JWT.
+- **Writes (REST)**: Gigaverse REST write endpoints (e.g. `use-item`) are gated
+  behind a **Gigaverse JWT** (in addition to the wallet). JWT-gated writes are out
+  of scope until a later phase. The "+ JWT" requirement applies only to these REST
+  writes, never to the direct on-chain contract calls above.
 - **Delivery**: Installable PWA, hosted on Vercel.
 - **Language**: All code, comments, docs, specs, and commit messages MUST be in
   English. Conversation with the builder happens in Portuguese; repository artifacts
@@ -136,6 +162,13 @@ mandatory; ceremony that would slow velocity is deliberately scoped down.
   required to have tests. Bug fixes get a regression test. External I/O (REST, Pusher,
   chain) is mocked with named fake classes, not inline stubs. Tests are F.I.R.S.T:
   fast, independent, repeatable, self-validating, timely.
+- **Test stability (regression locks)**: Existing tests encode agreed behaviour and
+  MUST NOT be weakened, skipped, or deleted to make an unrelated change pass. A test
+  may only be altered when the behaviour of the function under test is itself being
+  intentionally changed — and in that case the maintainer (project owner) MUST be told
+  which tests change and why BEFORE the change is made. Making a failing unrelated
+  change pass by editing the test instead of the code is prohibited. Adding new tests
+  is always allowed.
 - **Dependencies**: Only external boundaries — the Gigaverse REST client, viem/Abstract
   access, and Pusher — are wrapped behind a thin, project-owned interface and injected.
   Inside the app, follow React idioms (hooks/context) rather than constructor DI.
@@ -145,6 +178,18 @@ mandatory; ceremony that would slow velocity is deliberately scoped down.
   beyond that.
 - **Logging**: Structured JSON for debugging/observability; plain text only for
   user-facing output.
+- **Git workflow**:
+  - Feature branches are named `NNN-short-slug` matching the spec ID (e.g.,
+    `001-console-shell`, `002-spectator`).
+  - No direct commits to `main`. All changes flow through pull requests.
+  - A feature is **not considered done** until its PR is merged into `main`.
+    Creating the PR is the final task of every feature, after tests pass and
+    lint is clean.
+  - The PR title follows `feat(NNN): short description`; the body references
+    the spec's `tasks.md` so reviewers can trace completion.
+  - Vercel production is connected to the `main` branch via GitHub integration.
+    Never deploy to production using `vercel deploy` from a feature branch;
+    deploy previews from feature branches are fine for testing.
 
 ## Governance
 
@@ -163,4 +208,4 @@ rule and expedience conflict, the rule wins unless the constitution is amended.
   (read/write separation), IV (real data), and VI (always ship-ready) are hard gates:
   a change that violates them is rejected, not justified.
 
-**Version**: 1.0.0 | **Ratified**: 2026-06-16 | **Last Amended**: 2026-06-16
+**Version**: 1.2.0 | **Ratified**: 2026-06-16 | **Last Amended**: 2026-06-21

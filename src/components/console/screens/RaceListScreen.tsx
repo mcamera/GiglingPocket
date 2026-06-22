@@ -1,0 +1,96 @@
+"use client";
+
+import { useEffect } from "react";
+import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
+import type { RaceSocket } from "../../../lib/racing/RaceSocket";
+import { useRaceList } from "../../../hooks/useRaceList";
+import { RaceCard } from "../race/RaceCard";
+
+interface RaceListScreenProps {
+  focusIndex: number;
+  apiClient: RacingApiClient;
+  socket: RaceSocket;
+  onSelectRace: (raceId: string) => void;
+  onFocusCountChange?: (count: number) => void;
+  onRaceIdsChange?: (ids: string[]) => void;
+}
+
+export function RaceListScreen({
+  focusIndex,
+  apiClient,
+  socket,
+  onSelectRace,
+  onFocusCountChange,
+  onRaceIdsChange,
+}: RaceListScreenProps) {
+  const { races, state } = useRaceList(apiClient, socket);
+
+  useEffect(() => {
+    onFocusCountChange?.(races.length || 1);
+    onRaceIdsChange?.(races.map((r) => r.id));
+  }, [races, onFocusCountChange, onRaceIdsChange]);
+
+  return (
+    <div className="w-full h-full flex flex-col bg-screen font-pixel">
+      <div className="flex-shrink-0 flex items-center justify-between px-3 py-2 border-b border-ink-muted">
+        <span className="text-[10px] sm:text-[7px] text-highlight uppercase tracking-widest">
+          Live Races
+        </span>
+        {state === "loading" && (
+          <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+            LOADING…
+          </span>
+        )}
+        {state === "ready" && (
+          <span className="text-[9px] sm:text-[6px] text-ink-muted">{races.length} races</span>
+        )}
+      </div>
+
+      <div className="flex-1 overflow-y-auto">
+        {state === "loading" && (
+          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted">
+            TUNING IN…
+          </div>
+        )}
+
+        {state === "empty" && (
+          <div className="flex flex-col items-center justify-center h-full gap-3 px-4">
+            <div className="text-[10px] sm:text-[7px] text-ink-muted text-center">
+              No races right now
+            </div>
+            <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
+              Check back soon
+            </div>
+          </div>
+        )}
+
+        {state === "error" && (
+          <div className="flex flex-col items-center justify-center h-full gap-3 px-4">
+            <div className="text-[10px] sm:text-[7px] text-ink-muted text-center">
+              Connection error
+            </div>
+            <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
+              Check your connection and try again
+            </div>
+          </div>
+        )}
+
+        {state === "ready" &&
+          races.map((race, i) => (
+            <button
+              key={race.id}
+              className="w-full text-left"
+              onClick={() => onSelectRace(race.id)}
+              tabIndex={-1}
+            >
+              <RaceCard race={race} active={i === focusIndex} />
+            </button>
+          ))}
+      </div>
+
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted">
+        ↑↓ MOVE &nbsp; A ENTER &nbsp; B BACK
+      </div>
+    </div>
+  );
+}
