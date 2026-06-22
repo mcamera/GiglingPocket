@@ -121,18 +121,16 @@ export function RaceTrack({ participants, animState, knownNames, playerPetId, is
   // ── Animated mode → delegate to RaceScene ────────────────────────────────
   if (animState && animState.participants.length > 0) {
     return (
-      <div className="flex flex-col h-full overflow-hidden">
-        <div className="flex-1 overflow-hidden">
-          <RaceScene
-            animState={animState}
-            raceTemp={raceTemp}
-            knownNames={knownNames}
-            playerPetId={playerPetId}
-            isReplay={isReplay}
-            navRef={navRef}
-            raceId={raceId}
-          />
-        </div>
+      <div className="w-full h-full">
+        <RaceScene
+          animState={animState}
+          raceTemp={raceTemp}
+          knownNames={knownNames}
+          playerPetId={playerPetId}
+          isReplay={isReplay}
+          navRef={navRef}
+          raceId={raceId}
+        />
       </div>
     );
   }
