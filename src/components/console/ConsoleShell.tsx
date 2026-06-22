@@ -455,5 +455,5 @@ export function ConsoleShell() {
     a: handleStart, b: () => {}, start: handleStart, select: () => {},
   };
 
-  return <Chassis buttonHandlers={activeHandlers}>{renderScreen()}</Chassis>;
+  return <Chassis buttonHandlers={activeHandlers} theme={theme}>{renderScreen()}</Chassis>;
 }

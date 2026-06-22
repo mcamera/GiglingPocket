@@ -31,6 +31,69 @@
   --color-btn-label: #ffffff;
 }
 
+/* GameBoy Color skin: yellow-GBC hardware + Mario-palette screen */
+[data-theme="gbc"] {
+  /* Screen domain — Mario Bros (background, option screens, selector arrow) */
+  --color-screen: #5c94fc; /* classic Mario sky blue */
+  --color-ground: #8b4513; /* pronounced brown accent */
+  --color-ink: #ffffff; /* white text on blue (Mario HUD) */
+  --color-ink-muted: #f8d878; /* coin yellow */
+  --color-highlight: #e84c30; /* Mario red — selector arrow / active selection */
+
+  /* Hardware domain — yellow GameBoy Color (CSS fallback; images normally cover) */
+  --color-chassis: #ffd23f; /* Dandelion-yellow GBC body */
+  --color-btn-face: #6e2742; /* classic GBC dark-maroon */
+  --color-btn-shadow: #3a1424;
+  --color-btn-action: #6e2742;
+  --color-btn-label: #fff8e7;
+
+  /* Skin asset URLs (gbc-only) — Chassis/controls switch to images when present */
+  --skin-chassis: url("/skins/gbc/chassis-bg.png");
+  --skin-dpad: url("/skins/gbc/dpad.png");
+  --skin-a: url("/skins/gbc/btn-a.png");
+  --skin-b: url("/skins/gbc/btn-b.png");
+  --skin-start: url("/skins/gbc/btn-start.png");
+  --skin-select: url("/skins/gbc/btn-select.png");
+}
+
+/* ------------------------------------------------------------------ */
+/* Control pressed-state feedback (all themes)                          */
+/* ------------------------------------------------------------------ */
+
+.gp-btn {
+  transition: transform 80ms ease, filter 80ms ease;
+}
+.gp-btn:active {
+  transform: translateY(2px);
+  filter: brightness(0.8);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.gp-dpad {
+  transition: transform 80ms ease, background-color 80ms ease, filter 80ms ease;
+}
+.gp-dpad:active {
+  filter: brightness(0.8);
+  /* visible press tint over the d-pad image (and over the CSS fallback wedge) */
+  background-color: rgba(0, 0, 0, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gp-btn,
+  .gp-dpad {
+    transition: none;
+  }
+  .gp-btn:active {
+    transform: none;
+    filter: brightness(0.8);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+  }
+  .gp-dpad:active {
+    filter: brightness(0.8);
+    background-color: rgba(0, 0, 0, 0.28);
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Base resets                                                          */
 /* ------------------------------------------------------------------ */

@@ -1,5 +1,5 @@
 export interface StoredPrefs {
-  theme: "16bit" | "dmg";
+  theme: "gbc" | "16bit" | "dmg";
   sound: { muted: boolean; volume: number };
 }
 
@@ -11,7 +11,7 @@ export interface PreferenceStore {
 }
 
 const DEFAULTS: StoredPrefs = {
-  theme: "16bit",
+  theme: "gbc",
   sound: { muted: false, volume: 0.6 },
 };
 
@@ -26,7 +26,9 @@ function clampVolume(v: unknown): number {
 function parsePrefs(raw: string): StoredPrefs {
   const parsed = JSON.parse(raw);
   const theme =
-    parsed?.theme === "dmg" || parsed?.theme === "16bit" ? parsed.theme : DEFAULTS.theme;
+    parsed?.theme === "gbc" || parsed?.theme === "dmg" || parsed?.theme === "16bit"
+      ? parsed.theme
+      : DEFAULTS.theme;
   const muted =
     typeof parsed?.sound?.muted === "boolean" ? parsed.sound.muted : DEFAULTS.sound.muted;
   const volume =

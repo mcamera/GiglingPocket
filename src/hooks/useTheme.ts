@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import type { ThemeId } from "../lib/theme/theme";
-import { applyTheme, toggleTheme, persistTheme } from "../lib/theme/theme";
+import { applyTheme, cycleTheme, persistTheme } from "../lib/theme/theme";
 import type { PreferenceStore } from "../lib/prefs/PreferenceStore";
 
 export function useTheme(prefs: PreferenceStore) {
@@ -14,7 +14,7 @@ export function useTheme(prefs: PreferenceStore) {
 
   const toggle = useCallback(() => {
     setTheme((current) => {
-      const next = toggleTheme(current);
+      const next = cycleTheme(current);
       applyTheme(next);
       persistTheme(next, (patch) => prefs.write(patch));
       return next;
