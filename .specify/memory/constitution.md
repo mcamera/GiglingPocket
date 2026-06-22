@@ -1,7 +1,22 @@
 <!--
 SYNC IMPACT REPORT
-Version change: 1.1.0 → 1.1.1
-Bump rationale: Wording clarification (PATCH). Disambiguated JWT gating in the
+Version change: 1.1.1 → 1.2.0
+Bump rationale: New normative guidance added (MINOR). Added a "Test stability
+  (regression locks)" rule to Development Standards → Tests: existing tests must not
+  be weakened/skipped/deleted to pass unrelated changes; a test may change only when
+  the behaviour under test is intentionally changed, and the project owner must be
+  warned (which tests, why) before the change. No principle added, removed, or
+  redefined.
+Modified principles: none.
+Added sections: Development Standards → Tests gains a "Test stability" bullet.
+Removed sections: none
+Templates requiring updates:
+  - ✅ .specify/templates/plan-template.md — no change needed
+  - ✅ .specify/templates/spec-template.md — no change needed
+  - ✅ .specify/templates/tasks-template.md — no change needed
+Follow-up TODOs: none
+
+Prior change (1.1.0 → 1.1.1, PATCH): Wording clarification. Disambiguated JWT gating in the
   Technology & Platform Constraints section so the "+ JWT" qualifier no longer
   blanket-applies to direct on-chain contract writes. On-chain PetRacingSystem
   writes (createRace, joinRace, claimReward) are gated behind the Abstract wallet
@@ -147,6 +162,13 @@ mandatory; ceremony that would slow velocity is deliberately scoped down.
   required to have tests. Bug fixes get a regression test. External I/O (REST, Pusher,
   chain) is mocked with named fake classes, not inline stubs. Tests are F.I.R.S.T:
   fast, independent, repeatable, self-validating, timely.
+- **Test stability (regression locks)**: Existing tests encode agreed behaviour and
+  MUST NOT be weakened, skipped, or deleted to make an unrelated change pass. A test
+  may only be altered when the behaviour of the function under test is itself being
+  intentionally changed — and in that case the maintainer (project owner) MUST be told
+  which tests change and why BEFORE the change is made. Making a failing unrelated
+  change pass by editing the test instead of the code is prohibited. Adding new tests
+  is always allowed.
 - **Dependencies**: Only external boundaries — the Gigaverse REST client, viem/Abstract
   access, and Pusher — are wrapped behind a thin, project-owned interface and injected.
   Inside the app, follow React idioms (hooks/context) rather than constructor DI.
@@ -186,4 +208,4 @@ rule and expedience conflict, the rule wins unless the constitution is amended.
   (read/write separation), IV (real data), and VI (always ship-ready) are hard gates:
   a change that violates them is rejected, not justified.
 
-**Version**: 1.1.1 | **Ratified**: 2026-06-16 | **Last Amended**: 2026-06-18
+**Version**: 1.2.0 | **Ratified**: 2026-06-16 | **Last Amended**: 2026-06-21
