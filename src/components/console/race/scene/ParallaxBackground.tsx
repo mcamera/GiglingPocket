@@ -1,224 +1,203 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FACTION_COLORS, FACTION_NAMES } from "../../../../lib/racing/faction";
+import { FACTION_COLORS } from "../../../../lib/racing/faction";
 
 interface ParallaxBackgroundProps {
   factionId: number;
   cameraOffsetPx: number;
   reducedMotion: boolean;
-  /** Fraction (0–1) of total scene height occupied by the sky zone. Default 0.35 */
   zoneSky?: number;
-  /** Fraction (0–1) of total scene height occupied by the mid scenery zone. Default 0.25 */
   zoneMid?: number;
 }
 
-// Per-layer parallax speeds (fraction of cameraOffset applied)
-const FAR_FACTOR  = 0.08;
-const MID_FACTOR  = 0.28;
-const NEAR_FACTOR = 0.55;
+// Sky gradients per faction (top 35%)
+const SKY_TOP: Record<number, [string, string]> = {
+  0: ["#1e3a5f", "#4a90c4"],
+  1: ["#2d0050", "#7c3aed"],
+  2: ["#0a1f5c", "#1d4ed8"],
+  3: ["#003d3a", "#0f766e"],
+  4: ["#4a1a00", "#b45309"],
+  5: ["#003a15", "#15803d"],
+  6: ["#3d0030", "#be185d"],
+  7: ["#4a1500", "#c2410c"],
+  8: ["#0a0040", "#4f46e5"],
+};
 
-// Faction colour palette helpers
-function skyGradient(id: number): string {
-  const base = FACTION_COLORS[id] ?? "#1a1a2e";
-  return `linear-gradient(to bottom, ${base}55 0%, ${base}18 60%, var(--color-screen) 100%)`;
-}
-function midColor(id: number): string { return `${FACTION_COLORS[id] ?? "#4b5563"}60`; }
-function nearColor(id: number): string { return `${FACTION_COLORS[id] ?? "#374151"}80`; }
-
-// ── Sky zone — gradient + distant silhouette shapes ──────────────────────────
-function SkyLayer({ factionId, offsetPx }: { factionId: number; offsetPx: number }) {
-  const color = FACTION_COLORS[factionId] ?? "#4b5563";
-  // Mountains / distant peaks — 7 shapes at varying heights
-  const peaks = [
-    { x: 0,   w: 90,  h: "55%", op: 0.30 },
-    { x: 70,  w: 120, h: "70%", op: 0.22 },
-    { x: 160, w: 80,  h: "45%", op: 0.28 },
-    { x: 220, w: 140, h: "75%", op: 0.18 },
-    { x: 340, w: 100, h: "60%", op: 0.25 },
-    { x: 420, w: 110, h: "50%", op: 0.20 },
-    { x: 500, w: 90,  h: "65%", op: 0.15 },
-  ];
-  const tx = -offsetPx * FAR_FACTOR;
-  return (
-    <div className="absolute inset-0 overflow-hidden" style={{ background: skyGradient(factionId) }}>
-      <div className="absolute inset-0" style={{ transform: `translateX(${tx}px)` }}>
-        {peaks.map((p, i) => (
-          <div
-            key={i}
-            className="absolute bottom-0"
-            style={{
-              left: p.x,
-              width: p.w,
-              height: p.h,
-              background: `linear-gradient(to top, ${color}${Math.round(p.op * 255).toString(16).padStart(2,"0")} 0%, transparent 100%)`,
-              clipPath: "polygon(15% 100%, 50% 0%, 85% 100%)",
-            }}
-          />
-        ))}
-      </div>
-    </div>
-  );
+function skyGrad(id: number) {
+  const [a, b] = SKY_TOP[id] ?? SKY_TOP[0];
+  return `linear-gradient(to bottom, ${a} 0%, ${b} 100%)`;
 }
 
-// ── Mid zone — terrain/scenery elements ─────────────────────────────────────
-function MidLayer({ factionId, offsetPx }: { factionId: number; offsetPx: number }) {
-  const color = FACTION_COLORS[factionId] ?? "#4b5563";
-  const tx = -offsetPx * MID_FACTOR;
-  // Trees / columns — alternating heights for variety
-  const elems = [
-    { x: 10,  w: 14, h: "88%", rx: 3 },
-    { x: 35,  w: 20, h: "65%", rx: 3 },
-    { x: 65,  w: 12, h: "80%", rx: 3 },
-    { x: 90,  w: 22, h: "50%", rx: 4 },
-    { x: 125, w: 14, h: "90%", rx: 3 },
-    { x: 150, w: 18, h: "60%", rx: 3 },
-    { x: 180, w: 12, h: "75%", rx: 3 },
-    { x: 210, w: 24, h: "55%", rx: 5 },
-    { x: 245, w: 14, h: "85%", rx: 3 },
-    { x: 270, w: 20, h: "65%", rx: 3 },
-    { x: 300, w: 12, h: "70%", rx: 3 },
-    { x: 325, w: 18, h: "80%", rx: 3 },
-    { x: 355, w: 24, h: "50%", rx: 4 },
-    { x: 388, w: 14, h: "88%", rx: 3 },
-    { x: 415, w: 20, h: "62%", rx: 3 },
-    { x: 445, w: 12, h: "72%", rx: 3 },
-    { x: 470, w: 22, h: "55%", rx: 4 },
-  ];
-  return (
-    <div
-      className="absolute inset-0 overflow-hidden flex items-end"
-      style={{ background: `linear-gradient(to top, ${midColor(factionId)} 0%, transparent 80%)` }}
-    >
-      <div className="relative w-full h-full" style={{ transform: `translateX(${tx}px)` }}>
-        {elems.map((e, i) => (
-          <div
-            key={i}
-            className="absolute bottom-0"
-            style={{
-              left: e.x,
-              width: e.w,
-              height: e.h,
-              background: color,
-              opacity: 0.55 + (i % 3) * 0.08,
-              borderRadius: `${e.rx}px ${e.rx}px 0 0`,
-            }}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// ── Near zone — foreground bushes / fence at the track edge ──────────────────
-function NearLayer({ factionId, offsetPx }: { factionId: number; offsetPx: number }) {
-  const color = FACTION_COLORS[factionId] ?? "#374151";
-  const tx = -offsetPx * NEAR_FACTOR;
-  const bushes = [4,52,105,160,215,270,325,380,435];
-  return (
-    <div className="absolute inset-0 overflow-hidden flex items-end">
-      <div className="relative w-full" style={{ height: "40%", transform: `translateX(${tx}px)` }}>
-        {bushes.map((x, i) => (
-          <div
-            key={i}
-            className="absolute bottom-0 rounded-t-full"
-            style={{
-              left: x,
-              width: 30 + (i % 3) * 10,
-              height: 16 + (i % 2) * 8,
-              background: color,
-              opacity: 0.7,
-            }}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
+// Far hills colour (dark silhouettes)
+const HILL_FAR: Record<number, string> = {
+  0: "#1a3a1a", 1: "#3b1068", 2: "#0c2456", 3: "#003330",
+  4: "#3d1200", 5: "#003010", 6: "#320028", 7: "#3d0e00", 8: "#080030",
+};
+// Near hills colour (faction-tinted, brighter)
+const HILL_NEAR: Record<number, string> = {
+  0: "#2d6a2d", 1: "#6d28d9", 2: "#1e40af", 3: "#0d6960",
+  4: "#92400e", 5: "#166534", 6: "#9d174d", 7: "#9a3412", 8: "#3730a3",
+};
 
 export function ParallaxBackground({
   factionId,
   cameraOffsetPx,
   reducedMotion,
   zoneSky = 0.35,
-  zoneMid = 0.25,
+  zoneMid  = 0.25,
 }: ParallaxBackgroundProps) {
-  // Cross-fade on faction change
   const [displayId, setDisplayId] = useState(factionId);
   const [fadingId, setFadingId] = useState<number | null>(null);
-  const [opacity, setOpacity] = useState(1);
-  const prevIdRef = useRef(factionId);
+  const [crossFade, setCrossFade] = useState(1); // 1 = fully showing displayId
+  const prevRef = useRef(factionId);
 
   useEffect(() => {
-    if (factionId === prevIdRef.current) return;
-    setFadingId(prevIdRef.current);
-    setOpacity(0);
+    if (factionId === prevRef.current) return;
+    setFadingId(prevRef.current);
+    setCrossFade(0);
     const t = setTimeout(() => {
       setDisplayId(factionId);
       setFadingId(null);
-      setOpacity(1);
-      prevIdRef.current = factionId;
-    }, 280);
+      setCrossFade(1);
+      prevRef.current = factionId;
+    }, 320);
     return () => clearTimeout(t);
   }, [factionId]);
 
-  const offset = reducedMotion ? 0 : cameraOffsetPx;
-  const skyH   = `${zoneSky  * 100}%`;
-  const midH   = `${zoneMid  * 100}%`;
-  const midTop = `${zoneSky  * 100}%`;
+  const off = reducedMotion ? 0 : cameraOffsetPx;
 
-  function renderLayers(id: number) {
+  // Translate helpers
+  const farTx  = `translateX(${-(off * 0.08)}px)`;
+  const midTx  = `translateX(${-(off * 0.28)}px)`;
+  const nearTx = `translateX(${-(off * 0.55)}px)`;
+
+  const skyPct  = `${zoneSky * 100}%`;
+  const midTop  = `${zoneSky * 100}%`;
+  const midPct  = `${zoneMid * 100}%`;
+  const trackY  = `${(zoneSky + zoneMid) * 100}%`;
+
+  function layers(id: number) {
+    const farHill  = HILL_FAR[id]  ?? "#1a3a1a";
+    const nearHill = HILL_NEAR[id] ?? "#2d6a2d";
+    const accent   = FACTION_COLORS[id] ?? "#4b5563";
+
     return (
       <>
-        {/* Sky zone */}
-        <div className="absolute left-0 right-0" style={{ top: 0, height: skyH }}>
-          <SkyLayer factionId={id} offsetPx={offset} />
+        {/* ── SKY ZONE ────────────────────────────────────────────────────── */}
+        <div
+          className="absolute left-0 right-0 overflow-hidden"
+          style={{ top: 0, height: skyPct, background: skyGrad(id), zIndex: 0 }}
+        >
+          {/* Far distant mountains — very slow scroll */}
+          <div
+            className="absolute bottom-0 left-0"
+            style={{ width: "200%", height: "75%", transform: farTx }}
+          >
+            {/* mountains as clip-path triangles spaced across a wide strip */}
+            {[0,80,160,240,320,400,480,560,640,720,800].map((x, i) => (
+              <div
+                key={i}
+                className="absolute bottom-0"
+                style={{
+                  left: x,
+                  width: 70 + (i % 3) * 30,
+                  height: `${45 + (i % 4) * 18}%`,
+                  background: farHill,
+                  clipPath: "polygon(18% 100%, 50% 5%, 82% 100%)",
+                }}
+              />
+            ))}
+          </div>
         </div>
-        {/* Mid scenery zone */}
-        <div className="absolute left-0 right-0" style={{ top: midTop, height: midH }}>
-          <MidLayer factionId={id} offsetPx={offset} />
+
+        {/* ── MID SCENERY ZONE ────────────────────────────────────────────── */}
+        <div
+          className="absolute left-0 right-0 overflow-hidden"
+          style={{ top: midTop, height: midPct, background: nearHill, zIndex: 1 }}
+        >
+          {/* Brighter sky-to-hill gradient inside mid zone */}
+          <div
+            className="absolute inset-0"
+            style={{
+              background: `linear-gradient(to bottom, ${nearHill}cc 0%, ${nearHill} 55%)`,
+            }}
+          />
+          {/* Mid rolling hills — medium speed */}
+          <div
+            className="absolute bottom-0 left-0"
+            style={{ width: "200%", height: "80%", transform: midTx }}
+          >
+            {[0,60,130,200,270,340,410,480,550,620,690,760,830].map((x, i) => (
+              <div
+                key={i}
+                className="absolute bottom-0"
+                style={{
+                  left: x,
+                  width: 55 + (i % 4) * 20,
+                  height: `${30 + (i % 5) * 14}%`,
+                  background: accent,
+                  opacity: 0.65 + (i % 2) * 0.15,
+                  borderRadius: "50% 50% 0 0",
+                }}
+              />
+            ))}
+          </div>
+          {/* Trees / structures on top of hills */}
+          <div
+            className="absolute bottom-0 left-0"
+            style={{ width: "200%", height: "90%", transform: nearTx }}
+          >
+            {[15,55,105,155,205,260,310,365,415,465,520,570,620,675,730].map((x, i) => (
+              <div key={i} className="absolute bottom-0" style={{ left: x }}>
+                {/* trunk */}
+                <div style={{ width: 5 + (i%2)*3, height: 18+(i%3)*8, background: "#5c3d11", margin: "0 auto" }} />
+                {/* canopy */}
+                <div style={{
+                  position: "absolute",
+                  bottom: 18+(i%3)*8 - 4,
+                  left: -(7+(i%3)*4),
+                  width: 18+(i%3)*8,
+                  height: 16+(i%2)*10,
+                  background: accent,
+                  opacity: 0.85,
+                  borderRadius: "50% 50% 30% 30%",
+                }} />
+              </div>
+            ))}
+          </div>
         </div>
-        {/* Near — top strip of the track band */}
+
+        {/* ── TRACK ZONE TOP EDGE — horizon line ──────────────────────────── */}
         <div
           className="absolute left-0 right-0"
-          style={{ top: `${(zoneSky + zoneMid) * 100}%`, height: "8%" }}
-        >
-          <NearLayer factionId={id} offsetPx={offset} />
-        </div>
+          style={{ top: trackY, height: 3, background: "#5c3d11", zIndex: 2 }}
+        />
       </>
     );
   }
 
   return (
-    <div className="absolute inset-0 overflow-hidden">
-      {/* Fading-out previous faction */}
+    <div className="absolute inset-0 overflow-hidden" style={{ zIndex: 0 }}>
+      {/* Fading-out old faction */}
       {fadingId !== null && (
         <div
           className="absolute inset-0"
-          style={{ opacity: 1 - opacity, transition: "opacity 0.28s ease" }}
+          style={{ opacity: 1 - crossFade, transition: "opacity 0.32s ease", zIndex: 0 }}
         >
-          {renderLayers(fadingId)}
+          {layers(fadingId)}
         </div>
       )}
       {/* Active faction */}
       <div
         className="absolute inset-0"
-        style={{ opacity, transition: fadingId !== null ? "opacity 0.28s ease" : "none" }}
-      >
-        {renderLayers(displayId)}
-      </div>
-
-      {/* Faction label */}
-      <div
-        className="absolute top-1 right-1 font-pixel"
         style={{
-          fontSize: 5,
-          color: FACTION_COLORS[displayId] ?? "var(--color-ink-muted)",
-          opacity: 0.5,
-          zIndex: 2,
+          opacity: crossFade,
+          transition: fadingId !== null ? "opacity 0.32s ease" : "none",
+          zIndex: 0,
         }}
       >
-        {(FACTION_NAMES[displayId] ?? "Neutral").toUpperCase()}
+        {layers(displayId)}
       </div>
     </div>
   );

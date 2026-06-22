@@ -23,13 +23,15 @@ interface RaceSceneProps {
   raceId?: string;
 }
 
-// Vertical zone splits (fractions of total scene height)
-const ZONE_SKY = 0.35;      // top 35% — sky + distant background
-const ZONE_MID = 0.25;      // middle 25% — scenery layer
-const ZONE_TRACK = 0.40;    // bottom 40% — runner lanes
+// Vertical zone fractions of total scene height
+const ZONE_SKY      = 0.35;  // sky + distant mountains
+const ZONE_MID      = 0.25;  // rolling hills + trees
+const ZONE_RUNNERS  = 0.30;  // actual runner lanes (above ground)
+const ZONE_GROUND   = 0.10;  // dirt ground strip (below runners)
+// Total: 1.00
 
-const CAMERA_ANCHOR = 0.45; // fraction from left where focused runner sits
-// Zoom: metres visible = sceneWidth / PX_PER_M. 6 ≈ 80 m at 480 px wide.
+const CAMERA_ANCHOR = 0.45;
+// Zoom: metres visible at once = sceneW / PX_PER_M.  6 ≈ 80 m on a 480 px screen.
 const PX_PER_M = 6;
 
 function useReducedMotion(): boolean {
@@ -50,7 +52,7 @@ export function RaceScene({
   const { participants, segments, totalTicks, done } = animState;
   const fieldSize = Math.max(2, Math.min(8, participants.length || 2));
 
-  // Measure actual container dimensions
+  // Measure actual container pixel dimensions
   const containerRef = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ w: 480, h: 240 });
   useLayoutEffect(() => {
@@ -65,13 +67,15 @@ export function RaceScene({
   }, []);
 
   const { w: sceneW, h: sceneH } = dims;
-  const trackTop = sceneH * (ZONE_SKY + ZONE_MID);  // px from top where track zone starts
-  const trackH   = sceneH * ZONE_TRACK;              // height of the runner band
 
-  // Phase detection
+  // Pixel positions of each zone
+  const runnerTop  = sceneH * (ZONE_SKY + ZONE_MID);         // top of runner zone
+  const runnerH    = sceneH * ZONE_RUNNERS;                   // height of runner zone
+  const groundTop  = runnerTop + runnerH;                     // top of ground strip
+  const groundH    = sceneH * ZONE_GROUND;                    // height of ground strip
+
   const phase: SceneViewModel["phase"] = done ? "finished" : totalTicks === 0 ? "waiting" : "running";
 
-  // Build RunnerPos array for camera hook
   const runnerPositions = useMemo(
     () => participants.map((p) => ({ id: p.id, positionM: p.positionM, rank: p.rank, slot: p.slot })),
     [participants],
@@ -79,30 +83,26 @@ export function RaceScene({
 
   const { camera, nav } = useRaceCamera(runnerPositions, raceId);
 
-  // Register nav with navRef so ConsoleShell can drive D-pad
   useEffect(() => {
     if (navRef) navRef.current = nav;
     return () => { if (navRef) navRef.current = null; };
   }, [navRef, nav]);
 
-  // Weather and faction theme
-  const weather = weatherForTemp(raceTemp);
+  const weather   = weatherForTemp(raceTemp);
   const factionId = factionAtPositionM(segments, camera.focusPositionM);
-  const focusTheme = { factionId, label: FACTION_NAMES[factionId] ?? "Neutral" };
 
-  // Lane layout within the track band
-  const { spacingPx, spriteScale } = laneLayout(fieldSize, trackH);
-  const topPad = (trackH - spacingPx * (fieldSize - 1)) / 2;
+  // Lane layout distributes runners evenly within the runner zone
+  const { spacingPx, spriteScale } = laneLayout(fieldSize, runnerH);
+  const topPad = (runnerH - spacingPx * (fieldSize - 1)) / 2;
 
-  // Absolute y within the full scene for each lane
-  function laneY(laneIndex: number): number {
-    return trackTop + topPad + laneIndex * spacingPx;
+  // Absolute y from top of scene
+  function laneAbsY(laneIndex: number): number {
+    return runnerTop + topPad + laneIndex * spacingPx;
   }
 
-  // Build SceneRunners
   const sceneRunners: SceneRunner[] = useMemo(() => {
-    const sortedBySlot = [...participants].sort((a, b) => a.slot - b.slot);
-    return sortedBySlot.map((p, laneIndex) => ({
+    const bySlot = [...participants].sort((a, b) => a.slot - b.slot);
+    return bySlot.map((p, laneIndex) => ({
       id: p.id,
       slot: p.slot,
       positionM: p.positionM,
@@ -119,115 +119,152 @@ export function RaceScene({
     }));
   }, [participants, playerPetId, camera.selectedPetId, knownNames]);
 
-  // Camera offset drives all layers
+  // World → screen mapping
   const cameraOffsetPx = camera.focusPositionM * PX_PER_M - sceneW * CAMERA_ANCHOR;
-
-  function worldToScreenX(positionM: number): number {
+  function toScreenX(positionM: number): number {
     return positionM * PX_PER_M - cameraOffsetPx;
   }
 
-  // Off-screen "you" marker
+  // Off-screen YOU marker
   const you = sceneRunners.find((r) => r.isYou) ?? null;
-  let showYouOffscreenMarker = false;
-  let youOffscreenDirection: "left" | "right" = "right";
+  let showYouOffscreen = false;
+  let youDir: "left" | "right" = "right";
   if (you) {
-    const youX = worldToScreenX(you.positionM);
-    if (youX < 0)      { showYouOffscreenMarker = true; youOffscreenDirection = "left"; }
-    else if (youX > sceneW) { showYouOffscreenMarker = true; youOffscreenDirection = "right"; }
+    const x = toScreenX(you.positionM);
+    if (x < 0)      { showYouOffscreen = true; youDir = "left"; }
+    else if (x > sceneW) { showYouOffscreen = true; youDir = "right"; }
   }
 
   const isPreRace = phase === "waiting";
-  const statusLabel = isPreRace ? "WAITING TO START" : isReplay ? "REPLAYING" : "RACE IN PROGRESS";
+
+  // Lane line y positions for the track markings (1 per lane)
+  const laneLineYs = Array.from({ length: fieldSize }, (_, i) => laneAbsY(i));
 
   return (
     <div
       ref={containerRef}
       className="relative w-full h-full overflow-hidden font-pixel"
-      style={{ background: "var(--color-screen)" }}
+      style={{ background: "#0a1628" }}
     >
-      {/* ── Background layers (fills entire scene; zones painted internally) ── */}
+      {/* ── 1. Parallax background (sky + hills) ── */}
       <ParallaxBackground
-        factionId={focusTheme.factionId}
+        factionId={factionId}
         cameraOffsetPx={reducedMotion ? 0 : cameraOffsetPx}
         reducedMotion={reducedMotion}
         zoneSky={ZONE_SKY}
         zoneMid={ZONE_MID}
       />
 
-      {/* ── Track ground strip — bottom of the scene ── */}
+      {/* ── 2. Track runner zone (dark dirt base) ── */}
       <div
         className="absolute left-0 right-0"
-        style={{
-          bottom: 0,
-          height: Math.max(6, trackH * 0.12),
-          background: "linear-gradient(to bottom, #4a3520 0%, #2a1d0e 100%)",
-          borderTop: "2px solid #6b4c2e",
-          zIndex: 4,
-        }}
-      />
+        style={{ top: runnerTop, height: runnerH + groundH, zIndex: 2 }}
+      >
+        {/* Dirt base for runner zone */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background: "linear-gradient(to bottom, #2a1d10 0%, #1e1408 100%)",
+          }}
+        />
 
-      {/* ── Track zone divider line ── */}
-      <div
-        className="absolute left-0 right-0"
-        style={{
-          top: trackTop,
-          height: 1,
-          background: "rgba(255,255,255,0.06)",
-          zIndex: 3,
-        }}
-      />
-
-      {/* ── Runners ── */}
-      {phase !== "waiting" &&
-        sceneRunners.map((r) => (
-          <RunnerSprite
-            key={r.id}
-            runner={r}
-            xPx={worldToScreenX(r.positionM)}
-            yPx={laneY(r.laneIndex)}
-            scale={spriteScale}
-            reducedMotion={reducedMotion}
+        {/* Lane lines — one dotted horizontal line per runner lane */}
+        {laneLineYs.map((absY, i) => (
+          <div
+            key={i}
+            className="absolute left-0 right-0"
+            style={{
+              top: absY - runnerTop,
+              height: 1,
+              background: `repeating-linear-gradient(
+                to right,
+                rgba(255,255,255,0.30) 0px 10px,
+                transparent 10px 18px
+              )`,
+            }}
           />
         ))}
 
-      {/* Pre-race starting grid */}
-      {phase === "waiting" &&
-        sceneRunners.map((r) => (
-          <RunnerSprite
-            key={r.id}
-            runner={{ ...r, rank: 0 }}
-            xPx={worldToScreenX(0) + r.laneIndex * 8}
-            yPx={laneY(r.laneIndex)}
-            scale={spriteScale * 0.9}
-            reducedMotion={true}
-          />
-        ))}
+        {/* Ground dirt strip with hard border */}
+        <div
+          className="absolute bottom-0 left-0 right-0"
+          style={{
+            height: groundH,
+            borderTop: "2px solid #7c4f1e",
+            background: "repeating-linear-gradient(90deg, #6b3d12 0 20px, #5a3210 20px 40px)",
+          }}
+        />
+      </div>
 
-      {/* ── Weather overlay ── */}
+      {/* ── 3. Runners ── */}
+      <div className="absolute inset-0" style={{ zIndex: 5 }}>
+        {phase !== "waiting" &&
+          sceneRunners.map((r) => (
+            <RunnerSprite
+              key={r.id}
+              runner={r}
+              xPx={toScreenX(r.positionM)}
+              yPx={laneAbsY(r.laneIndex)}
+              scale={spriteScale}
+              reducedMotion={reducedMotion}
+            />
+          ))}
+
+        {phase === "waiting" &&
+          sceneRunners.map((r) => (
+            <RunnerSprite
+              key={r.id}
+              runner={{ ...r, rank: 0 }}
+              xPx={toScreenX(0) + r.laneIndex * 6}
+              yPx={laneAbsY(r.laneIndex)}
+              scale={spriteScale * 0.9}
+              reducedMotion={true}
+            />
+          ))}
+      </div>
+
+      {/* ── 4. Weather overlay ── */}
       <WeatherOverlay weather={weather} reducedMotion={reducedMotion} />
 
-      {/* ── HUD ── */}
+      {/* ── 5. HUD ── */}
       <RaceHud
         runners={sceneRunners}
         you={you}
-        showYouOffscreenMarker={showYouOffscreenMarker}
-        youOffscreenDirection={youOffscreenDirection}
+        showYouOffscreenMarker={showYouOffscreen}
+        youOffscreenDirection={youDir}
         isReplay={isReplay}
       />
 
-      {/* Status label */}
+      {/* Status label — top right, doesn't cover runners */}
       <div
-        className="absolute bottom-0 left-0 right-0 text-center"
-        style={{ fontSize: 5, color: "var(--color-ink-muted)", zIndex: 20, paddingBottom: 2 }}
+        className="absolute top-1 right-1 font-pixel"
+        style={{ fontSize: 5, color: "var(--color-ink-muted)", zIndex: 22 }}
       >
-        <span className={isPreRace ? "motion-safe:animate-pulse" : ""}>{statusLabel}</span>
+        <span className={isPreRace ? "motion-safe:animate-pulse" : ""}>
+          {isPreRace ? "WAIT" : isReplay ? "REPLAY" : "LIVE"}
+        </span>
+      </div>
+
+      {/* Faction label — bottom left */}
+      <div
+        className="absolute font-pixel"
+        style={{
+          bottom: groundH + 2,
+          left: 4,
+          fontSize: 5,
+          color: FACTION_COLORS[factionId] ?? "var(--color-ink-muted)",
+          opacity: 0.7,
+          zIndex: 22,
+        }}
+      >
+        {(FACTION_NAMES[factionId] ?? "NEUTRAL").toUpperCase()}
       </div>
 
       {/* Finished dim */}
       {phase === "finished" && (
         <div
           className="absolute inset-0"
-          style={{ background: "rgba(0,0,0,0.12)", zIndex: 18, pointerEvents: "none" }}
+          style={{ background: "rgba(0,0,0,0.2)", zIndex: 18, pointerEvents: "none" }}
         />
       )}
     </div>
