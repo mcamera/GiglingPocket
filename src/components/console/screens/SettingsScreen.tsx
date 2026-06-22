@@ -89,14 +89,14 @@ export function SettingsScreen({
         <FocusCursor active={focusIndex === 2}>
           <div className="flex items-center justify-center gap-3 text-[13px] sm:text-[9px]">
             <span className="w-[56px] text-right">VOL</span>
-            <div className="w-[120px] flex items-center gap-2">
+            <div className="w-[120px] flex items-center justify-center gap-1">
               <span
                 className="text-ink-muted cursor-pointer text-[15px] sm:text-[12px] flex-shrink-0 leading-none"
                 onClick={onVolumeDown}
               >
                 ◀
               </span>
-              <span className="text-highlight flex-1 text-center whitespace-nowrap tracking-tighter leading-none">
+              <span className="text-highlight whitespace-nowrap tracking-tighter leading-none">
                 {"█".repeat(volumeBars)}{"░".repeat(8 - volumeBars)}
               </span>
               <span
