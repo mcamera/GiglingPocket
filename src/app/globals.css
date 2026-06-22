@@ -56,9 +56,16 @@
   --skin-select: url("/skins/gbc/btn-select.png");
 }
 
-/* gbc: highlight (Mario red) is used for titles — bold it for legibility on blue */
+/* gbc: highlight (Mario red) is used for titles — bold + dark pixel outline
+   so it stays legible on the blue screen */
 [data-theme="gbc"] .text-highlight {
   font-weight: 700;
+  text-shadow:
+    -1px -1px 0 #1a1228,
+    1px -1px 0 #1a1228,
+    -1px 1px 0 #1a1228,
+    1px 1px 0 #1a1228,
+    0 2px 0 #1a1228;
 }
 
 /* ------------------------------------------------------------------ */
