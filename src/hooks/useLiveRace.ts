@@ -11,9 +11,20 @@ type LiveRaceState = "loading" | "ready" | "error";
 
 export interface DebugEntry { ts: string; msg: string }
 
-// ── Race recorder (dev only) ──────────────────────────────────────────────────
-// Records every REST response and socket event to recordings/race-{id}-{ts}.jsonl
-// so races can be replayed without consuming daily race limits.
+// ── Race recorder (dev only, OFF by default) ──────────────────────────────────
+// Records every REST response and socket event to recordings/race-{id}-{ts}/
+// so races can be replayed at /dev/replay without consuming daily race limits.
+//
+// HOW TO ENABLE: recording is disabled by default. To turn it on, add this to
+// `.env.local` (dev only — it never records in production):
+//
+//     NEXT_PUBLIC_RACE_RECORDING=1
+//
+// Then restart `npm run dev`, watch a race, and replay it at /dev/replay.
+// Leave it unset (or 0) for normal use so live races don't write files.
+const RACE_RECORDING_ENABLED =
+  process.env.NODE_ENV === "development" &&
+  process.env.NEXT_PUBLIC_RACE_RECORDING === "1";
 
 type RecordedEvent =
   | { type: "poll";             url: string;  data: unknown }
@@ -25,7 +36,7 @@ type RecordedEvent =
   | { type: "socket-state";     state: string };
 
 function makeRecorder(raceId: string) {
-  if (process.env.NODE_ENV !== "development") return null;
+  if (!RACE_RECORDING_ENABLED) return null;
   const session = `race-${raceId}-${Date.now()}`;
   let seq = 0;
   let dropped = 0;

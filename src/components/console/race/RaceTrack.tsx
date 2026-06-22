@@ -124,20 +124,16 @@ export function RaceTrack({ participants, animState, knownNames, playerPetId }: 
   if (animState && animState.participants.length > 0) {
     // Sort by slot (lobby join order — slot 0 = first to join, never reorders by rank)
     const sorted = [...animState.participants].sort((a, b) => a.slot - b.slot);
-    const { segments, trackLengthM, tick, totalTicks } = animState;
+    const { segments, trackLengthM, totalTicks } = animState;
     const isPreRace = totalTicks === 0;
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        {/* status + tick counter */}
+        {/* status */}
         <div className="flex-shrink-0 flex items-center justify-between px-2 pt-1.5 pb-0.5">
-          {isPreRace
-            ? <span className="font-pixel motion-safe:animate-pulse" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>QUEUING…</span>
-            : <>
-                <span className="font-pixel" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>RACE IN PROGRESS</span>
-                <span className="font-pixel" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>{tick}/{totalTicks}</span>
-              </>
-          }
+          <span className="font-pixel motion-safe:animate-pulse" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>
+            {isPreRace ? "QUEUING…" : "RACE IN PROGRESS"}
+          </span>
         </div>
 
         {/* faction segment bar — aligned with the lane track area */}

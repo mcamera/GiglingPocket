@@ -11,7 +11,8 @@ export const paths = {
   // Step 2: batch pet stats by ids (no auth required)
   petStatsBatch: (ids: string[]) => `${RACING_BASE}/pets/stats?ids=${ids.map(encodeURIComponent).join(",")}`,
   giglingStats: (id: string) => `${RACING_BASE}/pets/${id}/stats`,
-  eloLeaderboard: () => `${RACING_BASE}/leaderboard/elo`,
+  // limit defaults to 25 server-side; request the top 100 for a fuller board
+  eloLeaderboard: () => `${RACING_BASE}/leaderboard/elo?limit=100`,
   // Full gigling profiles with name/rarity/faction/stats/ELO
   petProfiles: (ids: string[]) => `${RACING_PROFILES_BASE}/pets?ids=${ids.map(encodeURIComponent).join(",")}`,
   // POST — returns full tick history (positions, ranks, segments) for race replay
