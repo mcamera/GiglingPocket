@@ -204,7 +204,9 @@ export function useLiveRace(
 
     let alive = true;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
-    const pollMs = 1000;
+    // Tick re-poll cadence. Default ~1s for live; faster when a small pollIntervalMs
+    // is supplied (replay / tests) so streaming keeps up without hammering.
+    const pollMs = pollIntervalMs < POLL_INTERVAL_MS ? Math.max(50, pollIntervalMs) : 1000;
 
     // Shared mutable state for the streaming loop (local to this effect instance)
     type RawPet = { id: number; color?: string; factionId: number; rarity: number; finishedAtTick: number | null; finalRank: number | null };
@@ -380,7 +382,7 @@ export function useLiveRace(
       if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisible);
       if (animIntervalRef.current) { clearInterval(animIntervalRef.current); animIntervalRef.current = null; }
     };
-  }, [shouldStream, raceId, apiClient, log]);
+  }, [shouldStream, raceId, apiClient, log, pollIntervalMs]);
 
   // Cleanup animation interval on unmount. Reset mountedRef on every mount (body),
   // because React Strict Mode (dev) runs cleanup+remount synchronously, leaving
