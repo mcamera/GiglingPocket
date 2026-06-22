@@ -209,10 +209,10 @@ export function JoinRaceScreen({
                       <span className="text-ink-muted"> ({race.trackLength}m)</span>
                     )}
                   </div>
-                  <div className={`grid grid-cols-[auto_1fr_1fr] text-[12px] sm:text-[7px] text-ink-muted ${!modalOpen && i === focusIndex ? "divide-x-2 divide-highlight/70" : "divide-x divide-ink-muted/30"}`}>
-                    <span className="px-2 py-1 whitespace-nowrap">{race.participantCount ?? 0}/{race.fieldSize ?? "?"} players</span>
-                    <span className="px-2 py-1 whitespace-nowrap overflow-hidden">fee: {race.entryFeeWei != null && race.entryFeeWei > 0n ? formatEth(race.entryFeeWei) : "FREE"}</span>
-                    <span className="px-2 py-1 whitespace-nowrap overflow-hidden">pool: {race.poolWei != null && race.poolWei > 0n ? formatEth(race.poolWei) : "—"}</span>
+                  <div className="px-2 py-1 text-[12px] sm:text-[7px] text-ink-muted leading-snug space-y-0.5">
+                    <div className="whitespace-nowrap">{race.participantCount ?? 0}/{race.fieldSize ?? "?"} players</div>
+                    <div className="whitespace-nowrap">fee: <span className="text-ink">{race.entryFeeWei != null && race.entryFeeWei > 0n ? formatEth(race.entryFeeWei) : "FREE"}</span></div>
+                    <div className="whitespace-nowrap">pool: <span className="text-ink">{race.poolWei != null && race.poolWei > 0n ? formatEth(race.poolWei) : "—"}</span></div>
                   </div>
                 </div>
               </button>
