@@ -114,20 +114,8 @@ export function LiveRaceScreen({
       {/* Main content */}
       <div className="flex-1 overflow-hidden">
         {(state === "loading" || state === "error") && (
-          <div className="flex flex-col h-full">
-            <div className={`flex-shrink-0 flex items-center justify-center py-2 text-[9px] sm:text-[6px] text-ink-muted ${state === "loading" ? "motion-safe:animate-pulse" : ""}`}>
-              {state === "loading" || isReconnecting ? "TUNING IN…" : "CONNECTION ERROR"}
-            </div>
-            {/* Debug log panel */}
-            <div className="flex-1 overflow-y-auto bg-black/40 border-t border-ink-muted/20 px-1 py-1 font-mono">
-              {debugLog.map((entry, i) => (
-                <div key={i} className="flex gap-1 text-[7px] leading-[1.4] break-all">
-                  <span className="flex-shrink-0 text-ink-muted/60">{entry.ts.slice(6)}</span>
-                  <span className="text-ink-muted">{entry.msg}</span>
-                </div>
-              ))}
-              <div ref={logEndRef} />
-            </div>
+          <div className={`flex h-full items-center justify-center text-[9px] sm:text-[6px] text-ink-muted ${state === "loading" ? "motion-safe:animate-pulse" : ""}`}>
+            {state === "loading" || isReconnecting ? "TUNING IN…" : "CONNECTION ERROR"}
           </div>
         )}
 
