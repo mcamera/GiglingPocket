@@ -78,40 +78,40 @@ export function ClaimsScreen({
   return (
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
       <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted flex items-center justify-between">
-        <div className="text-[10px] sm:text-[7px] text-highlight uppercase tracking-widest">
+        <div className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest">
           Claims
         </div>
         {claims.length > 0 && (
-          <div className="text-[9px] sm:text-[6px] text-ink-muted">
+          <div className="text-[12px] sm:text-[7px] text-ink-muted">
             Total: {formatEth(totalWei)}
           </div>
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         {loading && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
             LOADING…
           </div>
         )}
 
         {!loading && !address && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted px-4 text-center">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted px-4 text-center">
             Connect your wallet to view claims
           </div>
         )}
 
         {!loading && address && !error && claims.length === 0 && (
           <div className="flex flex-col items-center justify-center h-full gap-2">
-            <div className="text-[10px] sm:text-[7px] text-ink-muted">No pending claims</div>
-            <div className="text-[9px] sm:text-[6px] text-ink-muted text-center px-4">
+            <div className="text-[13px] sm:text-[9px] text-ink-muted">No pending claims</div>
+            <div className="text-[12px] sm:text-[7px] text-ink-muted text-center px-4">
               Win races to earn rewards
             </div>
           </div>
         )}
 
         {!loading && error && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted px-4 text-center">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted px-4 text-center">
             Failed to load — check connection
           </div>
         )}
@@ -124,13 +124,13 @@ export function ClaimsScreen({
               <FocusCursor key={claimKey} active={i === focusIndex}>
                 <div className="px-3 py-2 border-b border-ink-muted/30">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[11px] sm:text-[8px] text-ink truncate">{claim.label}</span>
-                    <span className="text-[10px] sm:text-[7px] text-highlight flex-shrink-0 ml-2">
+                    <span className="text-[14px] sm:text-[10px] text-ink truncate">{claim.label}</span>
+                    <span className="text-[13px] sm:text-[9px] text-highlight flex-shrink-0 ml-2">
                       {formatEth(claim.amountWei)}
                     </span>
                   </div>
                   <button
-                    className="text-[9px] sm:text-[6px] text-ink-muted underline underline-offset-2 disabled:opacity-40"
+                    className="text-[12px] sm:text-[7px] text-ink-muted underline underline-offset-2 disabled:opacity-40"
                     onClick={() => handleClaim(claim)}
                     disabled={!!claimingId}
                   >
@@ -142,13 +142,13 @@ export function ClaimsScreen({
           })}
 
         {claimError && (
-          <div className="px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted text-center">
+          <div className="px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted text-center">
             {claimError}
           </div>
         )}
       </div>
 
-      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted text-center">
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted text-center">
         ↑↓ MOVE &nbsp; A CLAIM &nbsp; B BACK
       </div>
     </div>

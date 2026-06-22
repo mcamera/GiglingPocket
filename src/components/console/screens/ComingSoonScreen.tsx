@@ -14,19 +14,19 @@ export function ComingSoonScreen({ modeName }: ComingSoonScreenProps) {
 
   return (
     <div className="w-full h-full flex flex-col items-center justify-center bg-screen p-6 font-pixel">
-      <div className="text-highlight text-[11px] sm:text-[8px] mb-4 tracking-widest uppercase">
+      <div className="text-highlight text-[19px] sm:text-[14px] mb-4 tracking-widest uppercase">
         {modeName}
       </div>
 
-      <div className="text-[10px] sm:text-[7px] text-ink-muted text-center leading-5 mb-8 max-w-[200px] sm:max-w-[160px]">
+      <div className="text-[13px] sm:text-[9px] text-ink-muted text-center leading-5 mb-8 max-w-[200px] sm:max-w-[160px]">
         {blurb}
       </div>
 
       <div className="border border-ink-muted px-3 py-2">
-        <span className="text-[9px] sm:text-[6px] text-ink-muted">UNDER CONSTRUCTION</span>
+        <span className="text-[12px] sm:text-[7px] text-ink-muted">UNDER CONSTRUCTION</span>
       </div>
 
-      <div className="absolute bottom-3 text-ink-muted text-[9px] sm:text-[6px]">
+      <div className="absolute bottom-3 text-ink-muted text-[12px] sm:text-[7px]">
         B BACK
       </div>
     </div>

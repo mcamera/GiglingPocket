@@ -289,10 +289,10 @@ export function ConsoleShell() {
           className="w-full h-full flex flex-col items-center justify-center bg-screen font-pixel cursor-pointer select-none"
           onClick={handleStart}
         >
-          <div className="text-highlight text-[14px] sm:text-[10px] mb-8 tracking-widest text-center">
+          <div className="text-highlight text-[24px] sm:text-[18px] mb-8 tracking-widest text-center">
             GIGLINGPOCKET
           </div>
-          <div className="text-ink text-[10px] sm:text-[7px] motion-safe:animate-pulse tracking-widest">
+          <div className="text-ink text-[13px] sm:text-[9px] motion-safe:animate-pulse tracking-widest">
             PRESS START
           </div>
         </div>

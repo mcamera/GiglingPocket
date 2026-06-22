@@ -42,12 +42,15 @@ export function PlayerMenuScreen({
 
   return (
     <div className="w-full h-full flex flex-col items-center justify-center bg-screen p-4 font-pixel">
-      <div className="text-highlight text-[11px] sm:text-[8px] mb-2 tracking-widest uppercase">
-        Player
-      </div>
+      {/* Title only on the connected player menu — hidden on the wallet-connect screen */}
+      {isConnected && isCorrectChain && (
+        <div className="text-highlight text-[26px] sm:text-[18px] mb-2 tracking-widest uppercase">
+          Player
+        </div>
+      )}
 
       {/* Wallet status line */}
-      <div className="text-[9px] sm:text-[6px] mb-6 text-center">
+      <div className="text-[12px] sm:text-[7px] mb-6 text-center">
         {status === "connecting" && (
           <span className="text-ink-muted motion-safe:animate-pulse">CONNECTING…</span>
         )}
@@ -84,7 +87,7 @@ export function PlayerMenuScreen({
           {PLAYER_ENTRIES.map((entry, i) => (
             <FocusCursor key={entry.id} active={i === focusIndex}>
               <button
-                className="w-full text-left text-[11px] sm:text-[8px] pl-4 py-1 uppercase tracking-wider"
+                className="w-full text-left text-[14px] sm:text-[10px] pl-4 py-1 uppercase tracking-wider"
                 role="menuitem"
                 aria-current={i === focusIndex ? true : undefined}
                 onClick={() => onSelect?.(i)}
@@ -92,12 +95,12 @@ export function PlayerMenuScreen({
                 <span className="inline-flex items-center gap-1.5 align-middle">
                   {entry.label}
                   {entry.id === "claims" && claimsCount > 0 && (
-                    <span className="inline-flex items-center justify-center bg-highlight text-screen text-[9px] sm:text-[7px] font-bold rounded-full h-[15px] min-w-[15px] px-1 leading-none">
+                    <span className="inline-flex items-center justify-center bg-highlight text-screen text-[12px] sm:text-[9px] font-bold rounded-full h-[15px] min-w-[15px] px-1 leading-none">
                       {claimsCount}
                     </span>
                   )}
                 </span>
-                <div className="text-ink-muted text-[9px] sm:text-[6px] lowercase tracking-normal mt-0.5">
+                <div className="text-ink-muted text-[12px] sm:text-[7px] lowercase tracking-normal mt-0.5">
                   {entry.hint}
                 </div>
               </button>
@@ -105,19 +108,19 @@ export function PlayerMenuScreen({
           ))}
         </nav>
       ) : (
-        <div className="text-[9px] sm:text-[6px] text-ink-muted text-center max-w-[160px]">
+        <div className="text-[12px] sm:text-[7px] text-ink-muted text-center max-w-[160px]">
           Connect your Abstract wallet to race and claim rewards
         </div>
       )}
 
       {/* Persistent in-flight tx indicator */}
       {(txState.kind === "pending" || txState.kind === "submitting" || txState.kind === "validating") && (
-        <div className="mt-4 text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse text-center">
+        <div className="mt-4 text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse text-center">
           TX PENDING…
         </div>
       )}
 
-      <div className="absolute bottom-3 text-ink-muted text-[9px] sm:text-[6px] text-center">
+      <div className="absolute bottom-3 text-ink-muted text-[12px] sm:text-[7px] text-center">
         ↑↓ MOVE &nbsp; A SELECT &nbsp; B BACK
       </div>
     </div>

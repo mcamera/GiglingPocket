@@ -28,13 +28,13 @@ export function GiglingRow({ gigling, active = false, rank, elo, playerName }: G
       aria-selected={active}
     >
       {rank != null && (
-        <span className="text-[9px] sm:text-[7px] text-ink-muted w-5 flex-shrink-0 text-right">
+        <span className="text-[12px] sm:text-[9px] text-ink-muted w-5 flex-shrink-0 text-right">
           {rank}
         </span>
       )}
       <div className="flex-1 min-w-0">
-        <div className="text-[11px] sm:text-[8px] text-ink truncate">{title}</div>
-        <div className="text-[9px] sm:text-[6px] text-ink-muted truncate">
+        <div className="text-[14px] sm:text-[10px] text-ink truncate">{title}</div>
+        <div className="text-[12px] sm:text-[7px] text-ink-muted truncate">
           {playerName && <span className="mr-2">{gigling.name}</span>}
           <span className={RARITY_COLOR[gigling.rarity] ?? "text-ink-muted"}>
             {gigling.rarity.toUpperCase()}
@@ -45,10 +45,10 @@ export function GiglingRow({ gigling, active = false, rank, elo, playerName }: G
         </div>
       </div>
       {elo != null && (
-        <span className="text-[10px] sm:text-[7px] text-highlight flex-shrink-0">{elo}</span>
+        <span className="text-[13px] sm:text-[9px] text-highlight flex-shrink-0">{elo}</span>
       )}
       {active && (
-        <span className="text-[8px] text-highlight flex-shrink-0">▶</span>
+        <span className="text-[10px] text-highlight flex-shrink-0">▶</span>
       )}
     </div>
   );

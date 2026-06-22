@@ -11,7 +11,7 @@ interface HomeScreenProps {
 export function HomeScreen({ focusIndex, onSelect }: HomeScreenProps) {
   return (
     <div className="w-full h-full flex flex-col items-center justify-center bg-screen p-4 font-pixel">
-      <div className="text-highlight text-[14px] sm:text-[10px] mb-8 text-center tracking-widest">
+      <div className="text-highlight text-[24px] sm:text-[18px] mb-8 text-center tracking-widest">
         GIGLINGPOCKET
       </div>
 
@@ -19,21 +19,21 @@ export function HomeScreen({ focusIndex, onSelect }: HomeScreenProps) {
         {MENU_ENTRIES.map((entry, i) => (
           <FocusCursor key={entry.id} active={i === focusIndex}>
             <button
-              className="w-full text-left text-[11px] sm:text-[8px] pl-4 py-1 uppercase tracking-wider"
+              className="w-full text-left text-[14px] sm:text-[10px] pl-4 py-1 uppercase tracking-wider"
               role="menuitem"
               aria-current={i === focusIndex ? true : undefined}
               onClick={() => onSelect?.(i)}
             >
               {entry.label}
               {entry.state === "coming-soon" && (
-                <span className="text-ink-muted text-[9px] sm:text-[6px] ml-2">SOON</span>
+                <span className="text-ink-muted text-[12px] sm:text-[7px] ml-2">SOON</span>
               )}
             </button>
           </FocusCursor>
         ))}
       </nav>
 
-      <div className="absolute bottom-3 text-ink-muted text-[9px] sm:text-[6px] text-center">
+      <div className="absolute bottom-3 text-ink-muted text-[12px] sm:text-[7px] text-center">
         ↑↓ MOVE &nbsp; A SELECT
       </div>
     </div>

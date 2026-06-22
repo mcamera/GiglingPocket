@@ -63,11 +63,26 @@
 [data-theme="gbc"] .text-highlight.tracking-widest {
   font-weight: 700;
   text-shadow:
-    -1px -1px 0 #1a1228,
-    1px -1px 0 #1a1228,
-    -1px 1px 0 #1a1228,
-    1px 1px 0 #1a1228,
-    0 2px 0 #1a1228;
+    -2px -2px 0 #1a1228,
+    2px -2px 0 #1a1228,
+    -2px 2px 0 #1a1228,
+    2px 2px 0 #1a1228,
+    0 3px 0 #1a1228,
+    0 0 6px rgba(0, 0, 0, 0.35);
+}
+
+/* Selector arrow (FocusCursor) — gentle back-and-forth pointing motion */
+@keyframes gp-cursor-bounce {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(4px); }
+}
+.gp-cursor-active {
+  animation: gp-cursor-bounce 0.7s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gp-cursor-active {
+    animation: none;
+  }
 }
 
 /* ------------------------------------------------------------------ */

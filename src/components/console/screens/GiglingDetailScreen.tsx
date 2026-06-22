@@ -29,22 +29,22 @@ export function GiglingDetailScreen({ gigling, apiClient }: GiglingDetailScreenP
     <div className="w-full h-full flex flex-col bg-screen font-pixel overflow-hidden">
       {/* Header */}
       <div className="flex-shrink-0 border-b border-ink-muted px-3 pt-3 pb-2">
-        <div className="text-ink text-[13px] sm:text-[9px] truncate">{username ?? gigling.name}</div>
+        <div className="text-ink text-[16px] sm:text-[12px] truncate">{username ?? gigling.name}</div>
         {username && (
-          <div className="text-ink-muted text-[9px] sm:text-[6px] truncate">{gigling.name}</div>
+          <div className="text-ink-muted text-[12px] sm:text-[7px] truncate">{gigling.name}</div>
         )}
         <div className="flex items-center gap-3 mt-1">
-          <span className="text-[9px] sm:text-[6px] text-highlight">
+          <span className="text-[12px] sm:text-[7px] text-highlight">
             {RARITY_LABELS[gigling.rarity] ?? gigling.rarity.toUpperCase()}
           </span>
           {gigling.faction && (
-            <span className="text-[9px] sm:text-[6px] text-ink-muted">{gigling.faction}</span>
+            <span className="text-[12px] sm:text-[7px] text-ink-muted">{gigling.faction}</span>
           )}
           {gigling.gender && (
-            <span className="text-[9px] sm:text-[6px] text-ink-muted">{gigling.gender}</span>
+            <span className="text-[12px] sm:text-[7px] text-ink-muted">{gigling.gender}</span>
           )}
           {gigling.elo != null && (
-            <span className="text-[9px] sm:text-[6px] text-ink ml-auto">ELO {gigling.elo}</span>
+            <span className="text-[12px] sm:text-[7px] text-ink ml-auto">ELO {gigling.elo}</span>
           )}
         </div>
       </div>
@@ -58,20 +58,20 @@ export function GiglingDetailScreen({ gigling, apiClient }: GiglingDetailScreenP
       </div>
 
       {/* Traits + track preference */}
-      <div className="flex-1 px-3 pt-3 overflow-y-auto">
+      <div className="flex-1 px-3 pt-3 min-h-0 overflow-y-auto overflow-x-hidden">
         {gigling.trackPreference && (
           <div className="mb-3">
-            <div className="text-[9px] sm:text-[6px] text-ink-muted uppercase mb-1">Track</div>
-            <div className="text-[10px] sm:text-[7px] text-ink">{gigling.trackPreference}</div>
+            <div className="text-[12px] sm:text-[7px] text-ink-muted uppercase mb-1">Track</div>
+            <div className="text-[13px] sm:text-[9px] text-ink">{gigling.trackPreference}</div>
           </div>
         )}
         {gigling.traits.length > 0 && (
           <div>
-            <div className="text-[9px] sm:text-[6px] text-ink-muted uppercase mb-2">Traits</div>
+            <div className="text-[12px] sm:text-[7px] text-ink-muted uppercase mb-2">Traits</div>
             <div className="space-y-1">
               {gigling.traits.map((trait, i) => (
                 <div key={i} className="flex items-center gap-2">
-                  <span className="text-[10px] sm:text-[7px] text-ink">{trait.name}</span>
+                  <span className="text-[13px] sm:text-[9px] text-ink">{trait.name}</span>
                   <Stars count={trait.stars} />
                 </div>
               ))}
@@ -79,11 +79,11 @@ export function GiglingDetailScreen({ gigling, apiClient }: GiglingDetailScreenP
           </div>
         )}
         {gigling.traits.length === 0 && !gigling.trackPreference && (
-          <div className="text-[9px] sm:text-[6px] text-ink-muted">No additional data</div>
+          <div className="text-[12px] sm:text-[7px] text-ink-muted">No additional data</div>
         )}
       </div>
 
-      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted">
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted">
         B BACK
       </div>
     </div>

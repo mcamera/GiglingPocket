@@ -36,32 +36,32 @@ export function RaceListScreen({
   return (
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
       <div className="flex-shrink-0 flex items-center justify-between px-3 py-2 border-b border-ink-muted">
-        <span className="text-[10px] sm:text-[7px] text-highlight uppercase tracking-widest">
+        <span className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest">
           {mode === "replays" ? "Replays" : "Live Races"}
         </span>
         {state === "loading" && (
-          <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+          <span className="text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
             LOADING…
           </span>
         )}
         {state === "ready" && (
-          <span className="text-[9px] sm:text-[6px] text-ink-muted">{races.length} races</span>
+          <span className="text-[12px] sm:text-[7px] text-ink-muted">{races.length} races</span>
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         {state === "loading" && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted">
             TUNING IN…
           </div>
         )}
 
         {state === "empty" && (
           <div className="flex flex-col items-center justify-center h-full gap-3 px-4">
-            <div className="text-[10px] sm:text-[7px] text-ink-muted text-center">
+            <div className="text-[13px] sm:text-[9px] text-ink-muted text-center">
               {mode === "replays" ? "No finished races yet" : "No races right now"}
             </div>
-            <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
+            <div className="text-[12px] sm:text-[7px] text-ink-muted text-center">
               Check back soon
             </div>
           </div>
@@ -69,10 +69,10 @@ export function RaceListScreen({
 
         {state === "error" && (
           <div className="flex flex-col items-center justify-center h-full gap-3 px-4">
-            <div className="text-[10px] sm:text-[7px] text-ink-muted text-center">
+            <div className="text-[13px] sm:text-[9px] text-ink-muted text-center">
               Connection error
             </div>
-            <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
+            <div className="text-[12px] sm:text-[7px] text-ink-muted text-center">
               Check your connection and try again
             </div>
           </div>
@@ -91,7 +91,7 @@ export function RaceListScreen({
           ))}
       </div>
 
-      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted">
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted">
         ↑↓ MOVE &nbsp; A ENTER &nbsp; B BACK
       </div>
     </div>

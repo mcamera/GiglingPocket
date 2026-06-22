@@ -177,21 +177,21 @@ export function JoinRaceScreen({
     <div className="w-full h-full flex flex-col bg-screen font-pixel relative">
       {/* Race list (always rendered beneath the modal) */}
       <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted">
-        <div className="text-[10px] sm:text-[7px] text-highlight uppercase tracking-widest">Open Races</div>
+        <div className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest">Open Races</div>
       </div>
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         {raceListState === "loading" && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
             LOADING…
           </div>
         )}
         {(raceListState === "empty" || (raceListState === "ready" && openRaces.length === 0)) && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted">
             No open races right now
           </div>
         )}
         {raceListState === "error" && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted px-4 text-center">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted px-4 text-center">
             Failed to load races — check connection
           </div>
         )}
@@ -203,13 +203,13 @@ export function JoinRaceScreen({
                 onClick={() => { setSelectedRace(race); play("navigate"); }}
               >
                 <div className={`${!modalOpen && i === focusIndex ? "border-2 border-highlight/70" : "border border-ink-muted/30"}`}>
-                  <div className={`px-2 py-1 text-[11px] sm:text-[8px] text-ink ${!modalOpen && i === focusIndex ? "border-b-2 border-highlight/70" : "border-b border-ink-muted/30"}`}>
+                  <div className={`px-2 py-1 text-[14px] sm:text-[10px] text-ink ${!modalOpen && i === focusIndex ? "border-b-2 border-highlight/70" : "border-b border-ink-muted/30"}`}>
                     {race.name ?? "Custom Race"}
                     {race.trackLength != null && (
                       <span className="text-ink-muted"> ({race.trackLength}m)</span>
                     )}
                   </div>
-                  <div className={`grid grid-cols-[auto_1fr_1fr] text-[9px] sm:text-[6px] text-ink-muted ${!modalOpen && i === focusIndex ? "divide-x-2 divide-highlight/70" : "divide-x divide-ink-muted/30"}`}>
+                  <div className={`grid grid-cols-[auto_1fr_1fr] text-[12px] sm:text-[7px] text-ink-muted ${!modalOpen && i === focusIndex ? "divide-x-2 divide-highlight/70" : "divide-x divide-ink-muted/30"}`}>
                     <span className="px-2 py-1 whitespace-nowrap">{race.participantCount ?? 0}/{race.fieldSize ?? "?"} players</span>
                     <span className="px-2 py-1 whitespace-nowrap overflow-hidden">fee: {race.entryFeeWei != null && race.entryFeeWei > 0n ? formatEth(race.entryFeeWei) : "FREE"}</span>
                     <span className="px-2 py-1 whitespace-nowrap overflow-hidden">pool: {race.poolWei != null && race.poolWei > 0n ? formatEth(race.poolWei) : "—"}</span>
@@ -219,7 +219,7 @@ export function JoinRaceScreen({
             </FocusCursor>
           ))}
       </div>
-      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted text-center">
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted text-center">
         ↑↓ MOVE · A SELECT · B BACK
       </div>
 
@@ -230,13 +230,13 @@ export function JoinRaceScreen({
 
             {/* Modal header — race info */}
             <div className="flex-shrink-0 border-b border-ink-muted/40 px-3 py-2">
-              <div className="text-[11px] sm:text-[8px] text-ink leading-tight">
+              <div className="text-[14px] sm:text-[10px] text-ink leading-tight">
                 {selectedRace.name ?? "Custom Race"}
                 {selectedRace.trackLength != null && (
                   <span className="text-ink-muted"> ({selectedRace.trackLength}m)</span>
                 )}
               </div>
-              <div className="flex gap-3 mt-1.5 text-[9px] sm:text-[6px] text-ink-muted">
+              <div className="flex gap-3 mt-1.5 text-[12px] sm:text-[7px] text-ink-muted">
                 <span className="whitespace-nowrap">{selectedRace.participantCount ?? 0}/{selectedRace.fieldSize ?? "?"} players</span>
                 <span className="whitespace-nowrap">fee: {selectedRace.entryFeeWei != null && selectedRace.entryFeeWei > 0n ? formatEth(selectedRace.entryFeeWei) : "FREE"}</span>
                 <span className="whitespace-nowrap">{estimatedPayout != null && estimatedPayout > 0n ? `1st: ~${formatEth(estimatedPayout)}` : "no pool"}</span>
@@ -246,14 +246,14 @@ export function JoinRaceScreen({
             {/* Gigling list */}
             {/* Gigling list label */}
             <div className="flex-shrink-0 flex items-center justify-center px-3 py-1.5 border-b border-ink-muted/20">
-              <span className="text-[9px] sm:text-[6px] text-ink-muted uppercase tracking-widest">
+              <span className="text-[12px] sm:text-[7px] text-ink-muted uppercase tracking-widest">
                 Select a Gigling
               </span>
             </div>
 
             <div className="flex-1 overflow-y-auto min-h-0 overscroll-contain">
               {eligibleGiglings.length === 0 && (
-                <div className="flex items-center justify-center py-6 text-[9px] sm:text-[6px] text-ink-muted text-center px-3">
+                <div className="flex items-center justify-center py-6 text-[12px] sm:text-[7px] text-ink-muted text-center px-3">
                   No eligible giglings — all locked or on cooldown
                 </div>
               )}
@@ -267,15 +267,15 @@ export function JoinRaceScreen({
                       onClick={() => { setSelectedGigling(owned); setModalFocusIdx(0); play("confirm"); }}
                     >
                       <div className={`flex items-center justify-between gap-2 ${isSelected ? "text-highlight" : "text-ink"}`}>
-                        <span className="text-[10px] sm:text-[7px] truncate">{owned.gigling.name}</span>
-                        <span className="text-[9px] sm:text-[6px] shrink-0 uppercase">{owned.gigling.rarity}</span>
+                        <span className="text-[13px] sm:text-[9px] truncate">{owned.gigling.name}</span>
+                        <span className="text-[12px] sm:text-[7px] shrink-0 uppercase">{owned.gigling.rarity}</span>
                       </div>
                       <div className="flex items-center gap-2 mt-0.5">
                         {owned.gigling.faction && (
-                          <span className="text-[8px] sm:text-[5px] text-ink-muted uppercase">{owned.gigling.faction}</span>
+                          <span className="text-[10px] sm:text-[6px] text-ink-muted uppercase">{owned.gigling.faction}</span>
                         )}
                         {owned.gigling.elo != null && (
-                          <span className="text-[8px] sm:text-[5px] text-ink-muted">ELO {owned.gigling.elo}</span>
+                          <span className="text-[10px] sm:text-[6px] text-ink-muted">ELO {owned.gigling.elo}</span>
                         )}
                       </div>
                     </button>
@@ -287,13 +287,13 @@ export function JoinRaceScreen({
             {/* Actions */}
             <div className="flex-shrink-0 border-t border-ink-muted/40 p-3 flex flex-col gap-2">
               {joinState.kind === "error" && (
-                <div className="text-[8px] sm:text-[5px] text-ink-muted text-center">
+                <div className="text-[10px] sm:text-[6px] text-ink-muted text-center">
                   {joinState.message}
                 </div>
               )}
               <div className="flex justify-center">
                 <button
-                  className="w-1/2 py-2 text-[10px] sm:text-[7px] uppercase tracking-widest border disabled:opacity-30"
+                  className="w-1/2 py-2 text-[13px] sm:text-[9px] uppercase tracking-widest border disabled:opacity-30"
                   style={{
                     borderColor: joinBtnFocused ? "var(--color-highlight)" : selectedGigling ? "var(--color-ink)" : undefined,
                     color: joinBtnFocused ? "var(--color-highlight)" : selectedGigling ? "var(--color-ink)" : undefined,
@@ -307,7 +307,7 @@ export function JoinRaceScreen({
               <div className="flex justify-center">
                 <button
                   onClick={closeModal}
-                  className="w-1/2 py-2 text-[10px] sm:text-[7px] uppercase tracking-widest border"
+                  className="w-1/2 py-2 text-[13px] sm:text-[9px] uppercase tracking-widest border"
                   style={{
                     borderColor: backBtnFocused ? "var(--color-highlight)" : undefined,
                     color: backBtnFocused ? "var(--color-highlight)" : "var(--color-ink-muted)",

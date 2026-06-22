@@ -109,14 +109,14 @@ function CssChassis({ children, buttonHandlers }: Omit<ChassisProps, "theme">) {
 
         {/* Start / Select */}
         <div className="flex flex-col gap-4 items-center">
-          <button onClick={buttonHandlers.select} className="gp-btn bg-btn-face px-3 py-2 rounded font-pixel text-[8px] text-btn-label select-none touch-manipulation" aria-label="Select">SELECT</button>
-          <button onClick={buttonHandlers.start} className="gp-btn bg-btn-face px-3 py-2 rounded font-pixel text-[8px] text-btn-label select-none touch-manipulation" aria-label="Start">START</button>
+          <button onClick={buttonHandlers.select} className="gp-btn bg-btn-face px-3 py-2 rounded font-pixel text-[10px] text-btn-label select-none touch-manipulation" aria-label="Select">SELECT</button>
+          <button onClick={buttonHandlers.start} className="gp-btn bg-btn-face px-3 py-2 rounded font-pixel text-[10px] text-btn-label select-none touch-manipulation" aria-label="Start">START</button>
         </div>
 
         {/* A / B buttons */}
         <div className="flex gap-2 flex-shrink-0">
-          <button aria-label="B" onClick={buttonHandlers.b} className="gp-btn w-10 h-10 rounded-full bg-btn-action font-pixel text-[8px] text-btn-label font-bold select-none touch-manipulation">B</button>
-          <button aria-label="A" onClick={buttonHandlers.a} className="gp-btn w-10 h-10 rounded-full bg-btn-action font-pixel text-[8px] text-btn-label font-bold select-none touch-manipulation">A</button>
+          <button aria-label="B" onClick={buttonHandlers.b} className="gp-btn w-10 h-10 rounded-full bg-btn-action font-pixel text-[10px] text-btn-label font-bold select-none touch-manipulation">B</button>
+          <button aria-label="A" onClick={buttonHandlers.a} className="gp-btn w-10 h-10 rounded-full bg-btn-action font-pixel text-[10px] text-btn-label font-bold select-none touch-manipulation">A</button>
         </div>
       </div>
     </div>
@@ -168,7 +168,8 @@ function GbcChassis({ children, buttonHandlers }: Omit<ChassisProps, "theme">) {
 export function Chassis({ children, buttonHandlers, theme }: ChassisProps) {
   return (
     <div
-      className="flex items-center justify-center min-h-[100dvh] bg-black"
+      className="flex items-center justify-center min-h-[100dvh]"
+      style={{ backgroundColor: theme === "gbc" ? "#f6e3a5" : "#000" }}
       role="application"
       aria-label="GiglingPocket console"
     >

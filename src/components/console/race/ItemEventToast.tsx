@@ -14,7 +14,7 @@ export function ItemEventToast({ events }: ItemEventToastProps) {
       {events.map((evt) => (
         <div
           key={evt.id}
-          className={`px-2 py-1 border font-pixel text-[9px] sm:text-[6px] max-w-full truncate ${
+          className={`px-2 py-1 border font-pixel text-[12px] sm:text-[7px] max-w-full truncate ${
             evt.kind === "sabotage"
               ? "border-highlight bg-screen text-highlight"
               : "border-ink-muted bg-screen text-ink"

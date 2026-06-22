@@ -56,15 +56,15 @@ export function SettingsScreen({
       className="w-full h-full flex flex-col items-center justify-center bg-screen p-4 font-pixel"
       onKeyDown={(e) => e.key === "Enter" && handleA()}
     >
-      <div className="text-highlight text-[14px] sm:text-[10px] mb-6 tracking-widest">SETTINGS</div>
+      <div className="text-highlight text-[24px] sm:text-[18px] mb-6 tracking-widest">SETTINGS</div>
 
-      <div className="space-y-4 w-full max-w-[220px] sm:max-w-[180px]">
+      <div className="space-y-4 w-full max-w-[240px] mx-auto">
         {/* Theme */}
         <FocusCursor active={focusIndex === 0}>
-          <div className="flex justify-between items-center pl-4 text-[10px] sm:text-[7px]">
-            <span>THEME</span>
+          <div className="flex items-center justify-center gap-3 text-[13px] sm:text-[9px]">
+            <span className="w-[56px] text-right">THEME</span>
             <span
-              className="text-highlight cursor-pointer"
+              className="w-[120px] text-left text-highlight cursor-pointer"
               onClick={onToggleTheme}
             >
               {THEME_LABELS[theme]}
@@ -74,10 +74,10 @@ export function SettingsScreen({
 
         {/* Mute */}
         <FocusCursor active={focusIndex === 1}>
-          <div className="flex justify-between items-center pl-4 text-[10px] sm:text-[7px]">
-            <span>MUTE</span>
+          <div className="flex items-center justify-center gap-3 text-[13px] sm:text-[9px]">
+            <span className="w-[56px] text-right">MUTE</span>
             <span
-              className="text-highlight cursor-pointer"
+              className="w-[120px] text-left text-highlight cursor-pointer"
               onClick={onToggleMute}
             >
               {sound.muted ? "ON" : "OFF"}
@@ -87,20 +87,20 @@ export function SettingsScreen({
 
         {/* Volume */}
         <FocusCursor active={focusIndex === 2}>
-          <div className="flex justify-between items-center pl-4 text-[10px] sm:text-[7px]">
-            <span>VOL</span>
-            <div className="flex items-center gap-1">
+          <div className="flex items-center justify-center gap-3 text-[13px] sm:text-[9px]">
+            <span className="w-[56px] text-right">VOL</span>
+            <div className="w-[120px] flex items-center justify-center gap-1">
               <span
-                className="text-ink-muted cursor-pointer text-[12px] sm:text-[9px]"
+                className="text-ink-muted cursor-pointer text-[15px] sm:text-[12px] flex-shrink-0 leading-none"
                 onClick={onVolumeDown}
               >
                 ◀
               </span>
-              <span className="text-highlight text-[9px] sm:text-[6px] w-8 sm:w-8 text-center">
+              <span className="text-highlight whitespace-nowrap tracking-tighter leading-none">
                 {"█".repeat(volumeBars)}{"░".repeat(8 - volumeBars)}
               </span>
               <span
-                className="text-ink-muted cursor-pointer text-[12px] sm:text-[9px]"
+                className="text-ink-muted cursor-pointer text-[15px] sm:text-[12px] flex-shrink-0 leading-none"
                 onClick={onVolumeUp}
               >
                 ▶
@@ -110,7 +110,7 @@ export function SettingsScreen({
         </FocusCursor>
       </div>
 
-      <div className="absolute bottom-3 text-ink-muted text-[9px] sm:text-[6px] text-center">
+      <div className="absolute bottom-3 text-ink-muted text-[12px] sm:text-[7px] text-center">
         ↑↓ MOVE &nbsp; A SELECT &nbsp; B BACK
       </div>
     </div>

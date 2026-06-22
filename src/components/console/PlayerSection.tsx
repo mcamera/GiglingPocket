@@ -172,7 +172,7 @@ function PlayerSectionInner({
 function LoadingScreen() {
   return (
     <div className="w-full h-full flex items-center justify-center bg-screen font-pixel">
-      <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+      <span className="text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
         LOADING…
       </span>
     </div>
