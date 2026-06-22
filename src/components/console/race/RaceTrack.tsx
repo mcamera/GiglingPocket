@@ -1,7 +1,9 @@
 "use client";
 
+import type { MutableRefObject } from "react";
 import type { AnimParticipant, RaceAnimState, RaceParticipant } from "../../../lib/racing/types";
 import { FACTION_COLORS, FACTION_NAMES } from "../../../lib/racing/faction";
+import { RaceScene } from "./scene/RaceScene";
 
 // px, diameter of the pet dot on the lane
 const DOT = 7;
@@ -13,6 +15,9 @@ interface RaceTrackProps {
   playerPetId?: string | null;
   /** Watching an already-resolved race → label the run "REPLAYING". */
   isReplay?: boolean;
+  raceTemp?: string | null;
+  raceId?: string;
+  navRef?: MutableRefObject<((dir: "Up" | "Down") => void) | null>;
 }
 
 const RANK_TOP = -9; // px above the lane center where the rank label sits
@@ -112,55 +117,21 @@ function AnimLane({
   );
 }
 
-export function RaceTrack({ participants, animState, knownNames, playerPetId, isReplay }: RaceTrackProps) {
-  // ── Animated mode ──────────────────────────────────────────────────────────
+export function RaceTrack({ participants, animState, knownNames, playerPetId, isReplay, raceTemp, raceId, navRef }: RaceTrackProps) {
+  // ── Animated mode → delegate to RaceScene ────────────────────────────────
   if (animState && animState.participants.length > 0) {
-    // Sort by slot (lobby join order — slot 0 = first to join, never reorders by rank)
-    const sorted = [...animState.participants].sort((a, b) => a.slot - b.slot);
-    const { segments, trackLengthM, totalTicks } = animState;
-    const isPreRace = totalTicks === 0;
-    const runningLabel = isReplay ? "REPLAYING" : "RACE IN PROGRESS";
-
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        {/* status */}
-        <div className="flex-shrink-0 flex items-center justify-between px-2 pt-1.5 pb-0.5">
-          <span className="font-pixel motion-safe:animate-pulse" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>
-            {isPreRace ? "WAITING TO START" : runningLabel}
-          </span>
-        </div>
-
-        {/* faction segment bar — aligned with the lane track area */}
-        {segments.length > 0 && (
-          <div className="flex-shrink-0 flex items-center gap-1.5 px-2 pb-1">
-            {/* spacers matching rank (12px) + gap (6px) + name (44px) + gap (6px) = 68px */}
-            <div style={{ width: 12 + 6 + 44 + 6, flexShrink: 0 }} />
-            <div className="flex-1 flex overflow-hidden" style={{ height: 4, borderRadius: 2 }}>
-              {segments.map((seg, i) => (
-                <div
-                  key={i}
-                  title={FACTION_NAMES[seg.factionId]}
-                  style={{
-                    width: `${((seg.endM - seg.startM) / trackLengthM) * 100}%`,
-                    backgroundColor: FACTION_COLORS[seg.factionId] ?? "#4b5563",
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* lanes */}
-        <div className="flex-1 overflow-y-auto px-2 flex flex-col gap-0.5 py-0.5">
-          {sorted.map((p) => (
-            <AnimLane
-              key={p.id}
-              p={p}
-              knownNames={knownNames}
-              isPreRace={isPreRace}
-              isYou={!!playerPetId && p.id === playerPetId}
-            />
-          ))}
+        <div className="flex-1 overflow-hidden">
+          <RaceScene
+            animState={animState}
+            raceTemp={raceTemp}
+            knownNames={knownNames}
+            playerPetId={playerPetId}
+            isReplay={isReplay}
+            navRef={navRef}
+            raceId={raceId}
+          />
         </div>
       </div>
     );

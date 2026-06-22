@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { MutableRefObject, useEffect, useLayoutEffect, useRef } from "react";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../../lib/racing/RaceSocket";
 import type { SfxId } from "../../../lib/sound/SoundEngine";
@@ -29,6 +29,8 @@ interface LiveRaceScreenProps {
   pollIntervalMs?: number;
   /** Always show debug log (useful in replay/dev mode). */
   showDebugLog?: boolean;
+  /** D-pad Up/Down camera navigation ref (set by RaceScene, consumed by ConsoleShell). */
+  liveRaceNavRef?: MutableRefObject<((intent: "Up" | "Down") => void) | null>;
 }
 
 export function LiveRaceScreen({
@@ -45,6 +47,7 @@ export function LiveRaceScreen({
   disableRecording,
   pollIntervalMs,
   showDebugLog,
+  liveRaceNavRef,
 }: LiveRaceScreenProps) {
   const { race, state, socketState, items, debugLog, animState, animFetching, preRaceState } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording, pollIntervalMs });
 
@@ -215,7 +218,7 @@ export function LiveRaceScreen({
             happens in a single poll cycle */}
         {state === "ready" && race && (animFetching || (animState && !animState.done)) && (
           (animState ?? preRaceAnimState)
-            ? <RaceTrack participants={race.participants} animState={animState ?? preRaceAnimState!} playerPetId={playerPetId} isReplay={status === "resolved"} />
+            ? <RaceTrack participants={race.participants} animState={animState ?? preRaceAnimState!} playerPetId={playerPetId} isReplay={status === "resolved"} raceTemp={race.raceTemp} raceId={raceId} navRef={liveRaceNavRef} />
             : (
               <div className="flex flex-col h-full items-center justify-center gap-2">
                 <span className="text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse font-pixel">

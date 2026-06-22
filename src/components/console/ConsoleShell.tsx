@@ -139,6 +139,12 @@ export function ConsoleShell() {
         return;
       }
 
+      if (screen === "live-race" && (intent === "Up" || intent === "Down")) {
+        play("navigate");
+        liveRaceNavRef.current?.(intent);
+        return;
+      }
+
       if (screen === "join-race" && joinRaceCloseRef.current) {
         // Modal is open — route all modal navigation locally; don't touch global focusIndex
         if (intent === "Up" || intent === "Down") {
@@ -250,6 +256,7 @@ export function ConsoleShell() {
   const joinRaceActionRef = useRef<(() => void) | null>(null);
   const joinRaceCloseRef = useRef<(() => void) | null>(null);
   const joinRaceNavRef = useRef<((intent: "Up" | "Down") => void) | null>(null);
+  const liveRaceNavRef = useRef<((intent: "Up" | "Down") => void) | null>(null);
 
   const selectMenuItem = useCallback((index: number) => {
     play("confirm");
@@ -426,6 +433,7 @@ export function ConsoleShell() {
               onSelectMenuItem={selectMenuItem}
               joinRaceActionRef={joinRaceActionRef}
               joinRaceCloseRef={joinRaceCloseRef}
+              liveRaceNavRef={liveRaceNavRef}
               selectedRaceId={selectedRaceId}
               selectedPetId={selectedPetId}
               onBack={() => dispatch("B")}
@@ -440,6 +448,7 @@ export function ConsoleShell() {
             socket={raceSocket}
             playSfx={play}
             onBack={() => dispatch("B")}
+            liveRaceNavRef={liveRaceNavRef}
           />
         );
 
