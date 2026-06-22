@@ -23,23 +23,31 @@ interface ChassisProps {
 
 const CHASSIS_SRC = "/skins/gbc/chassis-bg.png";
 const CHASSIS_ASPECT = 941 / 1672; // native pixel ratio of chassis-bg.png
+const SKIN = {
+  dpad: "/skins/gbc/dpad-cut.png",
+  a: "/skins/gbc/btn-a-cut.png",
+  b: "/skins/gbc/btn-b-cut.png",
+  start: "/skins/gbc/btn-start-cut.png",
+  select: "/skins/gbc/btn-select-cut.png",
+} as const;
 
-// Positions (% of the chassis art) of the screen window and each baked control,
-// derived by analyzing chassis-bg.png. Invisible hit-zones are placed here over
-// the artwork; the controls themselves are part of the image.
+// Positions (% of the chassis art) of the screen window and the sculpted control
+// wells, derived by analyzing chassis-bg.png. The button images sit inside these
+// wells; d-pad direction hit-zones sit over the d-pad image.
 const REGION: Record<string, CSSProperties> = {
   screen: { left: "8.7%", top: "5.7%", width: "82.6%", height: "59.1%" },
-  up: { left: "14.5%", top: "74.5%", width: "10%", height: "7.5%" },
-  down: { left: "14.5%", top: "89%", width: "10%", height: "7.5%" },
-  left: { left: "5.5%", top: "81.5%", width: "9.5%", height: "7.5%" },
-  right: { left: "23.5%", top: "81.5%", width: "9.5%", height: "7.5%" },
-  b: { left: "63%", top: "80.5%", width: "13%", height: "8%" },
-  a: { left: "80%", top: "80.5%", width: "13%", height: "8%" },
-  select: { left: "37%", top: "83.5%", width: "12%", height: "6.5%" },
-  start: { left: "50%", top: "86%", width: "12%", height: "6.5%" },
+  dpad: { left: "8%", top: "74%", width: "26%", height: "16%" },
+  up: { left: "16.8%", top: "73.5%", width: "9%", height: "6%" },
+  down: { left: "16.8%", top: "85.5%", width: "9%", height: "6%" },
+  left: { left: "9%", top: "79%", width: "8.5%", height: "6%" },
+  right: { left: "25%", top: "79%", width: "8.5%", height: "6%" },
+  b: { left: "56.3%", top: "76.5%", width: "19%", height: "11%" },
+  a: { left: "78.2%", top: "76.5%", width: "19%", height: "11%" },
+  select: { left: "35%", top: "87%", width: "13%", height: "7%" },
+  start: { left: "48.5%", top: "89.5%", width: "13%", height: "7%" },
 };
 
-/** Invisible interactive zone over a baked control; shows a press tint on :active. */
+/** Invisible interactive zone (used for d-pad directions); press tint on :active. */
 function HitZone({ label, onClick, style }: { label: string; onClick: () => void; style: CSSProperties }) {
   return (
     <button
@@ -48,6 +56,20 @@ function HitZone({ label, onClick, style }: { label: string; onClick: () => void
       style={style}
       className="gp-hit absolute select-none touch-manipulation"
     />
+  );
+}
+
+/** A button image seated in its well; clickable with a pressed effect. */
+function SkinButton({ label, onClick, src, style }: { label: string; onClick: () => void; src: string; style: CSSProperties }) {
+  return (
+    <button
+      aria-label={label}
+      onClick={onClick}
+      style={style}
+      className="gp-btn absolute select-none touch-manipulation"
+    >
+      <img src={src} alt="" aria-hidden="true" draggable={false} className="w-full h-full object-contain pointer-events-none select-none" />
+    </button>
   );
 }
 
@@ -116,15 +138,18 @@ function GbcChassis({ children, buttonHandlers }: Omit<ChassisProps, "theme">) {
         <div className="relative w-full h-full">{children}</div>
       </div>
 
-      {/* Invisible hit-zones over the baked controls */}
+      {/* D-pad image seated in its well + direction hit-zones over the arms */}
+      <img src={SKIN.dpad} alt="" aria-hidden="true" draggable={false} style={REGION.dpad} className="absolute object-contain pointer-events-none select-none" />
       <HitZone label="Up" onClick={buttonHandlers.up} style={REGION.up} />
       <HitZone label="Down" onClick={buttonHandlers.down} style={REGION.down} />
       <HitZone label="Left" onClick={buttonHandlers.left} style={REGION.left} />
       <HitZone label="Right" onClick={buttonHandlers.right} style={REGION.right} />
-      <HitZone label="B" onClick={buttonHandlers.b} style={REGION.b} />
-      <HitZone label="A" onClick={buttonHandlers.a} style={REGION.a} />
-      <HitZone label="Select" onClick={buttonHandlers.select} style={REGION.select} />
-      <HitZone label="Start" onClick={buttonHandlers.start} style={REGION.start} />
+
+      {/* Action + system buttons seated in their wells */}
+      <SkinButton label="B" onClick={buttonHandlers.b} src={SKIN.b} style={REGION.b} />
+      <SkinButton label="A" onClick={buttonHandlers.a} src={SKIN.a} style={REGION.a} />
+      <SkinButton label="Select" onClick={buttonHandlers.select} src={SKIN.select} style={REGION.select} />
+      <SkinButton label="Start" onClick={buttonHandlers.start} src={SKIN.start} style={REGION.start} />
     </div>
   );
 }

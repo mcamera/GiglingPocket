@@ -1,14 +1,17 @@
 # Contract: GBC Skin Asset Manifest + DALL·E Prompts
 
-> **Implemented approach (2026-06-22):** the shipped skin uses the **full chassis
-> artwork** (`chassis-bg.png`) as the entire console face — the d-pad, A/B and
-> Start/Select are **drawn into the chassis image** — and the app overlays only
-> **invisible hit-zones** aligned to those controls (positions in `Chassis.tsx`
-> → `REGION`). Therefore **only `chassis-bg.png` is required**; the separate
-> control images below (`dpad`, `btn-a/b`, `btn-start/select`) are **not used** by
-> the current implementation. They remain documented for the alternative
-> "flat-deck chassis + separate movable buttons" approach. The chassis art must be
-> ~9:16 with the screen window and controls roughly where `REGION` expects them.
+> **Implemented approach (2026-06-22):** the chassis art (`chassis-bg.png`) provides
+> the body with **sculpted recessed wells** (empty), and the **button images sit
+> inside those wells**: `dpad`, `btn-a`, `btn-b`, `btn-start`, `btn-select` are
+> positioned over the wells by `Chassis.tsx` → `REGION` (percentages of the art),
+> with the screen rendered in the bezel and d-pad direction hit-zones over the arms.
+> All seven images are used.
+>
+> **Transparency note:** button images MUST have a transparent background so they
+> seat cleanly in the wells. The first generated set was exported on a white
+> background; we auto-removed it (edge flood-fill keying) into `*-cut.png`, which is
+> what the app loads. If you regenerate the buttons with real transparency, save
+> them directly as `*-cut.png` (or update the paths in `Chassis.tsx` → `SKIN`).
 
 Six images. Generate each in DALL·E, export as **PNG**, name exactly as the `file` column, and drop into `public/skins/gbc/`. If any file is missing the app falls back to CSS-rendered controls (FR-011), so you can integrate incrementally.
 
