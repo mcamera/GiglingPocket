@@ -11,7 +11,7 @@ interface HomeScreenProps {
 export function HomeScreen({ focusIndex, onSelect }: HomeScreenProps) {
   return (
     <div className="w-full h-full flex flex-col items-center justify-center bg-screen p-4 font-pixel">
-      <div className="text-highlight text-[18px] sm:text-[13px] mb-8 text-center tracking-widest">
+      <div className="text-highlight text-[24px] sm:text-[18px] mb-8 text-center tracking-widest">
         GIGLINGPOCKET
       </div>
 

@@ -56,7 +56,7 @@ export function SettingsScreen({
       className="w-full h-full flex flex-col items-center justify-center bg-screen p-4 font-pixel"
       onKeyDown={(e) => e.key === "Enter" && handleA()}
     >
-      <div className="text-highlight text-[18px] sm:text-[13px] mb-6 tracking-widest">SETTINGS</div>
+      <div className="text-highlight text-[24px] sm:text-[18px] mb-6 tracking-widest">SETTINGS</div>
 
       <div className="space-y-4 w-full max-w-[220px] sm:max-w-[180px]">
         {/* Theme */}

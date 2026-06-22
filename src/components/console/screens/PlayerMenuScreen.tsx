@@ -42,7 +42,7 @@ export function PlayerMenuScreen({
 
   return (
     <div className="w-full h-full flex flex-col items-center justify-center bg-screen p-4 font-pixel">
-      <div className="text-highlight text-[14px] sm:text-[10px] mb-2 tracking-widest uppercase">
+      <div className="text-highlight text-[19px] sm:text-[14px] mb-2 tracking-widest uppercase">
         Player
       </div>
 

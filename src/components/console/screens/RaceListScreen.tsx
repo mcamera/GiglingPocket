@@ -36,7 +36,7 @@ export function RaceListScreen({
   return (
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
       <div className="flex-shrink-0 flex items-center justify-between px-3 py-2 border-b border-ink-muted">
-        <span className="text-[13px] sm:text-[9px] text-highlight uppercase tracking-widest">
+        <span className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest">
           {mode === "replays" ? "Replays" : "Live Races"}
         </span>
         {state === "loading" && (

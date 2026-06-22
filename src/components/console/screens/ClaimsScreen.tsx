@@ -78,7 +78,7 @@ export function ClaimsScreen({
   return (
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
       <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted flex items-center justify-between">
-        <div className="text-[13px] sm:text-[9px] text-highlight uppercase tracking-widest">
+        <div className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest">
           Claims
         </div>
         {claims.length > 0 && (

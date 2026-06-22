@@ -177,7 +177,7 @@ export function JoinRaceScreen({
     <div className="w-full h-full flex flex-col bg-screen font-pixel relative">
       {/* Race list (always rendered beneath the modal) */}
       <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted">
-        <div className="text-[13px] sm:text-[9px] text-highlight uppercase tracking-widest">Open Races</div>
+        <div className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest">Open Races</div>
       </div>
       <div className="flex-1 overflow-y-auto">
         {raceListState === "loading" && (
