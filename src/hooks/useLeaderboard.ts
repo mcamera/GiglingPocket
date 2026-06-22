@@ -16,6 +16,13 @@ function extractEntries(raw: unknown): unknown[] | null {
   return Array.isArray(list) ? list : null;
 }
 
+/** Owner's Gigaverse username from the entry's ownerSummary, if present. */
+function extractUsername(entry: Record<string, unknown>): string | null {
+  const owner = entry.ownerSummary as Record<string, unknown> | undefined;
+  const name = owner?.username ?? entry.username;
+  return typeof name === "string" && name.length > 0 ? name : null;
+}
+
 export function useLeaderboard(apiClient: RacingApiClient) {
   const [rows, setRows] = useState<LeaderboardRow[]>([]);
   const [state, setState] = useState<LeaderboardState>("loading");
@@ -27,56 +34,26 @@ export function useLeaderboard(apiClient: RacingApiClient) {
     abortRef.current = ctrl;
     let cancelled = false;
 
-    apiClient.getEloLeaderboard(ctrl.signal).then(async (raw) => {
+    apiClient.getEloLeaderboard(ctrl.signal).then((raw) => {
       const list = extractEntries(raw);
       if (!list) { if (!cancelled) setState("error"); return; }
 
       const unranked = list.map((item) => {
         const r = item as Record<string, unknown>;
-        // Leaderboard entries carry the pet fields at the top level (petId, elo,
-        // rarityName, factionName) but no display name — enriched below.
+        // Each entry carries the pet fields at the top level (petId, elo,
+        // rarityName, factionName) plus ownerSummary.username for the player.
         const summary = toGiglingSummary(r.pet ?? r.gigling ?? item);
         return {
           gigling: summary,
           giglingId: summary.id,
           elo: typeof r.elo === "number" ? r.elo : 0,
+          username: extractUsername(r),
         };
       });
 
-      const ranked = rankByElo(unranked);
       if (cancelled) return;
-      setRows(ranked);
+      setRows(rankByElo(unranked));
       setState("ready");
-
-      // Best-effort: enrich rows with real gigling names (entries carry none).
-      const ids = ranked.map((row) => row.giglingId).filter((id) => id && id !== "unknown");
-      if (ids.length === 0) return;
-      try {
-        const profilesRaw = await apiClient.getPetProfiles(ids, ctrl.signal);
-        if (cancelled) return;
-        const pr = profilesRaw as Record<string, unknown> | null;
-        const profiles = Array.isArray(profilesRaw)
-          ? profilesRaw
-          : ((pr?.pets ?? pr?.data ?? pr?.profiles) as unknown[] | undefined);
-        if (!Array.isArray(profiles)) return;
-        const nameById = new Map<string, string>();
-        for (const p of profiles) {
-          const profile = p as Record<string, unknown>;
-          const id = String(profile.id ?? profile.petId ?? profile.tokenId ?? "");
-          const name = String(profile.name ?? profile.petName ?? "");
-          if (id && name) nameById.set(id, name);
-        }
-        if (nameById.size === 0) return;
-        setRows((prev) =>
-          prev.map((row) =>
-            nameById.has(row.giglingId)
-              ? { ...row, gigling: { ...row.gigling, name: nameById.get(row.giglingId)! } }
-              : row,
-          ),
-        );
-      } catch {
-        // keep placeholder names — names are a nice-to-have, not required
-      }
     }).catch((e) => {
       if ((e as Error).name !== "AbortError" && !cancelled) setState("error");
     });

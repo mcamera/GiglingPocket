@@ -132,7 +132,7 @@ export function RaceTrack({ participants, animState, knownNames, playerPetId }: 
         {/* status */}
         <div className="flex-shrink-0 flex items-center justify-between px-2 pt-1.5 pb-0.5">
           <span className="font-pixel motion-safe:animate-pulse" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>
-            {isPreRace ? "QUEUING…" : "RACE IN PROGRESS"}
+            {isPreRace ? "WAITING FOR PLAYERS" : "RACE IN PROGRESS"}
           </span>
         </div>
 

@@ -130,6 +130,8 @@ export interface LeaderboardRow {
   gigling: GiglingSummary;
   elo: number;
   giglingId: string;
+  /** Owner's Gigaverse username (from the leaderboard entry's ownerSummary), if any. */
+  username?: string | null;
 }
 
 export interface Roster {

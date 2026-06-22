@@ -98,6 +98,7 @@ export function LeaderboardScreen({ focusIndex, apiClient, onSelectGigling }: Le
                       active={i === focusIndex}
                       elo={row.elo}
                       rank={row.rank}
+                      playerName={row.username}
                     />
                   </div>
                 </button>
