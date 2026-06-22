@@ -92,10 +92,24 @@
   background-color: rgba(0, 0, 0, 0.28);
 }
 
+/* gbc invisible hit-zones over baked controls — dark tint while pressed */
+.gp-hit {
+  background-color: transparent;
+  border-radius: 18%;
+  transition: background-color 80ms ease;
+}
+.gp-hit:active {
+  background-color: rgba(0, 0, 0, 0.22);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gp-btn,
-  .gp-dpad {
+  .gp-dpad,
+  .gp-hit {
     transition: none;
+  }
+  .gp-hit:active {
+    background-color: rgba(0, 0, 0, 0.22);
   }
   .gp-btn:active {
     transform: none;
