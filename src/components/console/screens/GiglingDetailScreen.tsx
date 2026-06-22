@@ -1,10 +1,13 @@
 "use client";
 
 import type { Gigling } from "../../../lib/racing/types";
+import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import { StatBar } from "../race/StatBar";
+import { useUsernames } from "../../../hooks/useUsernames";
 
 interface GiglingDetailScreenProps {
   gigling: Gigling;
+  apiClient: RacingApiClient;
 }
 
 const RARITY_LABELS: Record<string, string> = {
@@ -19,12 +22,17 @@ function Stars({ count }: { count: 1 | 2 | 3 }) {
   return <span className="text-highlight">{"★".repeat(count)}</span>;
 }
 
-export function GiglingDetailScreen({ gigling }: GiglingDetailScreenProps) {
+export function GiglingDetailScreen({ gigling, apiClient }: GiglingDetailScreenProps) {
+  const usernames = useUsernames([gigling.ownerAddress], apiClient);
+  const username = gigling.ownerAddress ? usernames.get(gigling.ownerAddress.toLowerCase()) ?? null : null;
   return (
     <div className="w-full h-full flex flex-col bg-screen font-pixel overflow-hidden">
       {/* Header */}
       <div className="flex-shrink-0 border-b border-ink-muted px-3 pt-3 pb-2">
-        <div className="text-ink text-[13px] sm:text-[9px] truncate">{gigling.name}</div>
+        <div className="text-ink text-[13px] sm:text-[9px] truncate">{username ?? gigling.name}</div>
+        {username && (
+          <div className="text-ink-muted text-[9px] sm:text-[6px] truncate">{gigling.name}</div>
+        )}
         <div className="flex items-center gap-3 mt-1">
           <span className="text-[9px] sm:text-[6px] text-highlight">
             {RARITY_LABELS[gigling.rarity] ?? gigling.rarity.toUpperCase()}

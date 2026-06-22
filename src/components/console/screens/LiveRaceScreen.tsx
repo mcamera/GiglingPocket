@@ -6,6 +6,7 @@ import type { RaceSocket } from "../../../lib/racing/RaceSocket";
 import type { SfxId } from "../../../lib/sound/SoundEngine";
 import type { AnimParticipant, Gigling, RaceAnimState } from "../../../lib/racing/types";
 import { useLiveRace } from "../../../hooks/useLiveRace";
+import { useUsernames } from "../../../hooks/useUsernames";
 import { RaceTrack } from "../race/RaceTrack";
 import { ItemEventToast } from "../race/ItemEventToast";
 import { statusLabel } from "../../../lib/racing/phase";
@@ -46,6 +47,14 @@ export function LiveRaceScreen({
   showDebugLog,
 }: LiveRaceScreenProps) {
   const { race, state, socketState, items, debugLog, animState, animFetching, preRaceState } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording, pollIntervalMs });
+
+  // Map petId → owner address (from race entries) and resolve owner usernames.
+  const ownerByPetId = new Map((race?.participants ?? []).map((p) => [p.gigling.id, p.gigling.ownerAddress ?? null]));
+  const usernames = useUsernames(Array.from(ownerByPetId.values()), apiClient);
+  const playerNameFor = (petId: string): string | null => {
+    const addr = ownerByPetId.get(petId);
+    return addr ? usernames.get(addr.toLowerCase()) ?? null : null;
+  };
 
   // Synthetic animState for the pre-race starting grid (pets at position 0, no tick data yet)
   const preRaceAnimState: RaceAnimState | null = preRaceState && !animState
@@ -136,7 +145,7 @@ export function LiveRaceScreen({
           <div className="flex flex-col h-full">
             <div className="flex-shrink-0 flex items-center justify-between px-3 py-1.5 border-b border-ink-muted/30">
               <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
-                WAITING TO START
+                WAITING FOR PLAYERS
               </span>
               <span className="text-[9px] sm:text-[6px] text-ink-muted">
                 {race.participantCount}/{race.fieldSize ?? "?"} JOINED
@@ -148,22 +157,32 @@ export function LiveRaceScreen({
                   No participants yet
                 </div>
               )}
-              {race.participants.map((p, i) => (
-                <div
-                  key={p.gigling.id}
-                  className="flex items-center gap-2 px-3 py-1.5 border-b border-ink-muted/20"
-                >
-                  <span className="text-[9px] sm:text-[6px] text-ink-muted w-4 text-right shrink-0">
-                    {i + 1}
-                  </span>
-                  <span className="text-[10px] sm:text-[7px] text-ink flex-1 truncate">
-                    {p.gigling.name}
-                  </span>
-                  <span className="text-[8px] sm:text-[5px] text-ink-muted uppercase shrink-0">
-                    {p.gigling.rarity}
-                  </span>
-                </div>
-              ))}
+              {race.participants.map((p, i) => {
+                const username = playerNameFor(p.gigling.id);
+                return (
+                  <div
+                    key={p.gigling.id}
+                    className="flex items-center gap-2 px-3 py-1.5 border-b border-ink-muted/20"
+                  >
+                    <span className="text-[9px] sm:text-[6px] text-ink-muted w-4 text-right shrink-0">
+                      {i + 1}
+                    </span>
+                    <span className="flex-1 min-w-0">
+                      <span className="block text-[10px] sm:text-[7px] text-ink truncate">
+                        {username ?? p.gigling.name}
+                      </span>
+                      {username && (
+                        <span className="block text-[8px] sm:text-[5px] text-ink-muted truncate">
+                          {p.gigling.name}
+                        </span>
+                      )}
+                    </span>
+                    <span className="text-[8px] sm:text-[5px] text-ink-muted uppercase shrink-0">
+                      {p.gigling.rarity}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
             <div className="flex-shrink-0 border-t border-ink-muted/30 px-3 py-2 flex flex-col gap-1">
               {leaveError && (
@@ -212,19 +231,29 @@ export function LiveRaceScreen({
             <div className="text-[10px] sm:text-[7px] text-highlight mb-3 text-center">
               {status === "cancelled" ? "CANCELLED" : "FINAL STANDINGS"}
             </div>
-            {race.result?.standings.map((s) => (
-              <div key={s.gigling.id} className="flex items-center gap-2 py-1">
-                <span className="text-[9px] sm:text-[6px] text-ink-muted w-4 text-right">
-                  {s.rank}
-                </span>
-                <span className="text-[10px] sm:text-[7px] text-ink flex-1 truncate">
-                  {s.gigling.name}
-                </span>
-                {s.rank === 1 && (
-                  <span className="text-[9px] sm:text-[6px] text-highlight">WINNER</span>
-                )}
-              </div>
-            ))}
+            {race.result?.standings.map((s) => {
+              const username = playerNameFor(s.gigling.id);
+              return (
+                <div key={s.gigling.id} className="flex items-center gap-2 py-1">
+                  <span className="text-[9px] sm:text-[6px] text-ink-muted w-4 text-right">
+                    {s.rank}
+                  </span>
+                  <span className="flex-1 min-w-0">
+                    <span className="block text-[10px] sm:text-[7px] text-ink truncate">
+                      {username ?? s.gigling.name}
+                    </span>
+                    {username && (
+                      <span className="block text-[8px] sm:text-[5px] text-ink-muted truncate">
+                        {s.gigling.name}
+                      </span>
+                    )}
+                  </span>
+                  {s.rank === 1 && (
+                    <span className="text-[9px] sm:text-[6px] text-highlight">WINNER</span>
+                  )}
+                </div>
+              );
+            })}
             {!race.result && (
               <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
                 Results unavailable

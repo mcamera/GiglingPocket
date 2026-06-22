@@ -362,7 +362,7 @@ export function ConsoleShell() {
 
       case "gigling-detail":
         return selectedGigling ? (
-          <GiglingDetailScreen gigling={selectedGigling} />
+          <GiglingDetailScreen gigling={selectedGigling} apiClient={apiClient} />
         ) : (
           <HomeScreen focusIndex={0} />
         );
