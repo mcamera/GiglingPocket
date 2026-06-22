@@ -19,6 +19,8 @@ export interface GiglingSummary {
   name: string;
   rarity: Rarity;
   faction: string;
+  /** Owner wallet address, when the source carries it (race entries, profiles). */
+  ownerAddress?: string | null;
 }
 
 export interface StatRange {
@@ -130,6 +132,8 @@ export interface LeaderboardRow {
   gigling: GiglingSummary;
   elo: number;
   giglingId: string;
+  /** Owner's Gigaverse username (from the leaderboard entry's ownerSummary), if any. */
+  username?: string | null;
 }
 
 export interface Roster {

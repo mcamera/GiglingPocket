@@ -11,6 +11,7 @@ export interface RacingApiClient {
   getEloLeaderboard(signal?: AbortSignal): Promise<unknown>;
   getRaceTick(raceId: string, signal?: AbortSignal): Promise<unknown>;
   getRaceItems(raceId: string, signal?: AbortSignal): Promise<unknown>;
+  getAccount(address: string, signal?: AbortSignal): Promise<unknown>;
 }
 
 async function fetchJson(url: string, signal?: AbortSignal, method = "GET"): Promise<unknown> {
@@ -53,5 +54,8 @@ export class HttpRacingApiClient implements RacingApiClient {
   }
   getRaceItems(raceId: string, signal?: AbortSignal) {
     return fetchJson(paths.raceItems(raceId), signal);
+  }
+  getAccount(address: string, signal?: AbortSignal) {
+    return fetchJson(paths.account(address), signal);
   }
 }

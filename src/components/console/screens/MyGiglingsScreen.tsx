@@ -97,19 +97,25 @@ function OwnedGiglingRow({ owned, active }: { owned: OwnedGigling; active: boole
   return (
     <FocusCursor active={active}>
       <div className="px-3 py-2 border-b border-ink-muted/30">
-        {/* Name + eligibility badge */}
-        <div className="flex items-center justify-between mb-1">
-          <span className="text-[11px] sm:text-[8px] text-ink truncate">{gigling.name}</span>
+        {/* Faction · rarity · ELO (emphasis) + eligibility badge */}
+        <div className="flex items-center justify-between mb-0.5">
+          <span className="text-[11px] sm:text-[8px] text-ink truncate">
+            {gigling.hatched ? (
+              <>
+                {gigling.faction && <>{gigling.faction}<span className="text-ink-muted"> · </span></>}
+                {gigling.rarity.toUpperCase()}
+                {gigling.elo != null && <><span className="text-ink-muted"> · </span>ELO {gigling.elo}</>}
+              </>
+            ) : (
+              "EGG"
+            )}
+          </span>
           <span className={`text-[9px] sm:text-[6px] flex-shrink-0 ml-2 ${ELIGIBILITY_COLOR[eligibility.kind]}`}>
             {ELIGIBILITY_LABEL[eligibility.kind]}
           </span>
         </div>
-        {/* Rarity / faction / ELO */}
-        <div className="text-[9px] sm:text-[6px] text-ink-muted mb-1.5">
-          {gigling.hatched ? gigling.rarity.toUpperCase() : "EGG"}
-          {gigling.faction && gigling.hatched && <span className="ml-2">{gigling.faction}</span>}
-          {gigling.elo != null && <span className="ml-2">ELO {gigling.elo}</span>}
-        </div>
+        {/* Gigling code (de-emphasised) */}
+        <div className="text-[9px] sm:text-[6px] text-ink-muted mb-1.5 truncate">{gigling.name}</div>
         {/* Stat reveals (0–10): each race progressively reveals the gigling's hidden stats */}
         {gigling.hatched && (gigling.stats.start > 0 || gigling.stats.speed > 0 || gigling.stats.stamina > 0 || gigling.stats.finish > 0) && (
           <div className="space-y-0.5">

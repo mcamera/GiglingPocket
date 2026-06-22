@@ -4,16 +4,28 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { RacingApiClient } from "../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../lib/racing/RaceSocket";
 import type { ConnectionState } from "../lib/racing/RaceSocket";
-import type { AnimParticipant, ItemEvent, PreRaceState, Race, RaceAnimState, Rarity, TrackSegment } from "../lib/racing/types";
-import { toItemEvent, toRace } from "../lib/racing/mappers";
+import type { AnimParticipant, GiglingSummary, ItemEvent, PreRaceState, Race, RaceAnimState, Rarity, TrackSegment } from "../lib/racing/types";
+import { toGiglingSummary, toItemEvent, toRace } from "../lib/racing/mappers";
+import { factionName } from "../lib/racing/faction";
 
 type LiveRaceState = "loading" | "ready" | "error";
 
 export interface DebugEntry { ts: string; msg: string }
 
-// ── Race recorder (dev only) ──────────────────────────────────────────────────
-// Records every REST response and socket event to recordings/race-{id}-{ts}.jsonl
-// so races can be replayed without consuming daily race limits.
+// ── Race recorder (dev only, OFF by default) ──────────────────────────────────
+// Records every REST response and socket event to recordings/race-{id}-{ts}/
+// so races can be replayed at /dev/replay without consuming daily race limits.
+//
+// HOW TO ENABLE: recording is disabled by default. To turn it on, add this to
+// `.env.local` (dev only — it never records in production):
+//
+//     NEXT_PUBLIC_RACE_RECORDING=1
+//
+// Then restart `npm run dev`, watch a race, and replay it at /dev/replay.
+// Leave it unset (or 0) for normal use so live races don't write files.
+const RACE_RECORDING_ENABLED =
+  process.env.NODE_ENV === "development" &&
+  process.env.NEXT_PUBLIC_RACE_RECORDING === "1";
 
 type RecordedEvent =
   | { type: "poll";             url: string;  data: unknown }
@@ -25,7 +37,7 @@ type RecordedEvent =
   | { type: "socket-state";     state: string };
 
 function makeRecorder(raceId: string) {
-  if (process.env.NODE_ENV !== "development") return null;
+  if (!RACE_RECORDING_ENABLED) return null;
   const session = `race-${raceId}-${Date.now()}`;
   let seq = 0;
   let dropped = 0;
@@ -218,6 +230,7 @@ export function useLiveRace(
     let ticksBuffer: RawFrame[] = [];
     let fetchDone = false;
     let animStarted = false;
+    let raceBeginsAtMs = 0; // epoch ms the race started running (from /tick); 0 = unknown
 
     // Renders a single animation frame from the current buffer
     function renderFrame(idx: number) {
@@ -245,13 +258,22 @@ export function useLiveRace(
       setAnimState({ participants, segments: currentSegments, trackLengthM: currentTrackLength, tick: safeIdx, totalTicks: ticksBuffer.length, done: isDone });
     }
 
-    // Starts the animation interval — called once when first ticks arrive
+    // Starts the animation interval — called once when first ticks arrive.
+    // For a LIVE race (not a finished replay), jump straight to the real-time
+    // position so spectators tuning in mid-race see it where it actually is,
+    // rather than replaying from the start. Replays (first batch already
+    // finished) play from tick 0.
     function startAnimLoop() {
       animStarted = true;
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setAnimFetching(false);
-      animTickIdxRef.current = 0;
-      renderFrame(0);
+      let startIdx = 0;
+      if (!fetchDone && raceBeginsAtMs > 0) {
+        const liveTick = Math.floor((Date.now() - raceBeginsAtMs) / msPerTick);
+        startIdx = Math.max(0, Math.min(liveTick, ticksBuffer.length - 1));
+      }
+      animTickIdxRef.current = startIdx;
+      renderFrame(startIdx);
 
       if (animIntervalRef.current) clearInterval(animIntervalRef.current);
       animIntervalRef.current = setInterval(() => {
@@ -289,6 +311,9 @@ export function useLiveRace(
         const config = raceResult.config as Record<string, unknown>;
         trackLengthM = Number(config?.trackLength ?? 500);
         msPerTick = Number(config?.secondsPerTick ?? 0.1) * 1000;
+        // Epoch ms the race began running — used to start a live race at its
+        // real-time position rather than from tick 0.
+        if (typeof d.raceBeginsAt === "number") raceBeginsAtMs = d.raceBeginsAt;
 
         const rawPets = ((raceResult.pets as unknown[]) ?? []) as RawPet[];
         if (rawPets.length > 0) {
@@ -338,7 +363,7 @@ export function useLiveRace(
                         id: String(petId),
                         name: `Gigling #${petId}`,
                         rarity: RARITY_MAP[pet?.rarity ?? 0] ?? ("uncommon" as Rarity),
-                        faction: String(pet?.factionId ?? ""),
+                        faction: factionName(pet?.factionId),
                       },
                     };
                   }),
@@ -399,41 +424,49 @@ export function useLiveRace(
   const profileFetchedRef = useRef(false);
   useEffect(() => {
     if (race?.status !== "resolved" || !race.result || profileFetchedRef.current) return;
-    const placeholderIds = race.result.standings
-      .filter((s) => s.gigling.name.startsWith("Gigling #"))
+    // Standings built from the poll's finalRanking carry placeholder name/rarity and
+    // an empty faction. Enrich from full profiles (name, rarity, faction).
+    const idsToEnrich = race.result.standings
+      .filter((s) => s.gigling.name.startsWith("Gigling #") || !s.gigling.faction)
       .map((s) => s.gigling.id);
-    if (placeholderIds.length === 0) return;
+    if (idsToEnrich.length === 0) return;
     profileFetchedRef.current = true;
     let cancelled = false;
-    apiClient.getPetProfiles(placeholderIds).then((raw) => {
+    apiClient.getPetProfiles(idsToEnrich).then((raw) => {
       if (cancelled) return;
       const r = raw as Record<string, unknown> | null;
       const list = Array.isArray(raw) ? raw : ((r?.pets ?? r?.data ?? r?.profiles) as unknown[] | undefined);
       if (!Array.isArray(list)) return;
-      const nameById = new Map<string, string>();
+      const byId = new Map<string, GiglingSummary>();
       for (const p of list) {
-        const profile = p as Record<string, unknown>;
-        const id = String(profile.id ?? profile.petId ?? profile.tokenId ?? "");
-        const name = String(profile.name ?? profile.petName ?? "");
-        if (id && name) nameById.set(id, name);
+        const summary = toGiglingSummary(p);
+        if (summary.id && summary.id !== "unknown") byId.set(summary.id, summary);
       }
-      if (nameById.size === 0) return;
+      if (byId.size === 0) return;
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setRace((prev) => {
         if (!prev?.result) return prev;
         return {
           ...prev,
           result: {
-            standings: prev.result.standings.map((s) => ({
-              ...s,
-              gigling: nameById.has(s.gigling.id)
-                ? { ...s.gigling, name: nameById.get(s.gigling.id)! }
-                : s.gigling,
-            })),
+            standings: prev.result.standings.map((s) => {
+              const e = byId.get(s.gigling.id);
+              if (!e) return s;
+              return {
+                ...s,
+                gigling: {
+                  ...s.gigling,
+                  name: e.name,
+                  rarity: e.rarity,
+                  faction: e.faction,
+                  ownerAddress: e.ownerAddress ?? s.gigling.ownerAddress,
+                },
+              };
+            }),
           },
         };
       });
-    }).catch(() => { /* keep placeholder names */ });
+    }).catch(() => { /* keep placeholders */ });
     return () => { cancelled = true; };
   }, [race?.status, race?.result, apiClient]);
 

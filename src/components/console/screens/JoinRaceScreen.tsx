@@ -211,8 +211,8 @@ export function JoinRaceScreen({
                   </div>
                   <div className={`grid grid-cols-[auto_1fr_1fr] text-[9px] sm:text-[6px] text-ink-muted ${!modalOpen && i === focusIndex ? "divide-x-2 divide-highlight/70" : "divide-x divide-ink-muted/30"}`}>
                     <span className="px-2 py-1 whitespace-nowrap">{race.participantCount ?? 0}/{race.fieldSize ?? "?"} players</span>
-                    <span className="px-2 py-1 whitespace-nowrap overflow-hidden">{race.entryFeeWei != null && race.entryFeeWei > 0n ? formatEth(race.entryFeeWei) : "FREE"} fee</span>
-                    <span className="px-2 py-1 whitespace-nowrap overflow-hidden">{race.poolWei != null && race.poolWei > 0n ? `${formatEth(race.poolWei)} pool` : "no pool"}</span>
+                    <span className="px-2 py-1 whitespace-nowrap overflow-hidden">fee: {race.entryFeeWei != null && race.entryFeeWei > 0n ? formatEth(race.entryFeeWei) : "FREE"}</span>
+                    <span className="px-2 py-1 whitespace-nowrap overflow-hidden">pool: {race.poolWei != null && race.poolWei > 0n ? formatEth(race.poolWei) : "—"}</span>
                   </div>
                 </div>
               </button>
@@ -238,8 +238,8 @@ export function JoinRaceScreen({
               </div>
               <div className="flex gap-3 mt-1.5 text-[9px] sm:text-[6px] text-ink-muted">
                 <span className="whitespace-nowrap">{selectedRace.participantCount ?? 0}/{selectedRace.fieldSize ?? "?"} players</span>
-                <span className="whitespace-nowrap">{selectedRace.entryFeeWei != null && selectedRace.entryFeeWei > 0n ? formatEth(selectedRace.entryFeeWei) : "FREE"} fee</span>
-                <span className="whitespace-nowrap">{estimatedPayout != null && estimatedPayout > 0n ? `~${formatEth(estimatedPayout)} 1st` : "no pool"}</span>
+                <span className="whitespace-nowrap">fee: {selectedRace.entryFeeWei != null && selectedRace.entryFeeWei > 0n ? formatEth(selectedRace.entryFeeWei) : "FREE"}</span>
+                <span className="whitespace-nowrap">{estimatedPayout != null && estimatedPayout > 0n ? `1st: ~${formatEth(estimatedPayout)}` : "no pool"}</span>
               </div>
             </div>
 

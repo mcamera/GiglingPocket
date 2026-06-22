@@ -36,13 +36,13 @@ const raceSocket = new GigaSocketRaceSocket();
 
 const HOME_DESTINATIONS = MENU_ENTRIES.map((e) => e.destination);
 
-const SPECTATOR_DESTINATIONS: ScreenId[] = ["race-list", "roster", "leaderboard"];
+const SPECTATOR_DESTINATIONS: ScreenId[] = ["race-list", "replay-list", "roster", "leaderboard"];
 const PLAYER_DESTINATIONS: ScreenId[] = ["my-giglings", "join-race", "claims"];
 
 function screenDefaults(screen: ScreenId): Pick<NavState, "focusCount" | "destinations"> {
   if (screen === "home") return { focusCount: MENU_ENTRIES.length, destinations: HOME_DESTINATIONS };
   if (screen === "settings") return { focusCount: 3, destinations: [] };
-  if (screen === "spectator-menu") return { focusCount: 3, destinations: SPECTATOR_DESTINATIONS };
+  if (screen === "spectator-menu") return { focusCount: SPECTATOR_DESTINATIONS.length, destinations: SPECTATOR_DESTINATIONS };
   if (screen === "player-menu") return { focusCount: 3, destinations: PLAYER_DESTINATIONS };
   return { focusCount: 1, destinations: [] };
 }
@@ -153,7 +153,7 @@ export function ConsoleShell() {
         }
       }
 
-      if (screen === "race-list" && intent === "A") {
+      if ((screen === "race-list" || screen === "replay-list") && intent === "A") {
         const raceId = raceIdsRef.current[focusIndex];
         if (raceId) {
           setSelectedRaceId(raceId);
@@ -218,7 +218,7 @@ export function ConsoleShell() {
   // unchanged-count guards also make the setState a no-op when nothing changed.
   const handleRaceListFocusCountChange = useCallback((count: number) => {
     setNavState((prev) =>
-      prev.screen === "race-list" && prev.focusCount !== count
+      (prev.screen === "race-list" || prev.screen === "replay-list") && prev.focusCount !== count
         ? { ...prev, focusCount: count }
         : prev,
     );
@@ -316,28 +316,32 @@ export function ConsoleShell() {
         return <SpectatorMenuScreen focusIndex={navState.focusIndex} onSelect={selectMenuItem} />;
 
       case "race-list":
+      case "replay-list": {
+        const selectRace = (raceId: string) => {
+          setSelectedRaceId(raceId);
+          play("confirm");
+          setNavState((prev) => ({
+            ...prev,
+            screen: "live-race",
+            stack: [...prev.stack, prev.screen],
+            savedFoci: [...prev.savedFoci, prev.focusIndex],
+            focusIndex: 0,
+            focusCount: 1,
+            destinations: [],
+          }));
+        };
         return (
           <RaceListScreen
             focusIndex={navState.focusIndex}
             apiClient={apiClient}
             socket={raceSocket}
+            mode={navState.screen === "replay-list" ? "replays" : "live"}
             onFocusCountChange={handleRaceListFocusCountChange}
             onRaceIdsChange={handleRaceIdsChange}
-            onSelectRace={(raceId) => {
-              setSelectedRaceId(raceId);
-              play("confirm");
-              setNavState((prev) => ({
-                ...prev,
-                screen: "live-race",
-                stack: [...prev.stack, prev.screen],
-                savedFoci: [...prev.savedFoci, prev.focusIndex],
-                focusIndex: 0,
-                focusCount: 1,
-                destinations: [],
-              }));
-            }}
+            onSelectRace={selectRace}
           />
         );
+      }
 
       case "roster":
         return (
@@ -362,7 +366,7 @@ export function ConsoleShell() {
 
       case "gigling-detail":
         return selectedGigling ? (
-          <GiglingDetailScreen gigling={selectedGigling} />
+          <GiglingDetailScreen gigling={selectedGigling} apiClient={apiClient} />
         ) : (
           <HomeScreen focusIndex={0} />
         );

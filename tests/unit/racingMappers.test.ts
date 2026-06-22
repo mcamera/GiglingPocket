@@ -4,7 +4,7 @@ import { toGigling, toGiglingSummary, toItemEvent, toRace } from "../../src/lib/
 describe("toGiglingSummary", () => {
   it("maps known fields", () => {
     const g = toGiglingSummary({ id: "p1", name: "Sparky", rarity: "rare", faction: "Fire" });
-    expect(g).toEqual({ id: "p1", name: "Sparky", rarity: "rare", faction: "Fire" });
+    expect(g).toEqual({ id: "p1", name: "Sparky", rarity: "rare", faction: "Fire", ownerAddress: null });
   });
   it("falls back to Gigling #id for missing name", () => {
     const g = toGiglingSummary({ id: "abc123xyz" });

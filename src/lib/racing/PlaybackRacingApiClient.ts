@@ -42,4 +42,5 @@ export class PlaybackRacingApiClient implements RacingApiClient {
   async getGiglingStats(): Promise<unknown> { return {}; }
   async getEloLeaderboard(): Promise<unknown> { return { rankings: [] }; }
   async getRaceItems(): Promise<unknown> { return { items: [] }; }
+  async getAccount(): Promise<unknown> { return {}; }
 }

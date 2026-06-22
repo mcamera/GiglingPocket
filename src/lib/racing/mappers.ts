@@ -143,6 +143,7 @@ export function toGiglingSummary(raw: unknown): GiglingSummary {
     rarity: toRarity(r.rarityName ?? r.rarity ?? r.rarityTier),
     // giglingracing.com: factionName is a string, faction is a number
     faction: str(typeof r.faction === "string" ? r.faction : (r.factionName ?? r.faction)),
+    ownerAddress: r.ownerAddress != null ? str(r.ownerAddress) : null,
   };
 }
 

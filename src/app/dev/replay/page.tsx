@@ -91,7 +91,8 @@ export default function ReplayPage() {
   return (
     <div className="min-h-screen bg-screen p-6 font-pixel">
       <h1 className="text-[12px] text-highlight mb-1">RACE REPLAY</h1>
-      <p className="text-[9px] text-ink-muted mb-6">dev only — replays recorded sessions without spending race limits</p>
+      <p className="text-[9px] text-ink-muted mb-1">dev only — replays recorded sessions without spending race limits</p>
+      <p className="text-[8px] text-ink-muted mb-6">recording is OFF by default — set <code>NEXT_PUBLIC_RACE_RECORDING=1</code> in <code>.env.local</code> and restart dev to capture races</p>
 
       {error && (
         <p className="text-[9px] text-red-400 mb-4">{error}</p>

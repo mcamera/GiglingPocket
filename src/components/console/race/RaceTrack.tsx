@@ -1,16 +1,7 @@
 "use client";
 
 import type { AnimParticipant, RaceAnimState, RaceParticipant } from "../../../lib/racing/types";
-
-const FACTION_COLORS: Record<number, string> = {
-  1: "#7c3aed", 2: "#1d4ed8", 3: "#0f766e", 4: "#b45309",
-  5: "#15803d", 6: "#be185d", 7: "#c2410c", 8: "#4f46e5",
-};
-
-const FACTION_NAMES: Record<number, string> = {
-  1: "Crusader", 2: "Overseer", 3: "Athena", 4: "Archon",
-  5: "Foxglove", 6: "Summoner", 7: "Chobo", 8: "Gigus",
-};
+import { FACTION_COLORS, FACTION_NAMES } from "../../../lib/racing/faction";
 
 // px, diameter of the pet dot on the lane
 const DOT = 7;
@@ -20,6 +11,8 @@ interface RaceTrackProps {
   animState?: RaceAnimState | null;
   knownNames?: Map<string, string>;
   playerPetId?: string | null;
+  /** Watching an already-resolved race → label the run "REPLAYING". */
+  isReplay?: boolean;
 }
 
 const RANK_TOP = -9; // px above the lane center where the rank label sits
@@ -119,25 +112,22 @@ function AnimLane({
   );
 }
 
-export function RaceTrack({ participants, animState, knownNames, playerPetId }: RaceTrackProps) {
+export function RaceTrack({ participants, animState, knownNames, playerPetId, isReplay }: RaceTrackProps) {
   // ── Animated mode ──────────────────────────────────────────────────────────
   if (animState && animState.participants.length > 0) {
     // Sort by slot (lobby join order — slot 0 = first to join, never reorders by rank)
     const sorted = [...animState.participants].sort((a, b) => a.slot - b.slot);
-    const { segments, trackLengthM, tick, totalTicks } = animState;
+    const { segments, trackLengthM, totalTicks } = animState;
     const isPreRace = totalTicks === 0;
+    const runningLabel = isReplay ? "REPLAYING" : "RACE IN PROGRESS";
 
     return (
       <div className="flex flex-col h-full overflow-hidden">
-        {/* status + tick counter */}
+        {/* status */}
         <div className="flex-shrink-0 flex items-center justify-between px-2 pt-1.5 pb-0.5">
-          {isPreRace
-            ? <span className="font-pixel motion-safe:animate-pulse" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>QUEUING…</span>
-            : <>
-                <span className="font-pixel" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>RACE IN PROGRESS</span>
-                <span className="font-pixel" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>{tick}/{totalTicks}</span>
-              </>
-          }
+          <span className="font-pixel motion-safe:animate-pulse" style={{ fontSize: 7, color: "var(--color-ink-muted)" }}>
+            {isPreRace ? "WAITING TO START" : runningLabel}
+          </span>
         </div>
 
         {/* faction segment bar — aligned with the lane track area */}

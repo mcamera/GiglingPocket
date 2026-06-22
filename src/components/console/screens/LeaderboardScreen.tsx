@@ -26,8 +26,14 @@ export function LeaderboardScreen({ focusIndex, apiClient, onSelectGigling }: Le
     abortRef.current = ctrl;
     setFetchingId(giglingId);
     try {
-      const raw = await apiClient.getGiglingStats(giglingId, ctrl.signal);
-      const gigling = toGigling(raw as Record<string, unknown>);
+      // Use the full profile endpoint (name, rarity, faction, racePublic stats) —
+      // the same source the roster uses. /pets/{id}/stats returns a { success, stats }
+      // envelope toGigling can't read, which produced the "#unknown / all-zero" detail.
+      const raw = await apiClient.getPetProfiles([giglingId], ctrl.signal);
+      const r = raw as Record<string, unknown> | null;
+      const list = Array.isArray(raw) ? raw : ((r?.pets ?? r?.data ?? r?.profiles) as unknown[] | undefined);
+      const profile = Array.isArray(list) ? list[0] : raw;
+      const gigling = toGigling(profile as Record<string, unknown>);
       onSelectGigling(gigling);
     } catch {
       // ignore
@@ -92,6 +98,7 @@ export function LeaderboardScreen({ focusIndex, apiClient, onSelectGigling }: Le
                       active={i === focusIndex}
                       elo={row.elo}
                       rank={row.rank}
+                      playerName={row.username}
                     />
                   </div>
                 </button>

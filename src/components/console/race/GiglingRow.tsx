@@ -7,6 +7,9 @@ interface GiglingRowProps {
   active?: boolean;
   rank?: number;
   elo?: number;
+  /** When set (e.g. leaderboard), the player's username is the prominent title
+   *  and the gigling code drops to the secondary line. */
+  playerName?: string | null;
 }
 
 const RARITY_COLOR: Record<string, string> = {
@@ -17,7 +20,8 @@ const RARITY_COLOR: Record<string, string> = {
   giga: "text-highlight",
 };
 
-export function GiglingRow({ gigling, active = false, rank, elo }: GiglingRowProps) {
+export function GiglingRow({ gigling, active = false, rank, elo, playerName }: GiglingRowProps) {
+  const title = playerName ?? gigling.name;
   return (
     <div
       className={`flex items-center gap-2 px-2 py-1 font-pixel ${active ? "bg-highlight/10" : ""}`}
@@ -29,8 +33,9 @@ export function GiglingRow({ gigling, active = false, rank, elo }: GiglingRowPro
         </span>
       )}
       <div className="flex-1 min-w-0">
-        <div className="text-[11px] sm:text-[8px] text-ink truncate">{gigling.name}</div>
+        <div className="text-[11px] sm:text-[8px] text-ink truncate">{title}</div>
         <div className="text-[9px] sm:text-[6px] text-ink-muted truncate">
+          {playerName && <span className="mr-2">{gigling.name}</span>}
           <span className={RARITY_COLOR[gigling.rarity] ?? "text-ink-muted"}>
             {gigling.rarity.toUpperCase()}
           </span>
