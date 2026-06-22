@@ -56,9 +56,11 @@
   --skin-select: url("/skins/gbc/btn-select.png");
 }
 
-/* gbc: highlight (Mario red) is used for titles — bold + dark pixel outline
-   so it stays legible on the blue screen */
-[data-theme="gbc"] .text-highlight {
+/* gbc: highlight (Mario red) titles get bold + a dark pixel outline so they
+   stay legible on the blue screen. Scoped to title elements only (highlight +
+   tracking-widest) so inline uses — rarity (e.g. GIGA), ELO, arrows, values —
+   keep their plain look. */
+[data-theme="gbc"] .text-highlight.tracking-widest {
   font-weight: 700;
   text-shadow:
     -1px -1px 0 #1a1228,
