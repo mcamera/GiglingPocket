@@ -39,11 +39,11 @@ const SCREEN: CSSProperties = { left: "10.5%", top: "7.5%", width: "79%", height
 // images are trimmed tight to content, so they seat correctly in the wells.
 type Ctrl = { cx: number; cy: number; w: number };
 const CTRL: Record<string, Ctrl> = {
-  dpad: { cx: 20.7, cy: 81.1, w: 26 },
-  b: { cx: 65.5, cy: 81, w: 17 },
-  a: { cx: 85.5, cy: 81, w: 17 },
-  select: { cx: 40.4, cy: 92.9, w: 15 },
-  start: { cx: 55.1, cy: 93.1, w: 15 },
+  dpad: { cx: 21.1, cy: 81.4, w: 26 },
+  b: { cx: 65.7, cy: 82.7, w: 13.5 },
+  a: { cx: 84.1, cy: 80.0, w: 13.5 },
+  select: { cx: 40.8, cy: 93.4, w: 12 },
+  start: { cx: 58.8, cy: 93.4, w: 12 },
 };
 function centerStyle(c: Ctrl): CSSProperties {
   return { left: `${c.cx}%`, top: `${c.cy}%`, width: `${c.w}%`, transform: "translate(-50%, -50%)" };
