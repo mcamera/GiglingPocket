@@ -24,7 +24,9 @@ boundary so Spectator mode keeps working with no wallet, no login, and no transa
 no private keys or secrets persisted by the app.
 **Testing**: Vitest with named fake classes for external I/O (chain client, wallet session,
 REST). Cover non-UI logic only: eligibility rules, payout math, claim aggregation, chain client
-request shaping. UI screens not required to have tests.
+request shaping. UI screens not required to have tests. Exception: the live-race tick stream in
+`useLiveRace` is hook-tested with `@testing-library/react` `renderHook` (real timers + a fast
+`pollIntervalMs`) because its self-healing loop is behaviour we must lock against regression.
 **Target Platform**: Installable PWA hosted on Vercel; modern mobile/desktop browsers.
 **Project Type**: Single Next.js web application (extends existing `src/` tree).
 **Performance Goals**: 60 fps console UI; connect → roster visible < 30s (excluding wallet

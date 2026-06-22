@@ -139,9 +139,40 @@ lists each reward; claiming one removes it and drops the badge; failed claim lea
 
 - [X] T032 [P] Verify SFX + D-pad nav + chassis identity on all four new screens (FR-019)
 - [X] T033 Confirm read/write separation: with no wallet, boot + Spectator load zero wallet/chain code (Principle II hard gate — PlayerSection dynamically imported via next/dynamic)
-- [X] T034 Run `npm test && npm run lint && npm run build` — all green (128 tests, 0 errors, build OK)
+- [X] T034 Run `npm test && npm run lint && npm run build` — all green (132 tests, 0 errors, build OK)
 - [X] T035 Run quickstart.md manual verification (US1/US2/US3 scenarios) on real Gigaverse data
 - [X] T036 Open PR to `main`: title `feat(003): player mode — wallet + join/claim`, body references this tasks.md (final task; feature is not done until merged) — PR #3
+
+---
+
+## Phase 7: Live-Race Streaming Hardening (post-review)
+
+**Purpose**: Post-PR fixes uncovered while watching real races against the live
+Gigaverse game. The live race viewer streams the offchain simulation via the
+`POST /race/{raceId}/tick` endpoint (growing tick batches) and replays it
+client-side. A dev-only recorder/replay harness (`/dev/replay`, `recordings/`)
+was added to reproduce races offline without spending daily race limits.
+
+- [X] T037 Race recorder + replay harness: capture every poll/tick/socket event to
+  `recordings/<session>/` (`/api/race-record`) and replay via `/dev/replay`
+  (`PlaybackRacingApiClient`/`PlaybackRaceSocket`); replay skips the lobby and uses a
+  faster poll cadence
+- [X] T038 Race UI: hide rank labels during QUEUING (order is unknown pre-race), add a
+  "▶ YOU" marker on the player's own gigling, and order lanes by lobby join order
+  (`RaceTrack.tsx`, `LiveRaceScreen.tsx`)
+- [X] T039 Fix self-healing tick stream in `src/hooks/useLiveRace.ts`: the poll loop
+  now reschedules itself in `finally` after every attempt (success, empty, or error)
+  so a single transient `/tick` failure can no longer kill streaming. Stream runs once
+  per race (derived `shouldStream`) and is not torn down on resolving→resolved —
+  removing the restart-from-zero and blank-QUEUING regressions. Recover from
+  background-tab timer suspension on `visibilitychange`. (Root cause confirmed from a
+  recording showing an 87s window with zero `/tick` fetches mid-race.)
+- [X] T040 Fix build-blocking type errors (`ViemPetRacingClient` Transfer-event cast,
+  `claims.test` partial-mock cast) and add `onAnyEvent` to the `RaceSocket` interface
+- [X] T041 Add regression tests in `tests/unit/useLiveRace.test.ts` (renderHook): self-
+  healing loop, animation starts during resolving, no restart-from-zero, pre-race
+  QUEUING grid during setup. Pin behaviour per the constitution's test-stability rule
+- [X] T042 Amend constitution to v1.2.0 — "Test stability (regression locks)" rule
 
 ---
 
