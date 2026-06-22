@@ -230,6 +230,7 @@ export function useLiveRace(
     let ticksBuffer: RawFrame[] = [];
     let fetchDone = false;
     let animStarted = false;
+    let raceBeginsAtMs = 0; // epoch ms the race started running (from /tick); 0 = unknown
 
     // Renders a single animation frame from the current buffer
     function renderFrame(idx: number) {
@@ -257,13 +258,22 @@ export function useLiveRace(
       setAnimState({ participants, segments: currentSegments, trackLengthM: currentTrackLength, tick: safeIdx, totalTicks: ticksBuffer.length, done: isDone });
     }
 
-    // Starts the animation interval — called once when first ticks arrive
+    // Starts the animation interval — called once when first ticks arrive.
+    // For a LIVE race (not a finished replay), jump straight to the real-time
+    // position so spectators tuning in mid-race see it where it actually is,
+    // rather than replaying from the start. Replays (first batch already
+    // finished) play from tick 0.
     function startAnimLoop() {
       animStarted = true;
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setAnimFetching(false);
-      animTickIdxRef.current = 0;
-      renderFrame(0);
+      let startIdx = 0;
+      if (!fetchDone && raceBeginsAtMs > 0) {
+        const liveTick = Math.floor((Date.now() - raceBeginsAtMs) / msPerTick);
+        startIdx = Math.max(0, Math.min(liveTick, ticksBuffer.length - 1));
+      }
+      animTickIdxRef.current = startIdx;
+      renderFrame(startIdx);
 
       if (animIntervalRef.current) clearInterval(animIntervalRef.current);
       animIntervalRef.current = setInterval(() => {
@@ -301,6 +311,9 @@ export function useLiveRace(
         const config = raceResult.config as Record<string, unknown>;
         trackLengthM = Number(config?.trackLength ?? 500);
         msPerTick = Number(config?.secondsPerTick ?? 0.1) * 1000;
+        // Epoch ms the race began running — used to start a live race at its
+        // real-time position rather than from tick 0.
+        if (typeof d.raceBeginsAt === "number") raceBeginsAtMs = d.raceBeginsAt;
 
         const rawPets = ((raceResult.pets as unknown[]) ?? []) as RawPet[];
         if (rawPets.length > 0) {

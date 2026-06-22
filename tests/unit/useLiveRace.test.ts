@@ -34,8 +34,9 @@ function racePoll(phase: number) {
   return { id: RACE_ID, raceId: RACE_ID, phase, racePets: [{ petId: 1 }, { petId: 2 }] };
 }
 
-/** A POST /tick response carrying `nTicks` frames; `finished` flips on the last batch. */
-function tickResponse(nTicks: number, finished: boolean) {
+/** A POST /tick response carrying `nTicks` frames; `finished` flips on the last batch.
+ *  `raceBeginsAt` (epoch ms) lets a test simulate a live race already in progress. */
+function tickResponse(nTicks: number, finished: boolean, raceBeginsAt?: number) {
   const pets = [
     { id: 1, color: "#f00", factionId: 0, rarity: 0, finishedAtTick: finished ? nTicks - 1 : null, finalRank: finished ? 1 : null },
     { id: 2, color: "#00f", factionId: 0, rarity: 0, finishedAtTick: finished ? nTicks - 1 : null, finalRank: finished ? 2 : null },
@@ -51,6 +52,7 @@ function tickResponse(nTicks: number, finished: boolean) {
       raceId: RACE_ID,
       phase: finished ? 3 : 2,
       finished,
+      ...(raceBeginsAt != null ? { raceBeginsAt } : {}),
       finalRanking: finished ? [1, 2] : [],
       raceResult: {
         config: { trackLength: 500, secondsPerTick: 0.01 }, // → msPerTick = 10 (fast anim)
@@ -178,6 +180,39 @@ describe("useLiveRace tick streaming", () => {
     expect(result.current.animFetching).toBe(true);
     expect(result.current.preRaceState!.pets).toHaveLength(2);
     expect(result.current.animState).toBeNull();
+
+    unmount();
+  });
+
+  it("tunes a live in-progress race in at its real-time position, not tick 0", async () => {
+    // Live race (not finished) that began long ago → the animation should jump to
+    // the real-time (clamped-to-end) position instead of replaying from the start.
+    const getRaceTick = vi.fn().mockResolvedValue(tickResponse(20, false, Date.now() - 100_000));
+    const api = makeApiClient({ getRace: vi.fn().mockResolvedValue(racePoll(2)), getRaceTick });
+
+    const socket = makeSocket();
+    const { result, unmount } = renderHook(() => useLiveRace(RACE_ID, api, socket, FAST));
+
+    await waitFor(() => expect(result.current.animState).not.toBeNull(), { timeout: 4000 });
+    // Started far from tick 0 (caught up to the live position).
+    expect(result.current.animState!.tick).toBeGreaterThan(10);
+
+    unmount();
+  });
+
+  it("replays a finished race from the start even with an old raceBeginsAt", async () => {
+    // A resolved race (finished) opened as a replay must play from the beginning,
+    // not snap to the finished end. 60 ticks × 10ms ≈ 600ms of playback, so when
+    // animState first appears it is still mid-run (done=false). A wrongly applied
+    // live catch-up would land on the last frame with done=true immediately.
+    const getRaceTick = vi.fn().mockResolvedValue(tickResponse(60, true, Date.now() - 100_000));
+    const api = makeApiClient({ getRace: vi.fn().mockResolvedValue(racePoll(3)), getRaceTick });
+
+    const socket = makeSocket();
+    const { result, unmount } = renderHook(() => useLiveRace(RACE_ID, api, socket, FAST));
+
+    await waitFor(() => expect(result.current.animState).not.toBeNull(), { timeout: 4000 });
+    expect(result.current.animState!.done).toBe(false);
 
     unmount();
   });
