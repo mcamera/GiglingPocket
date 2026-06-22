@@ -52,7 +52,7 @@ export function LeaderboardScreen({ focusIndex, apiClient, onSelectGigling }: Le
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         {state === "loading" && (
           <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
             LOADING…

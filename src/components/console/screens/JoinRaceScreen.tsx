@@ -179,7 +179,7 @@ export function JoinRaceScreen({
       <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted">
         <div className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest">Open Races</div>
       </div>
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         {raceListState === "loading" && (
           <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
             LOADING…

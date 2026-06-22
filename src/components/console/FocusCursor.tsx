@@ -15,7 +15,7 @@ export function FocusCursor({ children, active }: FocusCursorProps) {
       >
         ▶
       </span>
-      <div className={`flex-1 ${active ? "text-ink" : "text-ink-muted"}`}>{children}</div>
+      <div className={`flex-1 min-w-0 ${active ? "text-ink" : "text-ink-muted"}`}>{children}</div>
     </div>
   );
 }

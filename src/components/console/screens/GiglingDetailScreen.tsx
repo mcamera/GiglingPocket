@@ -58,7 +58,7 @@ export function GiglingDetailScreen({ gigling, apiClient }: GiglingDetailScreenP
       </div>
 
       {/* Traits + track preference */}
-      <div className="flex-1 px-3 pt-3 overflow-y-auto">
+      <div className="flex-1 px-3 pt-3 min-h-0 overflow-y-auto overflow-x-hidden">
         {gigling.trackPreference && (
           <div className="mb-3">
             <div className="text-[12px] sm:text-[7px] text-ink-muted uppercase mb-1">Track</div>

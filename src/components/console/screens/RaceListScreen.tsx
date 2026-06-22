@@ -49,7 +49,7 @@ export function RaceListScreen({
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         {state === "loading" && (
           <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted">
             TUNING IN…

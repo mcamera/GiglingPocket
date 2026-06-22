@@ -44,14 +44,14 @@ export function MyGiglingsScreen({
   }, [giglings.length, onFocusCountChange]);
 
   return (
-    <div className="w-full h-full flex flex-col bg-screen font-pixel">
+    <div className="w-full h-full flex flex-col bg-screen font-pixel overflow-hidden">
       <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted">
         <div className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest">
           My Giglings
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
         {(state === "idle" || state === "loading") && (
           <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
             LOADING…
@@ -98,8 +98,8 @@ function OwnedGiglingRow({ owned, active }: { owned: OwnedGigling; active: boole
     <FocusCursor active={active}>
       <div className="px-3 py-2 border-b border-ink-muted/30">
         {/* Faction · rarity · ELO (emphasis) + eligibility badge */}
-        <div className="flex items-center justify-between mb-0.5">
-          <span className="text-[14px] sm:text-[10px] text-ink truncate">
+        <div className="flex items-center justify-between mb-0.5 min-w-0">
+          <span className="text-[14px] sm:text-[10px] text-ink truncate min-w-0">
             {gigling.hatched ? (
               <>
                 {gigling.faction && <>{gigling.faction}<span className="text-ink-muted"> · </span></>}
