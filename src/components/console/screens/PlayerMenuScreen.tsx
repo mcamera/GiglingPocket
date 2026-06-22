@@ -42,9 +42,12 @@ export function PlayerMenuScreen({
 
   return (
     <div className="w-full h-full flex flex-col items-center justify-center bg-screen p-4 font-pixel">
-      <div className="text-highlight text-[19px] sm:text-[14px] mb-2 tracking-widest uppercase">
-        Player
-      </div>
+      {/* Title only on the connected player menu — hidden on the wallet-connect screen */}
+      {isConnected && isCorrectChain && (
+        <div className="text-highlight text-[26px] sm:text-[18px] mb-2 tracking-widest uppercase">
+          Player
+        </div>
+      )}
 
       {/* Wallet status line */}
       <div className="text-[12px] sm:text-[7px] mb-6 text-center">
