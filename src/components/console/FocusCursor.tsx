@@ -7,9 +7,9 @@ interface FocusCursorProps {
 
 export function FocusCursor({ children, active }: FocusCursorProps) {
   return (
-    <div className="flex items-center gap-2 pl-3">
+    <div className="flex items-center gap-2 pl-2">
       <span
-        className="text-[8px] w-3 flex-shrink-0 leading-none"
+        className={`text-[16px] w-5 flex-shrink-0 leading-none ${active ? "gp-cursor-active" : ""}`}
         style={{ color: active ? "var(--color-highlight)" : "transparent" }}
         aria-hidden="true"
       >

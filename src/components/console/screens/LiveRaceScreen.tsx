@@ -105,12 +105,12 @@ export function LiveRaceScreen({
     <div className="w-full h-full flex flex-col bg-screen font-pixel relative overflow-hidden">
       {/* Header */}
       <div className="flex-shrink-0 flex items-center justify-between px-3 py-2 border-b border-ink-muted">
-        <span className="text-[10px] sm:text-[7px] text-highlight uppercase truncate">
+        <span className="text-[13px] sm:text-[9px] text-highlight uppercase truncate">
           {race?.name ?? `Race #${raceId.slice(-6)}`}
         </span>
         <div className="flex items-center gap-2">
           {status && (
-            <span className="text-[9px] sm:text-[6px] text-ink-muted">
+            <span className="text-[12px] sm:text-[7px] text-ink-muted">
               {status === "resolved" ? "FINISHED" : statusLabel(status)}
             </span>
           )}
@@ -123,7 +123,7 @@ export function LiveRaceScreen({
       {/* Main content */}
       <div className="flex-1 overflow-hidden">
         {(state === "loading" || state === "error") && (
-          <div className={`flex h-full items-center justify-center text-[9px] sm:text-[6px] text-ink-muted ${state === "loading" ? "motion-safe:animate-pulse" : ""}`}>
+          <div className={`flex h-full items-center justify-center text-[12px] sm:text-[7px] text-ink-muted ${state === "loading" ? "motion-safe:animate-pulse" : ""}`}>
             {state === "loading" || isReconnecting ? "TUNING IN…" : "CONNECTION ERROR"}
           </div>
         )}
@@ -132,7 +132,7 @@ export function LiveRaceScreen({
         {showDebugLog && state === "ready" && (
           <div className="absolute bottom-10 left-0 right-0 max-h-32 overflow-y-auto bg-black/80 border-t border-ink-muted/20 px-1 py-1 font-mono pointer-events-none">
             {debugLog.slice(-20).map((entry, i) => (
-              <div key={i} className="flex gap-1 text-[6px] leading-[1.4] break-all">
+              <div key={i} className="flex gap-1 text-[7px] leading-[1.4] break-all">
                 <span className="flex-shrink-0 text-ink-muted/60">{entry.ts.slice(6)}</span>
                 <span className="text-ink-muted">{entry.msg}</span>
               </div>
@@ -144,16 +144,16 @@ export function LiveRaceScreen({
         {state === "ready" && race && status === "open" && (
           <div className="flex flex-col h-full">
             <div className="flex-shrink-0 flex items-center justify-between px-3 py-1.5 border-b border-ink-muted/30">
-              <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+              <span className="text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
                 WAITING FOR PLAYERS
               </span>
-              <span className="text-[9px] sm:text-[6px] text-ink-muted">
+              <span className="text-[12px] sm:text-[7px] text-ink-muted">
                 {race.participantCount}/{race.fieldSize ?? "?"} JOINED
               </span>
             </div>
             <div className="flex-1 overflow-y-auto">
               {race.participants.length === 0 && (
-                <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted">
+                <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted">
                   No participants yet
                 </div>
               )}
@@ -164,20 +164,20 @@ export function LiveRaceScreen({
                     key={p.gigling.id}
                     className="flex items-center gap-2 px-3 py-1.5 border-b border-ink-muted/20"
                   >
-                    <span className="text-[9px] sm:text-[6px] text-ink-muted w-4 text-right shrink-0">
+                    <span className="text-[12px] sm:text-[7px] text-ink-muted w-4 text-right shrink-0">
                       {i + 1}
                     </span>
                     <span className="flex-1 min-w-0">
-                      <span className="block text-[10px] sm:text-[7px] text-ink truncate">
+                      <span className="block text-[13px] sm:text-[9px] text-ink truncate">
                         {username ?? p.gigling.name}
                       </span>
                       {username && (
-                        <span className="block text-[8px] sm:text-[5px] text-ink-muted truncate">
+                        <span className="block text-[10px] sm:text-[6px] text-ink-muted truncate">
                           {p.gigling.name}
                         </span>
                       )}
                     </span>
-                    <span className="text-[8px] sm:text-[5px] text-ink-muted uppercase shrink-0">
+                    <span className="text-[10px] sm:text-[6px] text-ink-muted uppercase shrink-0">
                       {p.gigling.rarity}
                     </span>
                   </div>
@@ -186,7 +186,7 @@ export function LiveRaceScreen({
             </div>
             <div className="flex-shrink-0 border-t border-ink-muted/30 px-3 py-2 flex flex-col gap-1">
               {leaveError && (
-                <div className="text-[8px] sm:text-[5px] text-red-400 text-center truncate">
+                <div className="text-[10px] sm:text-[6px] text-red-400 text-center truncate">
                   {leaveError}
                 </div>
               )}
@@ -194,14 +194,14 @@ export function LiveRaceScreen({
                 <button
                   onClick={() => { playSfx("back"); void onLeaveRace(); }}
                   disabled={leaveState === "pending"}
-                  className="w-full py-1.5 text-[10px] sm:text-[7px] text-ink-muted uppercase tracking-widest border border-ink-muted/40 disabled:opacity-40"
+                  className="w-full py-1.5 text-[13px] sm:text-[9px] text-ink-muted uppercase tracking-widest border border-ink-muted/40 disabled:opacity-40"
                 >
                   {leaveState === "pending" ? "LEAVING…" : "LEAVE RACE"}
                 </button>
               ) : onBack ? (
                 <button
                   onClick={() => { playSfx("back"); onBack(); }}
-                  className="w-full py-1.5 text-[10px] sm:text-[7px] text-ink-muted uppercase tracking-widest border border-ink-muted/40"
+                  className="w-full py-1.5 text-[13px] sm:text-[9px] text-ink-muted uppercase tracking-widest border border-ink-muted/40"
                 >
                   BACK
                 </button>
@@ -218,7 +218,7 @@ export function LiveRaceScreen({
             ? <RaceTrack participants={race.participants} animState={animState ?? preRaceAnimState!} playerPetId={playerPetId} isReplay={status === "resolved"} />
             : (
               <div className="flex flex-col h-full items-center justify-center gap-2">
-                <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse font-pixel">
+                <span className="text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse font-pixel">
                   {status === "resolved" ? "REPLAYING…" : "RACE IN PROGRESS…"}
                 </span>
               </div>
@@ -228,34 +228,34 @@ export function LiveRaceScreen({
         {state === "ready" && race && !animFetching &&
          (animState?.done || (!animState && (status === "resolved" || status === "cancelled"))) && (
           <div className="flex flex-col h-full overflow-y-auto px-3 py-2">
-            <div className="text-[10px] sm:text-[7px] text-highlight mb-3 text-center">
+            <div className="text-[13px] sm:text-[9px] text-highlight mb-3 text-center">
               {status === "cancelled" ? "CANCELLED" : "FINAL STANDINGS"}
             </div>
             {race.result?.standings.map((s) => {
               const username = playerNameFor(s.gigling.id);
               return (
                 <div key={s.gigling.id} className="flex items-center gap-2 py-1">
-                  <span className="text-[9px] sm:text-[6px] text-ink-muted w-4 text-right">
+                  <span className="text-[12px] sm:text-[7px] text-ink-muted w-4 text-right">
                     {s.rank}
                   </span>
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[10px] sm:text-[7px] text-ink truncate">
+                    <span className="block text-[13px] sm:text-[9px] text-ink truncate">
                       {username ?? s.gigling.name}
                     </span>
-                    <span className="block text-[8px] sm:text-[5px] text-ink-muted truncate uppercase">
+                    <span className="block text-[10px] sm:text-[6px] text-ink-muted truncate uppercase">
                       {username && <span className="mr-1.5 normal-case">{s.gigling.name}</span>}
                       {s.gigling.rarity}
                       {s.gigling.faction && <span className="ml-1.5">{s.gigling.faction}</span>}
                     </span>
                   </span>
                   {s.rank === 1 && (
-                    <span className="text-[9px] sm:text-[6px] text-highlight">WINNER</span>
+                    <span className="text-[12px] sm:text-[7px] text-highlight">WINNER</span>
                   )}
                 </div>
               );
             })}
             {!race.result && (
-              <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
+              <div className="text-[12px] sm:text-[7px] text-ink-muted text-center">
                 Results unavailable
               </div>
             )}
@@ -263,7 +263,7 @@ export function LiveRaceScreen({
         )}
       </div>
 
-      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted">
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted">
         ↑↓ MOVE &nbsp; B BACK
       </div>
     </div>

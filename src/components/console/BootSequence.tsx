@@ -73,17 +73,17 @@ export function BootSequence({ onComplete, playSfx, reducedMotion }: BootSequenc
 
   return (
     <div className="w-full h-full flex flex-col items-center justify-center bg-screen p-4 font-pixel">
-      <div className="text-highlight text-[14px] sm:text-xs mb-6 text-center leading-relaxed">
+      <div className="text-highlight text-[18px] sm:text-xs mb-6 text-center leading-relaxed">
         GIGLINGPOCKET
       </div>
       {reducedMotion ? (
-        <div className="text-ink-muted text-[10px] sm:text-[8px]">Starting{dots}</div>
+        <div className="text-ink-muted text-[13px] sm:text-[10px]">Starting{dots}</div>
       ) : (
         <div className="space-y-2 text-left w-full max-w-[220px] sm:max-w-[180px]">
           {BOOT_LINES.slice(0, lineIndex + 1).map((line, i) => (
             <div
               key={i}
-              className={`text-[10px] sm:text-[7px] ${i === lineIndex ? "text-ink" : "text-ink-muted"}`}
+              className={`text-[13px] sm:text-[9px] ${i === lineIndex ? "text-ink" : "text-ink-muted"}`}
             >
               {line}
               {i === lineIndex && i < BOOT_LINES.length - 1 ? dots : ""}

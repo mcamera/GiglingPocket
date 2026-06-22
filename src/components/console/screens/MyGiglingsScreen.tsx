@@ -46,35 +46,35 @@ export function MyGiglingsScreen({
   return (
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
       <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted">
-        <div className="text-[10px] sm:text-[7px] text-highlight uppercase tracking-widest">
+        <div className="text-[13px] sm:text-[9px] text-highlight uppercase tracking-widest">
           My Giglings
         </div>
       </div>
 
       <div className="flex-1 overflow-y-auto">
         {(state === "idle" || state === "loading") && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
             LOADING…
           </div>
         )}
 
         {state === "no-wallet" && (
-          <div className="flex items-center justify-center h-full px-4 text-center text-[9px] sm:text-[6px] text-ink-muted">
+          <div className="flex items-center justify-center h-full px-4 text-center text-[12px] sm:text-[7px] text-ink-muted">
             Connect your wallet to see your giglings
           </div>
         )}
 
         {state === "empty" && (
           <div className="flex flex-col items-center justify-center h-full gap-2 px-4">
-            <div className="text-[10px] sm:text-[7px] text-ink-muted">No giglings found</div>
-            <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
+            <div className="text-[13px] sm:text-[9px] text-ink-muted">No giglings found</div>
+            <div className="text-[12px] sm:text-[7px] text-ink-muted text-center">
               This wallet has no giglings
             </div>
           </div>
         )}
 
         {state === "error" && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted px-4 text-center">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted px-4 text-center">
             Failed to load — check connection
           </div>
         )}
@@ -85,7 +85,7 @@ export function MyGiglingsScreen({
           ))}
       </div>
 
-      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted text-center">
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted text-center">
         ↑↓ MOVE &nbsp; B BACK
       </div>
     </div>
@@ -99,7 +99,7 @@ function OwnedGiglingRow({ owned, active }: { owned: OwnedGigling; active: boole
       <div className="px-3 py-2 border-b border-ink-muted/30">
         {/* Faction · rarity · ELO (emphasis) + eligibility badge */}
         <div className="flex items-center justify-between mb-0.5">
-          <span className="text-[11px] sm:text-[8px] text-ink truncate">
+          <span className="text-[14px] sm:text-[10px] text-ink truncate">
             {gigling.hatched ? (
               <>
                 {gigling.faction && <>{gigling.faction}<span className="text-ink-muted"> · </span></>}
@@ -110,12 +110,12 @@ function OwnedGiglingRow({ owned, active }: { owned: OwnedGigling; active: boole
               "EGG"
             )}
           </span>
-          <span className={`text-[9px] sm:text-[6px] flex-shrink-0 ml-2 ${ELIGIBILITY_COLOR[eligibility.kind]}`}>
+          <span className={`text-[12px] sm:text-[7px] flex-shrink-0 ml-2 ${ELIGIBILITY_COLOR[eligibility.kind]}`}>
             {ELIGIBILITY_LABEL[eligibility.kind]}
           </span>
         </div>
         {/* Gigling code (de-emphasised) */}
-        <div className="text-[9px] sm:text-[6px] text-ink-muted mb-1.5 truncate">{gigling.name}</div>
+        <div className="text-[12px] sm:text-[7px] text-ink-muted mb-1.5 truncate">{gigling.name}</div>
         {/* Stat reveals (0–10): each race progressively reveals the gigling's hidden stats */}
         {gigling.hatched && (gigling.stats.start > 0 || gigling.stats.speed > 0 || gigling.stats.stamina > 0 || gigling.stats.finish > 0) && (
           <div className="space-y-0.5">
@@ -127,7 +127,7 @@ function OwnedGiglingRow({ owned, active }: { owned: OwnedGigling; active: boole
         )}
         {/* Race performance ranges (min–max possible per stat during a race) */}
         {gigling.ranges && (
-          <div className="grid grid-cols-2 gap-x-2 text-[8px] sm:text-[6px] text-ink-muted mt-1">
+          <div className="grid grid-cols-2 gap-x-2 text-[10px] sm:text-[7px] text-ink-muted mt-1">
             <span>STR {gigling.ranges.start.min}–{gigling.ranges.start.max}</span>
             <span>SPD {gigling.ranges.speed.min}–{gigling.ranges.speed.max}</span>
             <span>STM {gigling.ranges.stamina.min}–{gigling.ranges.stamina.max}</span>

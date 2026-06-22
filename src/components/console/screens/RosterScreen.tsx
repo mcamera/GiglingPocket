@@ -33,7 +33,7 @@ export function RosterScreen({ focusIndex, apiClient, onSelectGigling }: RosterS
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
       {/* Header */}
       <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted">
-        <div className="text-[10px] sm:text-[7px] text-highlight uppercase tracking-widest mb-2">
+        <div className="text-[13px] sm:text-[9px] text-highlight uppercase tracking-widest mb-2">
           Roster
         </div>
         <div className="flex gap-1">
@@ -43,12 +43,12 @@ export function RosterScreen({ focusIndex, apiClient, onSelectGigling }: RosterS
             onChange={(e) => setAddressInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
             placeholder="0x…"
-            className="flex-1 bg-screen border border-ink-muted text-ink text-[9px] sm:text-[6px] px-2 py-1 outline-none focus:border-highlight min-w-0"
+            className="flex-1 bg-screen border border-ink-muted text-ink text-[12px] sm:text-[7px] px-2 py-1 outline-none focus:border-highlight min-w-0"
             aria-label="Wallet address"
           />
           <button
             onClick={handleSubmit}
-            className="border border-ink-muted px-2 text-[9px] sm:text-[6px] text-ink-muted hover:text-ink hover:border-highlight flex-shrink-0"
+            className="border border-ink-muted px-2 text-[12px] sm:text-[7px] text-ink-muted hover:text-ink hover:border-highlight flex-shrink-0"
           >
             GO
           </button>
@@ -58,36 +58,36 @@ export function RosterScreen({ focusIndex, apiClient, onSelectGigling }: RosterS
       {/* Content */}
       <div className="flex-1 overflow-hidden" ref={listRef}>
         {(state === "idle") && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted px-4 text-center">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted px-4 text-center">
             Enter an address to view giglings
           </div>
         )}
 
         {state === "loading" && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
             LOADING…
           </div>
         )}
 
         {state === "invalid" && (
           <div className="flex flex-col items-center justify-center h-full gap-2 px-4">
-            <div className="text-[10px] sm:text-[7px] text-ink-muted">Invalid address</div>
-            <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
+            <div className="text-[13px] sm:text-[9px] text-ink-muted">Invalid address</div>
+            <div className="text-[12px] sm:text-[7px] text-ink-muted text-center">
               Enter a valid 0x wallet address
             </div>
           </div>
         )}
 
         {state === "error" && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted px-4 text-center">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted px-4 text-center">
             Failed to load roster — check connection
           </div>
         )}
 
         {state === "empty" && (
           <div className="flex flex-col items-center justify-center h-full gap-2 px-4">
-            <div className="text-[10px] sm:text-[7px] text-ink-muted">No giglings found</div>
-            <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
+            <div className="text-[13px] sm:text-[9px] text-ink-muted">No giglings found</div>
+            <div className="text-[12px] sm:text-[7px] text-ink-muted text-center">
               This address has no giglings
             </div>
           </div>
@@ -128,7 +128,7 @@ export function RosterScreen({ focusIndex, apiClient, onSelectGigling }: RosterS
         )}
       </div>
 
-      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted">
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted">
         ↑↓ MOVE &nbsp; A SELECT &nbsp; B BACK
       </div>
     </div>

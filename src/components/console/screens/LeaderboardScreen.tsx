@@ -46,7 +46,7 @@ export function LeaderboardScreen({ focusIndex, apiClient, onSelectGigling }: Le
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
       {/* Header */}
       <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted">
-        <div className="text-[10px] sm:text-[7px] text-highlight uppercase tracking-widest">
+        <div className="text-[13px] sm:text-[9px] text-highlight uppercase tracking-widest">
           ELO Leaderboard
         </div>
       </div>
@@ -54,22 +54,22 @@ export function LeaderboardScreen({ focusIndex, apiClient, onSelectGigling }: Le
       {/* Content */}
       <div className="flex-1 overflow-y-auto overflow-x-hidden">
         {state === "loading" && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
             LOADING…
           </div>
         )}
 
         {state === "error" && (
           <div className="flex flex-col items-center justify-center h-full gap-2 px-4">
-            <div className="text-[10px] sm:text-[7px] text-ink-muted">Load failed</div>
-            <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
+            <div className="text-[13px] sm:text-[9px] text-ink-muted">Load failed</div>
+            <div className="text-[12px] sm:text-[7px] text-ink-muted text-center">
               Check connection and try again
             </div>
           </div>
         )}
 
         {state === "ready" && rows.length === 0 && (
-          <div className="flex items-center justify-center h-full text-[9px] sm:text-[6px] text-ink-muted">
+          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted">
             No leaderboard data
           </div>
         )}
@@ -109,7 +109,7 @@ export function LeaderboardScreen({ focusIndex, apiClient, onSelectGigling }: Le
       </div>
 
       {/* Footer */}
-      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[9px] sm:text-[6px] text-ink-muted">
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted">
         ↑↓ MOVE &nbsp; A SELECT &nbsp; B BACK
       </div>
     </div>
