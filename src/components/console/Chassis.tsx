@@ -31,20 +31,30 @@ const SKIN = {
   select: "/skins/gbc/btn-select-cut.png",
 } as const;
 
-// Positions (% of the chassis art) of the screen window and the sculpted control
-// wells, derived by analyzing chassis-bg.png. The button images sit inside these
-// wells; d-pad direction hit-zones sit over the d-pad image.
-const REGION: Record<string, CSSProperties> = {
-  screen: { left: "10.5%", top: "7.5%", width: "79%", height: "57%" },
-  dpad: { left: "7.5%", top: "73%", width: "26%", height: "16%" },
-  up: { left: "16.1%", top: "73%", width: "9%", height: "6%" },
-  down: { left: "16.1%", top: "84.5%", width: "9%", height: "6%" },
-  left: { left: "8.5%", top: "78%", width: "8.5%", height: "6%" },
+// Screen window (% of the chassis art) — inset inside the bezel.
+const SCREEN: CSSProperties = { left: "10.5%", top: "7.5%", width: "79%", height: "57%" };
+
+// Each control is centered on its well (cx, cy = % of the art) and sized by width
+// (% of device width); height follows the image's intrinsic aspect. The button
+// images are trimmed tight to content, so they seat correctly in the wells.
+type Ctrl = { cx: number; cy: number; w: number };
+const CTRL: Record<string, Ctrl> = {
+  dpad: { cx: 20.7, cy: 81.1, w: 26 },
+  b: { cx: 65.5, cy: 81, w: 17 },
+  a: { cx: 85.5, cy: 81, w: 17 },
+  select: { cx: 40.4, cy: 92.9, w: 15 },
+  start: { cx: 55.1, cy: 93.1, w: 15 },
+};
+function centerStyle(c: Ctrl): CSSProperties {
+  return { left: `${c.cx}%`, top: `${c.cy}%`, width: `${c.w}%`, transform: "translate(-50%, -50%)" };
+}
+
+// Invisible d-pad direction hit-zones (boxes over the arms).
+const HIT: Record<string, CSSProperties> = {
+  up: { left: "16.2%", top: "73%", width: "9%", height: "6%" },
+  down: { left: "16.2%", top: "84%", width: "9%", height: "6%" },
+  left: { left: "9%", top: "78%", width: "8.5%", height: "6%" },
   right: { left: "24.5%", top: "78%", width: "8.5%", height: "6%" },
-  b: { left: "55.4%", top: "75.5%", width: "19%", height: "11%" },
-  a: { left: "78%", top: "75.5%", width: "19%", height: "11%" },
-  select: { left: "33.4%", top: "88.9%", width: "14%", height: "8%" },
-  start: { left: "48.1%", top: "89.1%", width: "14%", height: "8%" },
 };
 
 /** Invisible interactive zone (used for d-pad directions); press tint on :active. */
@@ -59,16 +69,17 @@ function HitZone({ label, onClick, style }: { label: string; onClick: () => void
   );
 }
 
-/** A button image seated in its well; clickable with a pressed effect. */
-function SkinButton({ label, onClick, src, style }: { label: string; onClick: () => void; src: string; style: CSSProperties }) {
+/** A button image seated in its well; the pressed effect applies to the image so
+ *  the feedback follows the button's shape (no square box). */
+function SkinButton({ label, onClick, src, pos }: { label: string; onClick: () => void; src: string; pos: Ctrl }) {
   return (
     <button
       aria-label={label}
       onClick={onClick}
-      style={style}
-      className="gp-btn absolute select-none touch-manipulation"
+      style={centerStyle(pos)}
+      className="gp-skinbtn absolute select-none touch-manipulation"
     >
-      <img src={src} alt="" aria-hidden="true" draggable={false} className="w-full h-full object-contain pointer-events-none select-none" />
+      <img src={src} alt="" aria-hidden="true" draggable={false} className="block w-full h-auto pointer-events-none select-none" />
     </button>
   );
 }
@@ -134,22 +145,22 @@ function GbcChassis({ children, buttonHandlers }: Omit<ChassisProps, "theme">) {
       )}
 
       {/* Screen window over the baked black bezel */}
-      <div className="absolute overflow-hidden bg-screen" style={REGION.screen} role="main" aria-label="Console screen">
+      <div className="absolute overflow-hidden bg-screen" style={SCREEN} role="main" aria-label="Console screen">
         <div className="relative w-full h-full">{children}</div>
       </div>
 
       {/* D-pad image seated in its well + direction hit-zones over the arms */}
-      <img src={SKIN.dpad} alt="" aria-hidden="true" draggable={false} style={REGION.dpad} className="absolute object-contain pointer-events-none select-none" />
-      <HitZone label="Up" onClick={buttonHandlers.up} style={REGION.up} />
-      <HitZone label="Down" onClick={buttonHandlers.down} style={REGION.down} />
-      <HitZone label="Left" onClick={buttonHandlers.left} style={REGION.left} />
-      <HitZone label="Right" onClick={buttonHandlers.right} style={REGION.right} />
+      <img src={SKIN.dpad} alt="" aria-hidden="true" draggable={false} style={centerStyle(CTRL.dpad)} className="absolute h-auto pointer-events-none select-none" />
+      <HitZone label="Up" onClick={buttonHandlers.up} style={HIT.up} />
+      <HitZone label="Down" onClick={buttonHandlers.down} style={HIT.down} />
+      <HitZone label="Left" onClick={buttonHandlers.left} style={HIT.left} />
+      <HitZone label="Right" onClick={buttonHandlers.right} style={HIT.right} />
 
       {/* Action + system buttons seated in their wells */}
-      <SkinButton label="B" onClick={buttonHandlers.b} src={SKIN.b} style={REGION.b} />
-      <SkinButton label="A" onClick={buttonHandlers.a} src={SKIN.a} style={REGION.a} />
-      <SkinButton label="Select" onClick={buttonHandlers.select} src={SKIN.select} style={REGION.select} />
-      <SkinButton label="Start" onClick={buttonHandlers.start} src={SKIN.start} style={REGION.start} />
+      <SkinButton label="B" onClick={buttonHandlers.b} src={SKIN.b} pos={CTRL.b} />
+      <SkinButton label="A" onClick={buttonHandlers.a} src={SKIN.a} pos={CTRL.a} />
+      <SkinButton label="Select" onClick={buttonHandlers.select} src={SKIN.select} pos={CTRL.select} />
+      <SkinButton label="Start" onClick={buttonHandlers.start} src={SKIN.start} pos={CTRL.start} />
     </div>
   );
 }
