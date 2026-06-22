@@ -20,6 +20,12 @@ interface SettingsScreenProps {
 
 const SETTINGS_ITEMS = ["THEME", "MUTE", "VOLUME"] as const;
 
+const THEME_LABELS: Record<ThemeId, string> = {
+  gbc: "GBC",
+  "16bit": "16-BIT",
+  dmg: "DMG",
+};
+
 export function SettingsScreen({
   focusIndex,
   theme,
@@ -61,7 +67,7 @@ export function SettingsScreen({
               className="text-highlight cursor-pointer"
               onClick={onToggleTheme}
             >
-              {theme === "16bit" ? "16-BIT" : "DMG"}
+              {THEME_LABELS[theme]}
             </span>
           </div>
         </FocusCursor>

@@ -1,7 +1,26 @@
 <!--
 SYNC IMPACT REPORT
-Version change: 1.1.1 → 1.2.0
-Bump rationale: New normative guidance added (MINOR). Added a "Test stability
+Version change: 1.2.0 → 1.3.0
+Bump rationale: Materially expanded guidance (MINOR), intent preserved. (a) Principle V
+  broadened from "16-bit SNES / Mega Drive" as the sole identity to a colorful retro
+  handheld identity that explicitly permits a GameBoy **Color** skin as the default;
+  the hard rule (never default to monochrome DMG; DMG stays an optional toggle) is
+  unchanged. (b) Principle I phase ordering updated to reflect the actual roadmap:
+  P1 console shell → P2 spectator → P3 player → P4 GBC reskin → P5 hatchery (stretch).
+  No principle removed; the intent of "distinctive, broadly appealing, colorful, never
+  monochrome-default" is preserved.
+Modified principles: I. Spec-Driven Development First (phase ordering only);
+  V. Faithful 16-bit Art Direction → renamed "Faithful Colorful Retro Art Direction"
+  (default broadened to allow GBC color skin; monochrome-default prohibition intact).
+Added sections: none
+Removed sections: none
+Templates requiring updates:
+  - ✅ .specify/templates/plan-template.md — no change needed
+  - ✅ .specify/templates/spec-template.md — no change needed
+  - ✅ .specify/templates/tasks-template.md — no change needed
+Follow-up TODOs: none
+
+Prior change (1.1.1 → 1.2.0, MINOR): New normative guidance added. Added a "Test stability
   (regression locks)" rule to Development Standards → Tests: existing tests must not
   be weakened/skipped/deleted to pass unrelated changes; a test may change only when
   the behaviour under test is intentionally changed, and the project owner must be
@@ -55,8 +74,9 @@ criteria under a tight, single-builder timeline.
 
 Every feature MUST begin as a spec under `.specify/` before any implementation code
 is written. The phased plan in `ROADMAP.md` is the single source of truth for scope
-and ordering: P1 console shell → P2 spectator → P3 player → P4 hatchery (stretch).
-Phases ship in order; a later phase MUST NOT block or destabilize an earlier one.
+and ordering: P1 console shell → P2 spectator → P3 player → P4 GBC reskin →
+P5 hatchery (stretch). Phases ship in order; a later phase MUST NOT block or
+destabilize an earlier one.
 Scope changes are made by amending the spec/roadmap, not by improvising in code.
 
 Rationale: With only ~10 days and one builder, written intent prevents rework and
@@ -98,17 +118,20 @@ spine of the product, not a backdrop.
 Rationale: Judging gives explicit preference to strong Gigling Racing alignment
 (Gigaverse Alignment 20%); authenticity is the differentiator.
 
-### V. Faithful 16-bit Art Direction
+### V. Faithful Colorful Retro Art Direction
 
-The visual identity is a fictional 16-bit color handheld (SNES / Mega Drive vibe):
-rich palette, sprite shading, parallax. It MUST NOT default to monochrome Gameboy,
-which risks alienating younger players. A monochrome DMG theme MAY exist only as an
-optional, unlockable toggle — never the default. Pixel font, console chassis, D-pad,
-A/B buttons, boot screen, and per-interaction SFX are part of the identity, not
-decoration.
+The visual identity is a fictional colorful retro handheld: rich palette, sprite
+shading, console chrome. The default skin MAY be any vibrant retro handheld look —
+the original 16-bit SNES / Mega Drive vibe or a GameBoy **Color** skin (e.g. a yellow
+GBC chassis with a cheerful Mario-palette screen) — chosen per the active roadmap
+phase. It MUST NOT default to **monochrome** Gameboy, which risks alienating younger
+players: a monochrome DMG theme MAY exist only as an optional, unlockable toggle —
+never the default. Pixel font, console chassis, D-pad, A/B buttons, boot screen, and
+per-interaction SFX are part of the identity, not decoration.
 
 Rationale: The novelty and the Novel & Experimental category's aesthetic award hinge
-on a distinctive, broadly appealing look.
+on a distinctive, broadly appealing, colorful look — the specific era reference may
+evolve, but "colorful and never monochrome-by-default" is the durable rule.
 
 ### VI. Always Ship-Ready
 
@@ -208,4 +231,4 @@ rule and expedience conflict, the rule wins unless the constitution is amended.
   (read/write separation), IV (real data), and VI (always ship-ready) are hard gates:
   a change that violates them is rejected, not justified.
 
-**Version**: 1.2.0 | **Ratified**: 2026-06-16 | **Last Amended**: 2026-06-21
+**Version**: 1.3.0 | **Ratified**: 2026-06-16 | **Last Amended**: 2026-06-22

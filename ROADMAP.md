@@ -58,7 +58,8 @@ Judging: **Execution 30% · Creativity 25% · Usefulness 20% · Gigaverse Alignm
 | **P1 — The "hardware"** | `001` | Console shell (chassis, D-pad, buttons, boot screen, pixel font, 16-bit palette, SFX) + installable PWA. | 🟢 Low |
 | **P2 — Spectator mode** | `002` | Roster viewer (1→100+, virtualized scroll), race browser, **live race viewer (Pusher)** with **sabotage notifications**, ELO leaderboard. All read-only. | 🟡 Low/Medium |
 | **P3 — Player mode** | `003` | Connect Abstract Wallet + login/JWT, "my giglings", `joinRace`, `claimReward`. Join demo via self-hosted `createRace`. | 🔴 High (auth/gas) |
-| **P4 — Hatchery (stretch)** | `004` | Retro incubator screen + hatching Marcelo's **real egg**. Requires reverse-engineering the API (capturing browser requests). | 🔴 High (undocumented API) |
+| **P4 — GBC reskin (Novel & Experimental)** | `004` | Yellow **GameBoy Color** skin (default) built from DALL·E hardware images, with a Mario-palette screen + selector and pressed-button feedback; previous `16bit`/`dmg` themes retained as switchable options. Visual layer over existing screens (no new data/actions). | 🟢 Low |
+| **P5 — Hatchery (stretch)** | `005` | Retro incubator screen + hatching Marcelo's **real egg**. Requires reverse-engineering the API (capturing browser requests). | 🔴 High (undocumented API) |
 
 ---
 

@@ -153,6 +153,31 @@ export function ConsoleShell() {
         }
       }
 
+      // START = open/close the Settings menu from anywhere (Game Boy "menu")
+      if (intent === "Start") {
+        play("confirm");
+        if (screen === "settings") {
+          dispatch("B");
+        } else {
+          setNavState((prev) => ({
+            ...prev,
+            screen: "settings",
+            stack: [...prev.stack, prev.screen],
+            savedFoci: [...prev.savedFoci, prev.focusIndex],
+            focusIndex: 0,
+            ...screenDefaults("settings"),
+          }));
+        }
+        return;
+      }
+
+      // SELECT = cycle the theme globally (Game Boy auxiliary toggle)
+      if (intent === "Select") {
+        play("navigate");
+        toggleTheme();
+        return;
+      }
+
       if ((screen === "race-list" || screen === "replay-list") && intent === "A") {
         const raceId = raceIdsRef.current[focusIndex];
         if (raceId) {
@@ -181,12 +206,6 @@ export function ConsoleShell() {
         }
         if (intent === "Right" && focusIndex === 2) { handleVolumeChange(0.1); return; }
         if (intent === "Left"  && focusIndex === 2) { handleVolumeChange(-0.1); return; }
-        if (intent === "Select") {
-          if (focusIndex === 0) toggleTheme();
-          return;
-        }
-      } else {
-        if (intent === "Select") return;
       }
 
       if (intent === "Up" || intent === "Down") play("navigate");
@@ -455,5 +474,5 @@ export function ConsoleShell() {
     a: handleStart, b: () => {}, start: handleStart, select: () => {},
   };
 
-  return <Chassis buttonHandlers={activeHandlers}>{renderScreen()}</Chassis>;
+  return <Chassis buttonHandlers={activeHandlers} theme={theme}>{renderScreen()}</Chassis>;
 }

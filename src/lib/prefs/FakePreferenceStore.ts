@@ -1,7 +1,7 @@
 import type { PreferenceStore, StoredPrefs } from "./PreferenceStore";
 
 const DEFAULTS: StoredPrefs = {
-  theme: "16bit",
+  theme: "gbc",
   sound: { muted: false, volume: 0.6 },
 };
 

@@ -11,7 +11,7 @@ describe("FakePreferenceStore", () => {
 
   it("returns defaults on fresh store", () => {
     const prefs = store.read();
-    expect(prefs.theme).toBe("16bit");
+    expect(prefs.theme).toBe("gbc");
     expect(prefs.sound.muted).toBe(false);
     expect(prefs.sound.volume).toBe(0.6);
   });
@@ -39,14 +39,14 @@ describe("FakePreferenceStore", () => {
     store.write({ theme: "dmg", sound: { muted: true, volume: 0.1 } });
     store.reset();
     const prefs = store.read();
-    expect(prefs.theme).toBe("16bit");
+    expect(prefs.theme).toBe("gbc");
     expect(prefs.sound.muted).toBe(false);
   });
 
   it("read returns a copy — mutation does not affect store", () => {
     const prefs = store.read();
     prefs.theme = "dmg";
-    expect(store.read().theme).toBe("16bit");
+    expect(store.read().theme).toBe("gbc");
   });
 });
 
@@ -79,7 +79,7 @@ describe("LocalPreferenceStore (mocked localStorage)", () => {
 
   it("returns defaults when localStorage is empty", () => {
     const prefs = store.read();
-    expect(prefs.theme).toBe("16bit");
+    expect(prefs.theme).toBe("gbc");
     expect(prefs.sound.muted).toBe(false);
     expect(prefs.sound.volume).toBe(0.6);
   });
@@ -95,7 +95,7 @@ describe("LocalPreferenceStore (mocked localStorage)", () => {
   it("corrupt JSON falls back to defaults", () => {
     fakeStorage.setItem("gp.prefs", "not-json{{{");
     const prefs = store.read();
-    expect(prefs.theme).toBe("16bit");
+    expect(prefs.theme).toBe("gbc");
   });
 
   it("out-of-range volume is clamped to [0,1]", () => {
@@ -109,5 +109,22 @@ describe("LocalPreferenceStore (mocked localStorage)", () => {
     store.write({ sound: { muted: true, volume: 0.5 } });
     expect(store.read().theme).toBe("dmg");
     expect(store.read().sound.muted).toBe(true);
+  });
+
+  it("parser accepts gbc as a stored value", () => {
+    store.write({ theme: "gbc" });
+    expect(store.read().theme).toBe("gbc");
+  });
+
+  it("preserves a previously stored 16bit/dmg choice (no forced migration to gbc)", () => {
+    fakeStorage.setItem("gp.prefs", JSON.stringify({ theme: "16bit", sound: { muted: false, volume: 0.6 } }));
+    expect(store.read().theme).toBe("16bit");
+    fakeStorage.setItem("gp.prefs", JSON.stringify({ theme: "dmg", sound: { muted: false, volume: 0.6 } }));
+    expect(store.read().theme).toBe("dmg");
+  });
+
+  it("unknown stored theme falls back to the gbc default", () => {
+    fakeStorage.setItem("gp.prefs", JSON.stringify({ theme: "snes", sound: { muted: false, volume: 0.6 } }));
+    expect(store.read().theme).toBe("gbc");
   });
 });

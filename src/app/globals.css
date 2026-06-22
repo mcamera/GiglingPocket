@@ -31,6 +31,122 @@
   --color-btn-label: #ffffff;
 }
 
+/* GameBoy Color skin: yellow-GBC hardware + Mario-palette screen */
+[data-theme="gbc"] {
+  /* Screen domain — Mario Bros (background, option screens, selector arrow) */
+  --color-screen: #5c94fc; /* classic Mario sky blue */
+  --color-ground: #8b4513; /* pronounced brown accent */
+  --color-ink: #ffffff; /* white text on blue (Mario HUD) */
+  --color-ink-muted: #f8d878; /* coin yellow */
+  --color-highlight: #e84c30; /* Mario red — selector arrow / active selection */
+
+  /* Hardware domain — yellow GameBoy Color (CSS fallback; images normally cover) */
+  --color-chassis: #ffd23f; /* Dandelion-yellow GBC body */
+  --color-btn-face: #3a3a3a; /* GBC dark-grey buttons */
+  --color-btn-shadow: #1f1f1f;
+  --color-btn-action: #3a3a3a;
+  --color-btn-label: #fff8e7;
+
+  /* Skin asset URLs (gbc-only) — Chassis/controls switch to images when present */
+  --skin-chassis: url("/skins/gbc/chassis-bg.png");
+  --skin-dpad: url("/skins/gbc/dpad.png");
+  --skin-a: url("/skins/gbc/btn-a.png");
+  --skin-b: url("/skins/gbc/btn-b.png");
+  --skin-start: url("/skins/gbc/btn-start.png");
+  --skin-select: url("/skins/gbc/btn-select.png");
+}
+
+/* gbc: highlight (Mario red) titles get bold + a dark pixel outline so they
+   stay legible on the blue screen. Scoped to title elements only (highlight +
+   tracking-widest) so inline uses — rarity (e.g. GIGA), ELO, arrows, values —
+   keep their plain look. */
+[data-theme="gbc"] .text-highlight.tracking-widest {
+  font-weight: 700;
+  text-shadow:
+    -1px -1px 0 #1a1228,
+    1px -1px 0 #1a1228,
+    -1px 1px 0 #1a1228,
+    1px 1px 0 #1a1228,
+    0 2px 0 #1a1228;
+}
+
+/* ------------------------------------------------------------------ */
+/* Control pressed-state feedback (all themes)                          */
+/* ------------------------------------------------------------------ */
+
+.gp-btn {
+  transition: transform 80ms ease, filter 80ms ease;
+}
+.gp-btn:active {
+  transform: translateY(2px);
+  filter: brightness(0.8);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+}
+
+.gp-dpad {
+  transition: transform 80ms ease, background-color 80ms ease, filter 80ms ease;
+}
+.gp-dpad:active {
+  filter: brightness(0.8);
+  /* visible press tint over the d-pad image (and over the CSS fallback wedge) */
+  background-color: rgba(0, 0, 0, 0.28);
+}
+
+/* gbc invisible hit-zones over baked controls — dark tint while pressed */
+.gp-hit {
+  background-color: transparent;
+  border-radius: 18%;
+  transition: background-color 80ms ease;
+}
+.gp-hit:active {
+  background-color: rgba(0, 0, 0, 0.22);
+}
+
+/* gbc skin buttons — press effect applies to the image so feedback follows the
+   button's own shape (no square box / outline) */
+.gp-skinbtn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.gp-skinbtn:focus-visible {
+  outline: none;
+}
+.gp-skinbtn img {
+  transition: filter 80ms ease, transform 80ms ease;
+}
+.gp-skinbtn:active img {
+  filter: brightness(0.8);
+  transform: translateY(1px) scale(0.96);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gp-btn,
+  .gp-dpad,
+  .gp-hit,
+  .gp-skinbtn img {
+    transition: none;
+  }
+  .gp-hit:active {
+    background-color: rgba(0, 0, 0, 0.22);
+  }
+  .gp-skinbtn:active img {
+    transform: none;
+    filter: brightness(0.8);
+  }
+  .gp-btn:active {
+    transform: none;
+    filter: brightness(0.8);
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.45);
+  }
+  .gp-dpad:active {
+    filter: brightness(0.8);
+    background-color: rgba(0, 0, 0, 0.28);
+  }
+}
+
 /* ------------------------------------------------------------------ */
 /* Base resets                                                          */
 /* ------------------------------------------------------------------ */
