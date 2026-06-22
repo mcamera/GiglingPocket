@@ -111,7 +111,7 @@ export function LiveRaceScreen({
         <div className="flex items-center gap-2">
           {status && (
             <span className="text-[9px] sm:text-[6px] text-ink-muted">
-              {statusLabel(status)}
+              {status === "resolved" ? "FINISHED" : statusLabel(status)}
             </span>
           )}
         </div>
@@ -215,11 +215,11 @@ export function LiveRaceScreen({
             happens in a single poll cycle */}
         {state === "ready" && race && (animFetching || (animState && !animState.done)) && (
           (animState ?? preRaceAnimState)
-            ? <RaceTrack participants={race.participants} animState={animState ?? preRaceAnimState!} playerPetId={playerPetId} />
+            ? <RaceTrack participants={race.participants} animState={animState ?? preRaceAnimState!} playerPetId={playerPetId} isReplay={status === "resolved"} />
             : (
               <div className="flex flex-col h-full items-center justify-center gap-2">
                 <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse font-pixel">
-                  RACE IN PROGRESS…
+                  {status === "resolved" ? "REPLAYING…" : "RACE IN PROGRESS…"}
                 </span>
               </div>
             )
@@ -242,11 +242,11 @@ export function LiveRaceScreen({
                     <span className="block text-[10px] sm:text-[7px] text-ink truncate">
                       {username ?? s.gigling.name}
                     </span>
-                    {username && (
-                      <span className="block text-[8px] sm:text-[5px] text-ink-muted truncate">
-                        {s.gigling.name}
-                      </span>
-                    )}
+                    <span className="block text-[8px] sm:text-[5px] text-ink-muted truncate uppercase">
+                      {username && <span className="mr-1.5 normal-case">{s.gigling.name}</span>}
+                      {s.gigling.rarity}
+                      {s.gigling.faction && <span className="ml-1.5">{s.gigling.faction}</span>}
+                    </span>
                   </span>
                   {s.rank === 1 && (
                     <span className="text-[9px] sm:text-[6px] text-highlight">WINNER</span>

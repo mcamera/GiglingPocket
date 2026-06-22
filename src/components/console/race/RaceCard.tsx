@@ -16,7 +16,8 @@ const STATUS_COLOR: Record<string, string> = {
 };
 
 export function RaceCard({ race, active = false }: RaceCardProps) {
-  const label = statusLabel(race.status);
+  // Spectator race list: a finished race can be watched, so surface "REPLAY".
+  const label = race.status === "resolved" ? "REPLAY" : statusLabel(race.status);
   const colorClass = STATUS_COLOR[race.status] ?? "text-ink-muted";
 
   return (

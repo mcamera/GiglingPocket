@@ -6,6 +6,7 @@ import type { RaceSocket } from "../lib/racing/RaceSocket";
 import type { ConnectionState } from "../lib/racing/RaceSocket";
 import type { AnimParticipant, ItemEvent, PreRaceState, Race, RaceAnimState, Rarity, TrackSegment } from "../lib/racing/types";
 import { toItemEvent, toRace } from "../lib/racing/mappers";
+import { factionName } from "../lib/racing/faction";
 
 type LiveRaceState = "loading" | "ready" | "error";
 
@@ -349,7 +350,7 @@ export function useLiveRace(
                         id: String(petId),
                         name: `Gigling #${petId}`,
                         rarity: RARITY_MAP[pet?.rarity ?? 0] ?? ("uncommon" as Rarity),
-                        faction: String(pet?.factionId ?? ""),
+                        faction: factionName(pet?.factionId),
                       },
                     };
                   }),
