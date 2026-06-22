@@ -212,6 +212,22 @@ export function ConsoleShell() {
     }));
   }, []);
 
+  // Stable callbacks for RaceListScreen. An inline arrow here would be a new
+  // identity every render → RaceListScreen's effect (which depends on it) would
+  // run every render and setState, causing an infinite render loop. The screen +
+  // unchanged-count guards also make the setState a no-op when nothing changed.
+  const handleRaceListFocusCountChange = useCallback((count: number) => {
+    setNavState((prev) =>
+      prev.screen === "race-list" && prev.focusCount !== count
+        ? { ...prev, focusCount: count }
+        : prev,
+    );
+  }, []);
+
+  const handleRaceIdsChange = useCallback((ids: string[]) => {
+    raceIdsRef.current = ids;
+  }, []);
+
   const joinRaceActionRef = useRef<(() => void) | null>(null);
   const joinRaceCloseRef = useRef<(() => void) | null>(null);
   const joinRaceNavRef = useRef<((intent: "Up" | "Down") => void) | null>(null);
@@ -305,12 +321,8 @@ export function ConsoleShell() {
             focusIndex={navState.focusIndex}
             apiClient={apiClient}
             socket={raceSocket}
-            onFocusCountChange={(count) =>
-              setNavState((prev) =>
-                prev.screen === "race-list" ? { ...prev, focusCount: count } : prev
-              )
-            }
-            onRaceIdsChange={(ids) => { raceIdsRef.current = ids; }}
+            onFocusCountChange={handleRaceListFocusCountChange}
+            onRaceIdsChange={handleRaceIdsChange}
             onSelectRace={(raceId) => {
               setSelectedRaceId(raceId);
               play("confirm");
