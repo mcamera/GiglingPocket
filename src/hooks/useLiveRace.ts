@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { RacingApiClient } from "../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../lib/racing/RaceSocket";
 import type { ConnectionState } from "../lib/racing/RaceSocket";
-import type { AnimParticipant, ItemEvent, PreRaceState, Race, RaceAnimState, Rarity, TrackSegment } from "../lib/racing/types";
-import { toItemEvent, toRace } from "../lib/racing/mappers";
+import type { AnimParticipant, GiglingSummary, ItemEvent, PreRaceState, Race, RaceAnimState, Rarity, TrackSegment } from "../lib/racing/types";
+import { toGiglingSummary, toItemEvent, toRace } from "../lib/racing/mappers";
 import { factionName } from "../lib/racing/faction";
 
 type LiveRaceState = "loading" | "ready" | "error";
@@ -411,41 +411,49 @@ export function useLiveRace(
   const profileFetchedRef = useRef(false);
   useEffect(() => {
     if (race?.status !== "resolved" || !race.result || profileFetchedRef.current) return;
-    const placeholderIds = race.result.standings
-      .filter((s) => s.gigling.name.startsWith("Gigling #"))
+    // Standings built from the poll's finalRanking carry placeholder name/rarity and
+    // an empty faction. Enrich from full profiles (name, rarity, faction).
+    const idsToEnrich = race.result.standings
+      .filter((s) => s.gigling.name.startsWith("Gigling #") || !s.gigling.faction)
       .map((s) => s.gigling.id);
-    if (placeholderIds.length === 0) return;
+    if (idsToEnrich.length === 0) return;
     profileFetchedRef.current = true;
     let cancelled = false;
-    apiClient.getPetProfiles(placeholderIds).then((raw) => {
+    apiClient.getPetProfiles(idsToEnrich).then((raw) => {
       if (cancelled) return;
       const r = raw as Record<string, unknown> | null;
       const list = Array.isArray(raw) ? raw : ((r?.pets ?? r?.data ?? r?.profiles) as unknown[] | undefined);
       if (!Array.isArray(list)) return;
-      const nameById = new Map<string, string>();
+      const byId = new Map<string, GiglingSummary>();
       for (const p of list) {
-        const profile = p as Record<string, unknown>;
-        const id = String(profile.id ?? profile.petId ?? profile.tokenId ?? "");
-        const name = String(profile.name ?? profile.petName ?? "");
-        if (id && name) nameById.set(id, name);
+        const summary = toGiglingSummary(p);
+        if (summary.id && summary.id !== "unknown") byId.set(summary.id, summary);
       }
-      if (nameById.size === 0) return;
+      if (byId.size === 0) return;
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setRace((prev) => {
         if (!prev?.result) return prev;
         return {
           ...prev,
           result: {
-            standings: prev.result.standings.map((s) => ({
-              ...s,
-              gigling: nameById.has(s.gigling.id)
-                ? { ...s.gigling, name: nameById.get(s.gigling.id)! }
-                : s.gigling,
-            })),
+            standings: prev.result.standings.map((s) => {
+              const e = byId.get(s.gigling.id);
+              if (!e) return s;
+              return {
+                ...s,
+                gigling: {
+                  ...s.gigling,
+                  name: e.name,
+                  rarity: e.rarity,
+                  faction: e.faction,
+                  ownerAddress: e.ownerAddress ?? s.gigling.ownerAddress,
+                },
+              };
+            }),
           },
         };
       });
-    }).catch(() => { /* keep placeholder names */ });
+    }).catch(() => { /* keep placeholders */ });
     return () => { cancelled = true; };
   }, [race?.status, race?.result, apiClient]);
 

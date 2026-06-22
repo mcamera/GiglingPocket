@@ -2,7 +2,7 @@ export type InputIntent = "Up" | "Down" | "Left" | "Right" | "A" | "B" | "Start"
 
 export type ScreenId =
   | "boot" | "home" | "settings" | "coming-soon"
-  | "spectator-menu" | "race-list" | "live-race"
+  | "spectator-menu" | "race-list" | "replay-list" | "live-race"
   | "roster" | "gigling-detail" | "leaderboard"
   | "player-menu" | "my-giglings" | "join-race" | "claims";
 

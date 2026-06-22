@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../../lib/racing/RaceSocket";
-import { useRaceList } from "../../../hooks/useRaceList";
+import { useRaceList, type RaceListMode } from "../../../hooks/useRaceList";
 import { RaceCard } from "../race/RaceCard";
 
 interface RaceListScreenProps {
@@ -13,6 +13,8 @@ interface RaceListScreenProps {
   onSelectRace: (raceId: string) => void;
   onFocusCountChange?: (count: number) => void;
   onRaceIdsChange?: (ids: string[]) => void;
+  /** "live" = open/in-progress (default); "replays" = finished races. */
+  mode?: RaceListMode;
 }
 
 export function RaceListScreen({
@@ -22,8 +24,9 @@ export function RaceListScreen({
   onSelectRace,
   onFocusCountChange,
   onRaceIdsChange,
+  mode = "live",
 }: RaceListScreenProps) {
-  const { races, state } = useRaceList(apiClient, socket);
+  const { races, state } = useRaceList(apiClient, socket, mode);
 
   useEffect(() => {
     onFocusCountChange?.(races.length || 1);
@@ -34,7 +37,7 @@ export function RaceListScreen({
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
       <div className="flex-shrink-0 flex items-center justify-between px-3 py-2 border-b border-ink-muted">
         <span className="text-[10px] sm:text-[7px] text-highlight uppercase tracking-widest">
-          Live Races
+          {mode === "replays" ? "Replays" : "Live Races"}
         </span>
         {state === "loading" && (
           <span className="text-[9px] sm:text-[6px] text-ink-muted motion-safe:animate-pulse">
@@ -56,7 +59,7 @@ export function RaceListScreen({
         {state === "empty" && (
           <div className="flex flex-col items-center justify-center h-full gap-3 px-4">
             <div className="text-[10px] sm:text-[7px] text-ink-muted text-center">
-              No races right now
+              {mode === "replays" ? "No finished races yet" : "No races right now"}
             </div>
             <div className="text-[9px] sm:text-[6px] text-ink-muted text-center">
               Check back soon

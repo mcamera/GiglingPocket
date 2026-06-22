@@ -7,12 +7,21 @@ import type { Race } from "../lib/racing/types";
 import { toRace } from "../lib/racing/mappers";
 
 type RaceListState = "loading" | "ready" | "empty" | "error";
+export type RaceListMode = "live" | "replays";
 
 const LOBBY_REFRESH_MS = 15_000;
+
+// live = joinable/watchable now (open or in-progress); replays = finished races
+function matchesMode(status: Race["status"], mode: RaceListMode): boolean {
+  return mode === "replays"
+    ? status === "resolved"
+    : status === "open" || status === "resolving";
+}
 
 export function useRaceList(
   apiClient: RacingApiClient,
   socket: RaceSocket,
+  mode: RaceListMode = "live",
 ) {
   const [races, setRaces] = useState<Race[]>([]);
   const [state, setState] = useState<RaceListState>("loading");
@@ -34,13 +43,13 @@ export function useRaceList(
         });
       }
       const list = rawList?.map(toRace) as Race[] | undefined;
-      const filtered = (list ?? []).filter((r) => r.status !== "idle");
+      const filtered = (list ?? []).filter((r) => matchesMode(r.status, mode));
       setRaces(filtered);
       setState(filtered.length === 0 ? "empty" : "ready");
     } catch (e) {
       if ((e as Error).name !== "AbortError") setState("error");
     }
-  }, [apiClient]);
+  }, [apiClient, mode]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
