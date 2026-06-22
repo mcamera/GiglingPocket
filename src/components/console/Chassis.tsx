@@ -35,16 +35,16 @@ const SKIN = {
 // wells, derived by analyzing chassis-bg.png. The button images sit inside these
 // wells; d-pad direction hit-zones sit over the d-pad image.
 const REGION: Record<string, CSSProperties> = {
-  screen: { left: "8.7%", top: "5.7%", width: "82.6%", height: "59.1%" },
-  dpad: { left: "8%", top: "74%", width: "26%", height: "16%" },
-  up: { left: "16.8%", top: "73.5%", width: "9%", height: "6%" },
-  down: { left: "16.8%", top: "85.5%", width: "9%", height: "6%" },
-  left: { left: "9%", top: "79%", width: "8.5%", height: "6%" },
-  right: { left: "25%", top: "79%", width: "8.5%", height: "6%" },
-  b: { left: "56.3%", top: "76.5%", width: "19%", height: "11%" },
-  a: { left: "78.2%", top: "76.5%", width: "19%", height: "11%" },
-  select: { left: "35%", top: "87%", width: "13%", height: "7%" },
-  start: { left: "48.5%", top: "89.5%", width: "13%", height: "7%" },
+  screen: { left: "10.5%", top: "7.5%", width: "79%", height: "57%" },
+  dpad: { left: "7.5%", top: "73%", width: "26%", height: "16%" },
+  up: { left: "16.1%", top: "73%", width: "9%", height: "6%" },
+  down: { left: "16.1%", top: "84.5%", width: "9%", height: "6%" },
+  left: { left: "8.5%", top: "78%", width: "8.5%", height: "6%" },
+  right: { left: "24.5%", top: "78%", width: "8.5%", height: "6%" },
+  b: { left: "55.4%", top: "75.5%", width: "19%", height: "11%" },
+  a: { left: "78%", top: "75.5%", width: "19%", height: "11%" },
+  select: { left: "33.4%", top: "88.9%", width: "14%", height: "8%" },
+  start: { left: "48.1%", top: "89.1%", width: "14%", height: "8%" },
 };
 
 /** Invisible interactive zone (used for d-pad directions); press tint on :active. */

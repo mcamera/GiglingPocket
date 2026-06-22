@@ -8,10 +8,10 @@
 > All seven images are used.
 >
 > **Transparency note:** button images MUST have a transparent background so they
-> seat cleanly in the wells. The first generated set was exported on a white
-> background; we auto-removed it (edge flood-fill keying) into `*-cut.png`, which is
-> what the app loads. If you regenerate the buttons with real transparency, save
-> them directly as `*-cut.png` (or update the paths in `Chassis.tsx` → `SKIN`).
+> seat cleanly in the wells. The buttons are authored on a flat magenta `#FF00FF`
+> background; we key it out (`magick … -fuzz 22% -transparent "#FF00FF"`) into
+> `*-cut.png`, which is what the app loads (`Chassis.tsx` → `SKIN`). Re-run the key
+> step whenever a button image is regenerated.
 
 Six images. Generate each in DALL·E, export as **PNG**, name exactly as the `file` column, and drop into `public/skins/gbc/`. If any file is missing the app falls back to CSS-rendered controls (FR-011), so you can integrate incrementally.
 
@@ -27,7 +27,7 @@ Six images. Generate each in DALL·E, export as **PNG**, name exactly as the `fi
 
 - **Region**: full-screen handheld body behind the screen and controls.
 - **Dimensions**: 1080 × 1920 px (9:16 portrait). **Opaque.**
-- **Layout intent**: upper ~45% has a recessed dark screen bezel/window (the game renders inside it via the app, so leave the inner window area a flat dark inset the UI can sit over); lower ~55% has shaded circular/cross recesses suggesting wells for a d-pad (lower-left) and A/B buttons (lower-right), plus two small angled pill recesses near center-bottom for Select/Start. The actual interactive controls are layered on top by the app — these recesses are decorative guides only.
+- **Layout intent**: upper ~45% has a recessed dark screen bezel/window (the game renders inside it via the app, so leave the inner window area a flat dark inset the UI can sit over); lower ~55% has shaded circular/cross recesses suggesting wells for a d-pad (lower-left) and A/B buttons (lower-right), plus two small horizontal pill recesses near center-bottom for Select/Start. The actual interactive controls are layered on top by the app — these recesses are decorative guides only.
 
 **Prompt:**
 ```
@@ -79,7 +79,7 @@ A single round retro game-console action button, viewed top-down and centered. C
 
 **Prompt:**
 ```
-A single small oblong pill-shaped retro game-console button lying flat at a slight angle, viewed top-down and centered. Medium grey rubber (#6B6B6B) like a classic GameBoy Color Start/Select button, slightly raised with soft cel shading and a subtle highlight. The word "START" in a tiny bold dark pixel-style font centered on the button. Flat 16-bit vector style, clean outlines. Transparent background, single object only, no console body, horizontal pill orientation, centered.
+A single small oblong pill-shaped retro game-console button lying flat horizontally, viewed top-down and centered. Medium grey rubber (#6B6B6B) like a classic GameBoy Color Start/Select button, slightly raised with soft cel shading and a subtle highlight. The word "START" in a tiny bold dark pixel-style font centered on the button. Flat 16-bit vector style, clean outlines. Transparent background, single object only, no console body, horizontal pill orientation, centered.
 ```
 
 ---
@@ -91,7 +91,7 @@ A single small oblong pill-shaped retro game-console button lying flat at a slig
 
 **Prompt:**
 ```
-A single small oblong pill-shaped retro game-console button lying flat at a slight angle, viewed top-down and centered. Medium grey rubber (#6B6B6B) like a classic GameBoy Color Start/Select button, slightly raised with soft cel shading and a subtle highlight. The word "SELECT" in a tiny bold dark pixel-style font centered on the button. Flat 16-bit vector style, clean outlines. Transparent background, single object only, no console body, horizontal pill orientation, centered.
+A single small oblong pill-shaped retro game-console button lying flat horizontally, viewed top-down and centered. Medium grey rubber (#6B6B6B) like a classic GameBoy Color Start/Select button, slightly raised with soft cel shading and a subtle highlight. The word "SELECT" in a tiny bold dark pixel-style font centered on the button. Flat 16-bit vector style, clean outlines. Transparent background, single object only, no console body, horizontal pill orientation, centered.
 ```
 
 ---
