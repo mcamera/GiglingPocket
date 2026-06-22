@@ -18,7 +18,7 @@ Single Next.js app. Source under `src/`; tests co-located as `*.test.ts(x)` per 
 ## Two color domains (recurring context)
 
 - **Screen** (background, option/selection screens, selector arrow) = **Mario** palette via CSS tokens (`--color-screen` `#5C94FC`, `--color-ground` `#8B4513`, `--color-highlight` `#E84C30`).
-- **Hardware** (chassis + buttons) = **yellow GameBoy Color** via images in `public/skins/gbc/` (CSS fallback `--color-chassis` `#FFD23F`, `--color-btn-*` maroon).
+- **Hardware** (chassis + buttons) = **yellow GameBoy Color** via images in `public/skins/gbc/` (CSS fallback `--color-chassis` `#FFD23F`, `--color-btn-*` dark grey `#3A3A3A`).
 
 ---
 
@@ -94,7 +94,7 @@ Single Next.js app. Source under `src/`; tests co-located as `*.test.ts(x)` per 
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [X] T020 [P] Verify WCAG AA contrast for `gbc` screen tokens across all screens and tune hexes in `src/app/globals.css` (white/coin-yellow on Mario blue; maroon button labels).
+- [X] T020 [P] Verify WCAG AA contrast for `gbc` screen tokens across all screens and tune hexes in `src/app/globals.css` (white/coin-yellow on Mario blue; light labels on dark-grey buttons).
 - [X] T021 [P] Regression: confirm existing `16bit`/`dmg` theme behavior and tests are unchanged (test stability per constitution) — run existing theme/prefs/Chassis tests.
 - [ ] T022 [P] Manual SC-001…SC-006 visual checks via `quickstart.md` — **pending**: needs the six PNGs dropped into `public/skins/gbc/` and a browser run (owner step). Code paths for SC-006 fallback are implemented and unit-covered.
 - [X] T023 Final gate: `npm test && npm run lint` green and `npm run build` succeeds (main stays ship-ready).

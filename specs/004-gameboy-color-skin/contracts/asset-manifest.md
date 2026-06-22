@@ -4,7 +4,7 @@ Six images. Generate each in DALL·E, export as **PNG**, name exactly as the `fi
 
 **Important — what these images are:** these are the **console hardware** (chassis + physical buttons), which must look like a **classic yellow GameBoy Color** (the "Dandelion" yellow handheld). The cheerful **Mario Bros** palette is **NOT** baked into these images — it lives only in the on-screen UI (background, option screens, selector arrow), which the app renders with CSS tokens, not images. So: **hardware = yellow GBC; screen = Mario (no asset needed).**
 
-**Global art direction (applies to every prompt):** classic GameBoy-Color "Dandelion" look — bright glossy **yellow plastic** body (`#FFD23F`), dark **maroon/burgundy** round action buttons (`#6E2742`), near-**black d-pad**, **grey** rubber Start/Select pills. Flat retro 16-bit vector look, bold clean outlines, soft cel shading, glossy plastic highlights, no photorealism, no text/letters baked in unless specified, no drop shadows outside the object, centered single subject.
+**Global art direction (applies to every prompt):** classic GameBoy-Color "Dandelion" look — bright glossy **yellow plastic** body (`#FFD23F`), **dark grey** round action buttons (`#3A3A3A`), near-**black d-pad**, **grey** rubber Start/Select pills. Flat retro 16-bit vector look, bold clean outlines, soft cel shading, glossy plastic highlights, no photorealism, no text/letters baked in unless specified, no drop shadows outside the object, centered single subject.
 
 > DALL·E note: request a **transparent background** explicitly where stated. If your DALL·E variant cannot produce transparency, generate on a flat magenta `#FF00FF` background and key it out, or crop. Square canvas requested where the tool only offers 1:1; trim to the listed aspect afterward.
 
@@ -42,7 +42,7 @@ A single retro game-console directional pad (D-pad), plus/cross shaped, viewed t
 
 **Prompt:**
 ```
-A single round retro game-console action button, viewed top-down and centered. Classic GameBoy Color dark maroon/burgundy plastic (#6E2742), circular, slightly domed with glossy highlight and soft cel shading, raised 3D look with a subtle ring base. A bold cream-white capital letter "A" centered on the button face. Flat 16-bit vector style, clean outlines. Transparent background, single object only, no console body, centered, square framing.
+A single round retro game-console action button, viewed top-down and centered. Classic GameBoy Color dark grey plastic (#3A3A3A), circular, slightly domed with glossy highlight and soft cel shading, raised 3D look with a subtle ring base. A bold cream-white capital letter "A" centered on the button face. Flat 16-bit vector style, clean outlines. Transparent background, single object only, no console body, centered, square framing.
 ```
 
 ---
@@ -54,7 +54,7 @@ A single round retro game-console action button, viewed top-down and centered. C
 
 **Prompt:**
 ```
-A single round retro game-console action button, viewed top-down and centered. Classic GameBoy Color dark maroon/burgundy plastic (#6E2742), circular, slightly domed with glossy highlight and soft cel shading, raised 3D look with a subtle ring base. A bold cream-white capital letter "B" centered on the button face. Flat 16-bit vector style, clean outlines. Transparent background, single object only, no console body, centered, square framing.
+A single round retro game-console action button, viewed top-down and centered. Classic GameBoy Color dark grey plastic (#3A3A3A), circular, slightly domed with glossy highlight and soft cel shading, raised 3D look with a subtle ring base. A bold cream-white capital letter "B" centered on the button face. Flat 16-bit vector style, clean outlines. Transparent background, single object only, no console body, centered, square framing.
 ```
 
 ---
@@ -91,4 +91,4 @@ Do **not** generate pressed/depressed versions. The app derives the pressed look
 
 - All six files present in `public/skins/gbc/` with exact names and listed transparency.
 - Each control image is a centered single object with no console body bleed (except `chassis-bg.png`).
-- Hardware reads as a classic **yellow GameBoy Color** (yellow body, maroon A/B, dark d-pad, grey Start/Select). The Mario palette is NOT in these images — it lives in the on-screen UI (rendered by the app).
+- Hardware reads as a classic **yellow GameBoy Color** (yellow body, dark-grey A/B, dark d-pad, grey Start/Select). The Mario palette is NOT in these images — it lives in the on-screen UI (rendered by the app).

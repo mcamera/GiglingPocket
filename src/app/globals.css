@@ -42,9 +42,9 @@
 
   /* Hardware domain — yellow GameBoy Color (CSS fallback; images normally cover) */
   --color-chassis: #ffd23f; /* Dandelion-yellow GBC body */
-  --color-btn-face: #6e2742; /* classic GBC dark-maroon */
-  --color-btn-shadow: #3a1424;
-  --color-btn-action: #6e2742;
+  --color-btn-face: #3a3a3a; /* GBC dark-grey buttons */
+  --color-btn-shadow: #1f1f1f;
+  --color-btn-action: #3a3a3a;
   --color-btn-label: #fff8e7;
 
   /* Skin asset URLs (gbc-only) — Chassis/controls switch to images when present */
@@ -54,6 +54,11 @@
   --skin-b: url("/skins/gbc/btn-b.png");
   --skin-start: url("/skins/gbc/btn-start.png");
   --skin-select: url("/skins/gbc/btn-select.png");
+}
+
+/* gbc: highlight (Mario red) is used for titles — bold it for legibility on blue */
+[data-theme="gbc"] .text-highlight {
+  font-weight: 700;
 }
 
 /* ------------------------------------------------------------------ */

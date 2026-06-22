@@ -24,7 +24,7 @@
 
 - `src/lib/theme/theme.ts` — add `"gbc"` to `ThemeId`, default `gbc`, replace `toggleTheme` with `cycleTheme` (order `gbc → 16bit → dmg → gbc`), update `PRE_HYDRATION_SCRIPT` to accept/apply `gbc`.
 - `src/lib/prefs/PreferenceStore.ts` — widen `theme` union, `DEFAULTS.theme = "gbc"`, parser accepts `"gbc"`.
-- `src/app/globals.css` — add the `[data-theme="gbc"]` block per `contracts/theme-tokens.md`: **Mario** screen-domain tokens (`--color-screen` sky blue, `--color-ground` brown, `--color-highlight` red) + **yellow-GBC** hardware fallback tokens (`--color-chassis` yellow, `--color-btn-*` maroon) + `--skin-*` URLs; plus pressed-state + `prefers-reduced-motion` rules per `contracts/controls.md`.
+- `src/app/globals.css` — add the `[data-theme="gbc"]` block per `contracts/theme-tokens.md`: **Mario** screen-domain tokens (`--color-screen` sky blue, `--color-ground` brown, `--color-highlight` red) + **yellow-GBC** hardware fallback tokens (`--color-chassis` yellow, `--color-btn-*` dark grey) + `--skin-*` URLs; plus pressed-state + `prefers-reduced-motion` rules per `contracts/controls.md`.
 - `src/components/console/Chassis.tsx` — render the yellow-GBC `--skin-*` images under `gbc` with CSS fallback; add pressed-state handling for d-pad/A/B/Select/Start.
 - `src/components/console/FocusCursor.tsx` — selector arrow uses `--color-highlight` (Mario red) so the on-screen selection reads as nostalgic Mario.
 - `src/hooks/useTheme.ts` — use `cycleTheme`.

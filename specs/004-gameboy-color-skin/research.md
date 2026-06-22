@@ -49,8 +49,8 @@ Per owner correction (2026-06-22), color is split into two domains: the **hardwa
 
   Hardware domain — yellow GameBoy Color (CSS fallback for buttons; chassis is normally the image):
   - `--color-chassis: #FFD23F` (Dandelion-yellow GBC body — fallback if `--skin-chassis` absent)
-  - `--color-btn-face: #6E2742` (classic GBC dark-maroon A/B fallback), `--color-btn-shadow: #3A1424`
-  - `--color-btn-action: #6E2742`, `--color-btn-label: #FFF8E7`
+  - `--color-btn-face: #3A3A3A` (GBC dark-grey A/B fallback), `--color-btn-shadow: #1F1F1F`
+  - `--color-btn-action: #3A3A3A`, `--color-btn-label: #FFF8E7`
 - **Rationale**: Nostalgic Mario *inside the screen*, authentic yellow GBC *as the device*. Reusing the existing token names means the Mario screen palette applies wherever screens render with no per-screen edits, and the selector cursor (`FocusCursor.tsx`) picks up `--color-highlight` (Mario red). Button color tokens are fallback only — buttons normally render from the yellow-GBC images. White-on-blue + coin-yellow keeps content legible (SC-005); final values verified against WCAG AA during implementation.
 - **Selector arrow**: the existing `FocusCursor` component is the "seta seletora" and MUST adopt the Mario highlight color under `gbc`.
 

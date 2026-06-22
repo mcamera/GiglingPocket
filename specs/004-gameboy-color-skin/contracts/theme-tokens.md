@@ -17,9 +17,9 @@ Setting these re-paints the app with no per-screen edits. The values split into 
 
   /* --- HARDWARE domain: yellow GameBoy Color (CSS fallback; images normally cover) --- */
   --color-chassis:    #FFD23F; /* Dandelion-yellow GBC body (fallback if --skin-chassis absent) */
-  --color-btn-face:   #6E2742; /* classic GBC dark-maroon button (fallback) */
-  --color-btn-shadow: #3A1424;
-  --color-btn-action: #6E2742;
+  --color-btn-face:   #3A3A3A; /* GBC dark-grey button (fallback) */
+  --color-btn-shadow: #1F1F1F;
+  --color-btn-action: #3A3A3A;
   --color-btn-label:  #FFF8E7;
 }
 ```
