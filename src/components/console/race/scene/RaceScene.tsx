@@ -5,6 +5,7 @@ import type { RaceAnimState } from "../../../../lib/racing/types";
 import type { SceneRunner, SceneViewModel } from "../../../../lib/racing/scene/types";
 import { weatherForTemp } from "../../../../lib/racing/scene/weather";
 import { factionAtPositionM } from "../../../../lib/racing/scene/factionZone";
+import { resolveSceneAsset } from "../../../../lib/racing/scene/assets";
 import { laneLayout } from "../../../../lib/racing/scene/layout";
 import { FACTION_COLORS, FACTION_NAMES } from "../../../../lib/racing/faction";
 import { useRaceCamera } from "../../../../hooks/useRaceCamera";
@@ -24,15 +25,23 @@ interface RaceSceneProps {
 }
 
 // Vertical zone fractions of total scene height
-const ZONE_SKY      = 0.35;  // sky + distant mountains
-const ZONE_MID      = 0.25;  // rolling hills + trees
-const ZONE_RUNNERS  = 0.30;  // actual runner lanes (above ground)
-const ZONE_GROUND   = 0.10;  // dirt ground strip (below runners)
+const ZONE_SKY   = 0.35;  // sky + distant mountains (weather)
+const ZONE_MID   = 0.25;  // crowd grandstand (faction)
+const ZONE_TRACK = 0.40;  // track surface image (3-band asset)
 // Total: 1.00
+
+// The track asset has a fixed 3-band layout: top 15% kerb / middle 70% flat
+// running surface / bottom 15% kerb. Runners must live inside the flat middle.
+const TRACK_KERB = 0.15;       // top & bottom decorative band fraction
+const RUN_BAND   = 1 - 2 * TRACK_KERB; // 0.70 flat middle
 
 const CAMERA_ANCHOR = 0.45;
 // Zoom: metres visible at once = sceneW / PX_PER_M.  6 ≈ 80 m on a 480 px screen.
 const PX_PER_M = 6;
+// Approx. sprite height (BODY_H 18 + LEG_H 10) used to inset lanes off the kerbs.
+const SPRITE_H = 28;
+// finish-line.png trimmed aspect (74×564 ≈ 0.131).
+const FINISH_ASPECT = 0.131;
 
 function useReducedMotion(): boolean {
   if (typeof window === "undefined") return false;
@@ -49,7 +58,7 @@ export function RaceScene({
   raceId,
 }: RaceSceneProps) {
   const reducedMotion = useReducedMotion();
-  const { participants, segments, totalTicks, done } = animState;
+  const { participants, segments, totalTicks, done, trackLengthM } = animState;
   const fieldSize = Math.max(2, Math.min(8, participants.length || 2));
 
   // Measure actual container pixel dimensions
@@ -68,11 +77,12 @@ export function RaceScene({
 
   const { w: sceneW, h: sceneH } = dims;
 
-  // Pixel positions of each zone
-  const runnerTop  = sceneH * (ZONE_SKY + ZONE_MID);         // top of runner zone
-  const runnerH    = sceneH * ZONE_RUNNERS;                   // height of runner zone
-  const groundTop  = runnerTop + runnerH;                     // top of ground strip
-  const groundH    = sceneH * ZONE_GROUND;                    // height of ground strip
+  // Track image band (the 3-band asset occupies the bottom ZONE_TRACK).
+  const trackTop = sceneH * (ZONE_SKY + ZONE_MID);
+  const trackH   = sceneH * ZONE_TRACK;
+  // Flat running surface = middle 70% of the track image.
+  const runBandTop = trackTop + trackH * TRACK_KERB;
+  const runBandH   = trackH * RUN_BAND;
 
   const phase: SceneViewModel["phase"] = done ? "finished" : totalTicks === 0 ? "waiting" : "running";
 
@@ -90,14 +100,21 @@ export function RaceScene({
 
   const weather   = weatherForTemp(raceTemp);
   const factionId = factionAtPositionM(segments, camera.focusPositionM);
+  const trackUrl  = resolveSceneAsset(`track-${weather}`);
+  const finishUrl = resolveSceneAsset("finish-line");
 
-  // Lane layout distributes runners evenly within the runner zone
-  const { spacingPx, spriteScale } = laneLayout(fieldSize, runnerH);
-  const topPad = (runnerH - spacingPx * (fieldSize - 1)) / 2;
+  // Lane layout distributes runners evenly within the flat running band.
+  const { spriteScale } = laneLayout(fieldSize, runBandH);
 
-  // Absolute y from top of scene
+  // Inset lanes by half a sprite so feet/heads never spill onto the kerbs.
+  const halfSprite = (SPRITE_H * spriteScale) / 2;
+  const innerTop = runBandTop + halfSprite;
+  const innerH   = Math.max(0, runBandH - 2 * halfSprite);
+  const laneStep = fieldSize > 1 ? innerH / (fieldSize - 1) : 0;
+
+  // Absolute y (lane center) from top of scene
   function laneAbsY(laneIndex: number): number {
-    return runnerTop + topPad + laneIndex * spacingPx;
+    return fieldSize > 1 ? innerTop + laneIndex * laneStep : runBandTop + runBandH / 2;
   }
 
   const sceneRunners: SceneRunner[] = useMemo(() => {
@@ -146,55 +163,73 @@ export function RaceScene({
       className="relative w-full h-full overflow-hidden font-pixel"
       style={{ background: "#0a1628" }}
     >
-      {/* ── 1. Parallax background (sky + hills) ── */}
+      {/* ── 1. Parallax background (sky + crowd) ── */}
       <ParallaxBackground
-        factionId={factionId}
+        segments={segments}
+        weather={weather}
         cameraOffsetPx={reducedMotion ? 0 : cameraOffsetPx}
+        pxPerM={PX_PER_M}
+        sceneW={sceneW}
         reducedMotion={reducedMotion}
         zoneSky={ZONE_SKY}
         zoneMid={ZONE_MID}
       />
 
-      {/* ── 2. Track runner zone (dark dirt base) ── */}
+      {/* ── 2. Track surface (3-band asset, scrolls with the runners) ── */}
       <div
         className="absolute left-0 right-0"
-        style={{ top: runnerTop, height: runnerH + groundH, zIndex: 2 }}
+        style={{ top: trackTop, height: trackH, zIndex: 2 }}
       >
-        {/* Dirt base for runner zone */}
         <div
           className="absolute inset-0"
           style={{
-            background: "linear-gradient(to bottom, #2a1d10 0%, #1e1408 100%)",
+            backgroundImage: trackUrl ? `url(${trackUrl})` : undefined,
+            backgroundRepeat: "repeat-x",
+            backgroundSize: "auto 100%",
+            backgroundPosition: `${-(cameraOffsetPx | 0)}px 0`,
+            imageRendering: "pixelated",
+            backgroundColor: weather === "snow" ? "#b8cfe8" : weather === "heat" ? "#7c3d1a" : "#2a1d10",
           }}
         />
 
-        {/* Lane lines — one dotted horizontal line per runner lane */}
+        {/* Faint lane guide lines inside the flat running band */}
         {laneLineYs.map((absY, i) => (
           <div
             key={i}
             className="absolute left-0 right-0"
             style={{
-              top: absY - runnerTop,
+              top: absY - trackTop,
               height: 1,
-              background: `repeating-linear-gradient(
-                to right,
-                rgba(255,255,255,0.30) 0px 10px,
-                transparent 10px 18px
-              )`,
+              background:
+                "repeating-linear-gradient(to right, rgba(255,255,255,0.18) 0px 10px, transparent 10px 18px)",
             }}
           />
         ))}
-
-        {/* Ground dirt strip with hard border */}
-        <div
-          className="absolute bottom-0 left-0 right-0"
-          style={{
-            height: groundH,
-            borderTop: "2px solid #7c4f1e",
-            background: "repeating-linear-gradient(90deg, #6b3d12 0 20px, #5a3210 20px 40px)",
-          }}
-        />
       </div>
+
+      {/* ── 2b. Finish line — vertical banner at trackLengthM ── */}
+      {finishUrl && trackLengthM > 0 && (() => {
+        const fx = toScreenX(trackLengthM);
+        const fh = trackH;                  // span the whole track band, more visible
+        const fw = Math.max(6, fh * FINISH_ASPECT);
+        if (fx < -fw || fx > sceneW + fw) return null;
+        return (
+          <div
+            className="absolute"
+            style={{
+              left: fx - fw / 2,            // center the (trimmed) pole exactly on fx
+              top: trackTop,
+              width: fw,
+              height: fh,
+              backgroundImage: `url(${finishUrl})`,
+              backgroundRepeat: "no-repeat",
+              backgroundSize: "100% 100%",
+              imageRendering: "pixelated",
+              zIndex: 3,
+            }}
+          />
+        );
+      })()}
 
       {/* ── 3. Runners ── */}
       <div className="absolute inset-0" style={{ zIndex: 5 }}>
@@ -249,7 +284,7 @@ export function RaceScene({
       <div
         className="absolute font-pixel"
         style={{
-          bottom: groundH + 2,
+          bottom: 2,
           left: 4,
           fontSize: 5,
           color: FACTION_COLORS[factionId] ?? "var(--color-ink-muted)",

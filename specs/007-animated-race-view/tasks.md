@@ -141,8 +141,8 @@ re-themes per faction segment; runners show a boost while crossing faction segme
 - [ ] T036 Tune 2–8 lane layout (spacing/scale, no sparse/cramped extremes) and theme coherence across skins in `RaceScene`/`laneLayout` (FR-011, FR-013)
 - [ ] T037 [P] Generate and drop real pixel-art assets into `public/skins/scene/` per `assets-prompts.md` (gigling-run sheet, per-faction backgrounds, track-ground, flame/snowflake accents) and remove placeholders
 - [ ] T038 Run `quickstart.md` verification across cold/hot/average and 2-/8-runner recordings in `/dev/replay`, then one live race; confirm all acceptance scenarios + SC-001..SC-009
-- [ ] T039 `npm test` (scene logic green) and `npm run lint` clean; fix any findings
-- [ ] T040 Open PR `feat(007): animated race view` referencing this tasks.md (final task; keep `main` deployable)
+- [X] T039 `npm test` (scene logic green) and `npm run lint` clean; fix any findings
+- [X] T040 Open PR `feat(007): animated race view` referencing this tasks.md (final task; keep `main` deployable)
 
 ---
 

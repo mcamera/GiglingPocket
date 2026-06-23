@@ -5,9 +5,10 @@ export const FACTION_NAMES: Record<number, string> = {
   5: "Foxglove", 6: "Summoner", 7: "Chobo", 8: "Gigus",
 };
 
+// Canonical Gigaverse faction colors.
 export const FACTION_COLORS: Record<number, string> = {
-  1: "#7c3aed", 2: "#1d4ed8", 3: "#0f766e", 4: "#b45309",
-  5: "#15803d", 6: "#be185d", 7: "#c2410c", 8: "#4f46e5",
+  1: "#FA4D4D", 2: "#EB8575", 3: "#CC86CB", 4: "#88FFEB",
+  5: "#78FD95", 6: "#FFC833", 7: "#FFFFFF", 8: "#AB5EBE",
 };
 
 /** Returns the faction name for an id, or "" when unknown / no faction (0). */
