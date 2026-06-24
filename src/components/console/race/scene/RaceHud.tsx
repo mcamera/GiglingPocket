@@ -106,14 +106,14 @@ export function RaceHud({ runners, you, showYouOffscreenMarker, youOffscreenDire
         }}
       >
         {sorted.map((r) => (
-          <div key={r.id} className="flex items-center gap-1.5" style={{ whiteSpace: "nowrap" }}>
-            {/* selection arrow — visible only for the player's own gigling */}
-            <span
-              className={r.isYou ? "gp-cursor-active" : ""}
-              style={{ flexShrink: 0, flexBasis: 12, textAlign: "center", color: r.isYou ? "var(--color-highlight)" : "transparent" }}
-            >
-              ▶
-            </span>
+          <div
+            key={r.id}
+            className="flex items-center gap-1.5"
+            style={{
+              whiteSpace: "nowrap",
+              ...(r.isYou ? { outline: "1.5px solid #FFD700", borderRadius: 2, padding: "0 2px" } : {}),
+            }}
+          >
             {/* position */}
             <span style={{ flexShrink: 0, flexBasis: 14, textAlign: "right", color: r.isLeader ? "var(--color-highlight)" : "var(--color-ink-muted)" }}>
               {r.rank}
