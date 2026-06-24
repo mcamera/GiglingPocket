@@ -100,17 +100,15 @@ export function RunnerSprite({ runner, xPx, yPx, cellPx, paused = false }: Runne
         />
       </div>
 
-      {/* YOU tag — pixel font, gold, above the sprite to avoid overflow-hidden clipping */}
+      {/* YOU tag — same style as screen titles (font-pixel + text-highlight + tracking-widest) */}
       {isYou && (
         <div
-          className="absolute left-1/2 font-pixel"
+          className="absolute left-1/2 font-pixel text-highlight tracking-widest"
           style={{
-            bottom: "calc(100% - 4px)",
+            top: Math.round(cell * 0.08),
             transform: "translateX(-50%)",
             fontSize: Math.max(5, Math.round(cell * 0.16)),
-            color: "#FFD700",
             lineHeight: 1,
-            letterSpacing: "0.08em",
             textShadow: "0 1px 2px #000",
             whiteSpace: "nowrap",
           }}
