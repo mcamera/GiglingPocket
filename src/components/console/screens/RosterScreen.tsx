@@ -128,7 +128,7 @@ export function RosterScreen({ focusIndex, apiClient, onSelectGigling }: RosterS
         )}
       </div>
 
-      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted">
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted text-center">
         ↑↓ MOVE &nbsp; A SELECT &nbsp; B BACK
       </div>
     </div>
