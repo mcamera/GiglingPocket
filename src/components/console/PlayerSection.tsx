@@ -36,7 +36,7 @@ export interface PlayerSectionProps {
   selectedRaceId?: string | null;
   selectedPetId?: string | null;
   onBack?: () => void;
-  onPhaseChange?: (phase: "racing" | "standings") => void;
+  onPhaseChange?: (phase: "menu" | "racing" | "standings") => void;
 }
 
 /**

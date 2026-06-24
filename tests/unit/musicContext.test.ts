@@ -13,6 +13,7 @@ describe("musicContextFor", () => {
   it("returns null for boot screen", () => {
     expect(musicContextFor("boot", "racing")).toBeNull();
     expect(musicContextFor("boot", "standings")).toBeNull();
+    expect(musicContextFor("boot", "menu")).toBeNull();
   });
 
   it("returns 'race' for live-race + racing phase", () => {
@@ -23,8 +24,13 @@ describe("musicContextFor", () => {
     expect(musicContextFor("live-race", "standings")).toBe("final-standings");
   });
 
+  it("returns 'menu' for live-race + menu phase (lobby / loading)", () => {
+    expect(musicContextFor("live-race", "menu")).toBe("menu");
+  });
+
   it.each(MENU_SCREENS)("returns 'menu' for %s", (screen) => {
     expect(musicContextFor(screen, "racing")).toBe("menu");
     expect(musicContextFor(screen, "standings")).toBe("menu");
+    expect(musicContextFor(screen, "menu")).toBe("menu");
   });
 });

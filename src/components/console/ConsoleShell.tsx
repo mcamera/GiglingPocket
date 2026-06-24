@@ -81,7 +81,7 @@ export function ConsoleShell() {
   const { theme, toggle: toggleTheme } = useTheme(prefs);
   const reducedMotion = useReducedMotion();
   const [soundState, setSoundState] = useState(() => prefs.read().sound);
-  const [racePhase, setRacePhase] = useState<RacePhase>("racing");
+  const [racePhase, setRacePhase] = useState<RacePhase>("menu");
   const [selectedRaceId, setSelectedRaceId] = useState<string | null>(null);
   const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
   const [selectedGigling, setSelectedGigling] = useState<Gigling | null>(null);
@@ -156,7 +156,7 @@ export function ConsoleShell() {
   // Sync music context; music only plays after boot completes (appState === "ready")
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (navState.screen !== "live-race") setRacePhase("racing");
+    if (navState.screen !== "live-race") setRacePhase("menu");
     if (appState !== "ready") {
       setMusicContext(null);
       return;
