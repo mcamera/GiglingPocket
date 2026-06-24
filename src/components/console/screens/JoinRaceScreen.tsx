@@ -6,11 +6,13 @@ import { FocusCursor } from "../FocusCursor";
 import { useRaceList } from "../../../hooks/useRaceList";
 import { useMyGiglings } from "../../../hooks/useMyGiglings";
 import { useJoinRace } from "../../../hooks/useJoinRace";
+import { useUsernames } from "../../../hooks/useUsernames";
 import { estimatePayout, formatEth } from "../../../lib/player/payout";
+import { toRace } from "../../../lib/racing/mappers";
 import type { PetRacingClient } from "../../../lib/chain/PetRacingClient";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../../lib/racing/RaceSocket";
-import type { Race } from "../../../lib/racing/types";
+import type { Race, RaceParticipant } from "../../../lib/racing/types";
 import type { OwnedGigling } from "../../../lib/player/types";
 import type { SfxId } from "../../../lib/sound/SoundEngine";
 
@@ -49,8 +51,14 @@ export function JoinRaceScreen({
   const [giglingModalOpen, setGiglingModalOpen] = useState(false);
   const [selectedGigling, setSelectedGigling] = useState<OwnedGigling | null>(null);
   const [modalFocusIdx, setModalFocusIdx] = useState(0);
+  const [lobbyParticipants, setLobbyParticipants] = useState<RaceParticipant[]>([]);
+  const [lobbyLoading, setLobbyLoading] = useState(false);
   const lobbyOpen = selectedRace !== null && !giglingModalOpen;
   const modalOpen = selectedRace !== null && giglingModalOpen;
+
+  // Resolve owner usernames for participants shown in the lobby
+  const lobbyOwnerAddrs = lobbyParticipants.map((p) => p.gigling.ownerAddress ?? null);
+  const lobbyUsernames = useUsernames(lobbyOwnerAddrs, apiClient);
 
   const openRaces = races.filter((r) => r.status === "open");
   // Debug: log all races and why they're filtered
@@ -172,6 +180,31 @@ export function JoinRaceScreen({
     if (!lobbyOpen && !modalOpen) onFocusCountChange(openRaces.length || 1);
   }, [lobbyOpen, modalOpen, openRaces.length, onFocusCountChange]);
 
+  // Fetch the race detail (with full participant entries) when the lobby opens.
+  // The lobby list endpoint only carries counts, so we need getRace for the roster.
+  useEffect(() => {
+    if (!lobbyOpen || !selectedRace) return;
+    const ctrl = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLobbyLoading(true);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLobbyParticipants([]);
+    void (async () => {
+      try {
+        const raw = await apiClient.getRace(selectedRace.id, ctrl.signal);
+        const r = raw as Record<string, unknown> | null;
+        const raceObj = (r?.race ?? r?.data ?? raw) as unknown;
+        const mapped = toRace(raceObj);
+        if (!ctrl.signal.aborted) setLobbyParticipants(mapped.participants);
+      } catch {
+        /* leave empty on failure */
+      } finally {
+        if (!ctrl.signal.aborted) setLobbyLoading(false);
+      }
+    })();
+    return () => ctrl.abort();
+  }, [lobbyOpen, selectedRace, apiClient]);
+
   // Auto-scroll gigling list when modal focus changes
   useEffect(() => {
     if (modalOpen && !selectedGigling) {
@@ -276,7 +309,47 @@ export function JoinRaceScreen({
                 <span className="whitespace-nowrap">{estimatedPayout != null && estimatedPayout > 0n ? `1st: ~${formatEth(estimatedPayout)}` : "no pool"}</span>
               </div>
             </div>
-            <div className="flex-shrink-0 p-3 flex flex-col gap-2">
+
+            {/* Participant roster — players who already joined */}
+            <div className="flex-shrink-0 flex items-center justify-center px-3 py-1.5 border-b border-ink-muted/20">
+              <span className="text-[12px] sm:text-[7px] text-ink-muted uppercase tracking-widest">
+                Players
+              </span>
+            </div>
+            <div className="flex-1 overflow-y-auto min-h-0 overscroll-contain">
+              {lobbyLoading && lobbyParticipants.length === 0 && (
+                <div className="flex items-center justify-center py-4 text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
+                  LOADING…
+                </div>
+              )}
+              {!lobbyLoading && lobbyParticipants.length === 0 && (
+                <div className="flex items-center justify-center py-4 text-[12px] sm:text-[7px] text-ink-muted text-center px-3">
+                  No players yet — be the first to join
+                </div>
+              )}
+              {lobbyParticipants.map((p, i) => {
+                const username = p.gigling.ownerAddress
+                  ? lobbyUsernames.get(p.gigling.ownerAddress.toLowerCase())
+                  : null;
+                return (
+                  <div
+                    key={`${p.gigling.id}-${i}`}
+                    className="flex items-center justify-between gap-2 px-3 py-1.5 border-b border-ink-muted/10 last:border-b-0"
+                  >
+                    <span className="text-[13px] sm:text-[9px] text-ink truncate">
+                      {p.gigling.name}
+                    </span>
+                    <span className="text-[10px] sm:text-[6px] text-ink-muted shrink-0 truncate max-w-[45%]">
+                      {username ?? (p.gigling.ownerAddress
+                        ? `${p.gigling.ownerAddress.slice(0, 6)}…${p.gigling.ownerAddress.slice(-4)}`
+                        : "")}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex-shrink-0 border-t border-ink-muted/40 p-3 flex flex-col gap-2">
               <div className="flex justify-center">
                 <button
                   className="w-1/2 py-2 text-[13px] sm:text-[9px] uppercase tracking-widest border"
