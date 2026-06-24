@@ -321,10 +321,12 @@ export function LiveRaceScreen({
                 </div>
               )}
             {paused && canPauseReplay && (
-              <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 border border-highlight bg-black/85 px-3 py-1">
-                <span className="text-[12px] sm:text-[8px] text-white uppercase tracking-[0.2em] font-pixel">
-                  ❚❚ PAUSED
-                </span>
+              <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none px-4">
+                <div className="border-2 border-highlight bg-black/85 shadow-[4px_4px_0_rgba(0,0,0,0.9)] px-5 py-4">
+                  <span className="block text-center text-[16px] sm:text-[10px] text-white uppercase tracking-[0.2em] font-pixel">
+                    PAUSED
+                  </span>
+                </div>
               </div>
             )}
             {loadingLabel && (
