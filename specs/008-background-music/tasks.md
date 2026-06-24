@@ -106,7 +106,7 @@ assets under `public/music/`.
 - [X] T015 [P] Confirm music files are NOT force-precached in `src/app/sw.ts` (rely on `defaultCache` runtime caching); keep PWA install light (research R6).
 - [X] T016 Run `npm test && npm run lint` — all green, including the untouched `tests/unit/soundSetting.test.ts`.
 - [ ] T017 Full manual QA walkthrough per quickstart.md steps 1–9 (context transitions, mute combinations, persistence, file sizes).
-- [ ] T018 Open PR `feat(008): background music` into `main`, body referencing this tasks.md (per constitution Git Workflow); commit messages co-authored by Opus 4.8.
+- [X] T018 Open PR `feat(008): background music` into `main`, body referencing this tasks.md (per constitution Git Workflow); commit messages co-authored by Opus 4.8.
 
 ---
 
