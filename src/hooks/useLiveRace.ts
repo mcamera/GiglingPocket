@@ -158,8 +158,28 @@ export function useLiveRace(
       log(`← id=${u?.id} phase=${u?.phase} keys=${Object.keys(u ?? {}).join(",")}`);
       const mapped = toRace(unwrapped);
       log(`← toRace id=${mapped.id} status=${mapped.status} n=${mapped.participants.length}`);
-      // Preserve race.result set by tick data if the new poll has no standings
-      setRace((prev) => ({ ...mapped, result: mapped.result ?? prev?.result ?? null }));
+      // Merge REST standings with any tick-derived timing already in state.
+      // REST standings have real gigling names; tick data has finishSeconds/gap.
+      // When both exist, keep REST fields but inject timing from prev standings.
+      setRace((prev) => {
+        const result = (() => {
+          if (!mapped.result) return prev?.result ?? null;
+          if (!prev?.result) return mapped.result;
+          const timingById = new Map(
+            prev.result.standings
+              .filter((s) => s.finishSeconds != null)
+              .map((s) => [s.gigling.id, { finishSeconds: s.finishSeconds, gapToWinnerSeconds: s.gapToWinnerSeconds }]),
+          );
+          if (timingById.size === 0) return mapped.result;
+          return {
+            standings: mapped.result.standings.map((s) => ({
+              ...s,
+              ...(timingById.get(s.gigling.id) ?? {}),
+            })),
+          };
+        })();
+        return { ...mapped, result };
+      });
       setState("ready");
     } catch (e) {
       if ((e as Error).name !== "AbortError") {
