@@ -296,6 +296,7 @@ export function RaceScene({
           you={you}
           showYouOffscreenMarker={showYouOffscreen}
           youOffscreenDirection={youDir}
+          hudMaxHeightPx={Math.max(40, sceneH * ZONE_SKY - 16 - 8)}
         />
       )}
       {/* Off-screen YOU marker stays visible even when the HUD is hidden */}
