@@ -35,19 +35,17 @@ export function RaceListScreen({
 
   return (
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
-      <div className="flex-shrink-0 relative px-3 py-2 border-b border-ink-muted text-center">
+      <div className="flex-shrink-0 flex items-center justify-between px-3 py-2 border-b border-ink-muted">
         <span className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest">
           {mode === "replays" ? "Replays" : "Live Races"}
         </span>
         {state === "loading" && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
+          <span className="text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
             LOADING…
           </span>
         )}
         {state === "ready" && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] sm:text-[7px] text-ink-muted">
-            {races.length} races
-          </span>
+          <span className="text-[12px] sm:text-[7px] text-ink-muted">{races.length} races</span>
         )}
       </div>
 

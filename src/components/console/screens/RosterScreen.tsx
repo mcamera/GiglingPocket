@@ -33,7 +33,7 @@ export function RosterScreen({ focusIndex, apiClient, onSelectGigling }: RosterS
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
       {/* Header */}
       <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted">
-        <div className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest mb-2 text-center">
+        <div className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest mb-2">
           Roster
         </div>
         <div className="flex gap-1">
