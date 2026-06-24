@@ -97,16 +97,23 @@ export function RaceHud({ runners, you, showYouOffscreenMarker, youOffscreenDire
           zIndex: 20,
           top: 16,
           pointerEvents: "none",
-          fontSize: 9,
-          lineHeight: 1.35,
-          background: "rgba(0,0,0,0.58)",
-          borderRadius: 3,
-          padding: "3px 4px",
-          maxWidth: "82%",
+          fontSize: 11,
+          lineHeight: 1.4,
+          background: "rgba(0,0,0,0.62)",
+          borderRadius: 4,
+          padding: "4px 6px",
+          maxWidth: "86%",
         }}
       >
         {sorted.map((r) => (
           <div key={r.id} className="flex items-center gap-1.5" style={{ whiteSpace: "nowrap" }}>
+            {/* selection arrow — visible only for the player's own gigling */}
+            <span
+              className={r.isYou ? "gp-cursor-active" : ""}
+              style={{ width: 9, flexShrink: 0, color: r.isYou ? "var(--color-highlight)" : "transparent" }}
+            >
+              ▶
+            </span>
             {/* position */}
             <span style={{ width: 11, textAlign: "right", color: r.isLeader ? "var(--color-highlight)" : "var(--color-ink-muted)" }}>
               {r.rank}
@@ -124,7 +131,7 @@ export function RaceHud({ runners, you, showYouOffscreenMarker, youOffscreenDire
                 color: r.isYou ? "white" : "var(--color-ink)",
               }}
             >
-              {r.isYou ? `▶${r.name}` : r.name}
+              {r.name}
             </span>
             {/* speed */}
             <span style={{ width: 42, textAlign: "right", color: "var(--color-ink-muted)" }}>
