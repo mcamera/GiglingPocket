@@ -27,12 +27,6 @@ const MEDAL_KEY: Record<number, string> = {
   3: "medal-bronze",
 };
 
-const PODIUM_BORDER: Record<number, string> = {
-  1: "border border-yellow-400/80",
-  2: "border border-gray-300/80",
-  3: "border border-amber-600/80",
-};
-
 export function FinalStandings({ standings, resolvePlayerName, cancelled }: FinalStandingsProps) {
   const reducedMotion = useReducedMotion();
   const [revealedCount, setRevealedCount] = useState(
@@ -85,23 +79,40 @@ export function FinalStandings({ standings, resolvePlayerName, cancelled }: Fina
         const medalUrl = medalKey ? resolveSceneAsset(medalKey) : null;
         const username = resolvePlayerName(s.gigling.id);
 
+        if (!isPodium) {
+          return (
+            <div
+              key={s.gigling.id}
+              className="flex items-center justify-center gap-3 py-1 gp-standing-rise"
+            >
+              <span className="text-[11px] sm:text-[7px] text-ink-muted w-4 text-right flex-shrink-0">
+                {s.rank}
+              </span>
+              <span className="text-[12px] sm:text-[8px] text-ink truncate max-w-[120px] sm:max-w-[80px]">
+                {username ?? s.gigling.name}
+              </span>
+              {s.gapToWinnerSeconds != null && (
+                <span className="text-[11px] sm:text-[7px] text-ink-muted flex-shrink-0">
+                  {formatGap(s.gapToWinnerSeconds)}
+                </span>
+              )}
+            </div>
+          );
+        }
+
         return (
           <div
             key={s.gigling.id}
-            className={[
-              "flex items-center gap-2 py-1.5 px-1 mb-1 rounded-sm gp-standing-rise",
-              isPodium ? PODIUM_BORDER[s.rank] : "",
-              isPodium ? "bg-screen/40" : "",
-            ].join(" ")}
+            className="flex items-center gap-2 py-1.5 px-1 mb-1 gp-standing-rise"
           >
-            {/* Medal image or spacer */}
-            <div className="flex-shrink-0 w-5 flex items-center justify-center">
+            {/* Medal image */}
+            <div className="flex-shrink-0 w-6 flex items-center justify-center">
               {medalUrl ? (
                 <Image
                   src={medalUrl}
                   alt={`rank ${s.rank} medal`}
-                  width={16}
-                  height={24}
+                  width={18}
+                  height={27}
                   className="object-contain"
                   onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
                 />
@@ -109,54 +120,31 @@ export function FinalStandings({ standings, resolvePlayerName, cancelled }: Fina
             </div>
 
             {/* Rank */}
-            <span
-              className={[
-                "flex-shrink-0 text-right w-4",
-                isPodium
-                  ? "text-[14px] sm:text-[10px] text-ink"
-                  : "text-[12px] sm:text-[7px] text-ink-muted",
-              ].join(" ")}
-            >
+            <span className="flex-shrink-0 text-right w-4 text-[17px] sm:text-[12px] text-ink">
               {s.rank}
             </span>
 
-            {/* Name + rarity/faction (podium only) */}
+            {/* Name + rarity/faction */}
             <span className="flex-1 min-w-0">
-              <span
-                className={[
-                  "block truncate",
-                  isPodium
-                    ? "text-[14px] sm:text-[10px] text-ink font-pixel"
-                    : "text-[13px] sm:text-[9px] text-ink",
-                ].join(" ")}
-              >
+              <span className="block truncate text-[17px] sm:text-[12px] text-ink">
                 {username ?? s.gigling.name}
               </span>
-              {isPodium && (
-                <span className="block text-[10px] sm:text-[6px] text-ink-muted truncate uppercase">
-                  {username && <span className="mr-1.5 normal-case">{s.gigling.name}</span>}
-                  {s.gigling.rarity}
-                  {s.gigling.faction && <span className="ml-1.5">{s.gigling.faction}</span>}
-                </span>
-              )}
+              <span className="block text-[10px] sm:text-[6px] text-ink-muted truncate uppercase">
+                {username && <span className="mr-1.5 normal-case">{s.gigling.name}</span>}
+                {s.gigling.rarity}
+                {s.gigling.faction && <span className="ml-1.5">{s.gigling.faction}</span>}
+              </span>
             </span>
 
             {/* Timing */}
             <span className="flex-shrink-0 text-right">
               {s.rank === 1 && s.finishSeconds != null && (
-                <span className="block text-[13px] sm:text-[9px] text-highlight">
+                <span className="block text-[14px] sm:text-[10px] text-highlight">
                   {formatTotalTime(s.finishSeconds)}
                 </span>
               )}
               {s.rank >= 2 && s.gapToWinnerSeconds != null && (
-                <span
-                  className={[
-                    "block",
-                    isPodium
-                      ? "text-[11px] sm:text-[7px] text-ink-muted"
-                      : "text-[10px] sm:text-[6px] text-ink-muted",
-                  ].join(" ")}
-                >
+                <span className="block text-[12px] sm:text-[8px] text-ink-muted">
                   {formatGap(s.gapToWinnerSeconds)}
                 </span>
               )}

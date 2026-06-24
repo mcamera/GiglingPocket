@@ -357,9 +357,39 @@ export function useLiveRace(
             const secondsPerTick = msPerTick / 1000;
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setRace((prev) => {
-              if (!prev || prev.result) return prev;
+              if (!prev) return prev;
+              // Build timing from tick data (finishedAtTick × secondsPerTick).
+              // When REST already set standings, merge timing into them instead of
+              // replacing, so real gigling names from the API are preserved.
+              const timingByPetId = new Map(
+                finalRanking.map((petId, idx) => {
+                  const pet = petById.get(petId);
+                  const fs = finishSecondsFor(pet?.finishedAtTick ?? null, secondsPerTick);
+                  return [String(petId), { rank: idx + 1, finishSeconds: fs }];
+                }),
+              );
+              const winnerSeconds = timingByPetId.get(String(finalRanking[0]))?.finishSeconds;
+
+              if (prev.result) {
+                // Enrich existing REST standings with tick-derived timing.
+                return {
+                  ...prev,
+                  result: {
+                    standings: prev.result.standings.map((s) => ({
+                      ...s,
+                      finishSeconds: timingByPetId.get(s.gigling.id)?.finishSeconds,
+                      gapToWinnerSeconds: gapToWinnerSeconds(
+                        timingByPetId.get(s.gigling.id)?.finishSeconds,
+                        winnerSeconds,
+                      ),
+                    })),
+                  },
+                };
+              }
+
               const standings = finalRanking.map((petId, idx) => {
                 const pet = petById.get(petId);
+                const fs = finishSecondsFor(pet?.finishedAtTick ?? null, secondsPerTick);
                 return {
                   rank: idx + 1,
                   gigling: {
@@ -368,10 +398,9 @@ export function useLiveRace(
                     rarity: RARITY_MAP[pet?.rarity ?? 0] ?? ("uncommon" as Rarity),
                     faction: factionName(pet?.factionId),
                   },
-                  finishSeconds: finishSecondsFor(pet?.finishedAtTick ?? null, secondsPerTick),
+                  finishSeconds: fs,
                 };
               });
-              const winnerSeconds = standings[0]?.finishSeconds;
               return {
                 ...prev,
                 result: {
