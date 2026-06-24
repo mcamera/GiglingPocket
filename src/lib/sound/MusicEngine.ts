@@ -109,6 +109,7 @@ export class WebAudioMusicEngine implements MusicEngine {
 
   private applyGain(): void {
     if (!this.gainNode) return;
-    this.gainNode.gain.value = this.musicMuted ? 0 : this.volume;
+    // Quadratic curve: perceptual loudness scales with volume², so low settings are truly quiet
+    this.gainNode.gain.value = this.musicMuted ? 0 : this.volume * this.volume;
   }
 }
