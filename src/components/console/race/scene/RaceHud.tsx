@@ -111,7 +111,7 @@ export function RaceHud({ runners, you, showYouOffscreenMarker, youOffscreenDire
             className="flex items-center gap-1.5"
             style={{
               whiteSpace: "nowrap",
-              ...(r.isYou ? { outline: "1.5px solid #FFD700", borderRadius: 2, padding: "0 2px" } : {}),
+              ...(r.isSelected ? { outline: "1.5px solid #FFD700", borderRadius: 2, padding: "0 2px" } : {}),
             }}
           >
             {/* position */}
