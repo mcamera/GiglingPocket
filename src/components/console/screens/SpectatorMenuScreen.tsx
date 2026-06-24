@@ -3,7 +3,7 @@
 import { FocusCursor } from "../FocusCursor";
 
 const SPECTATOR_ENTRIES = [
-  { id: "races", label: "Races", hint: "Watch live races" },
+  { id: "races", label: "Live Races", hint: "Watch live races" },
   { id: "replays", label: "Replays", hint: "Watch finished races" },
   { id: "roster", label: "Roster", hint: "Look up giglings" },
   { id: "leaderboard", label: "Leaderboard", hint: "ELO rankings" },
