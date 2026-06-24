@@ -105,7 +105,7 @@ export function RunnerSprite({ runner, xPx, yPx, cellPx, paused = false }: Runne
         <div
           className="absolute left-1/2 font-pixel"
           style={{
-            bottom: "calc(100% + 3px)",
+            bottom: "calc(100% - 4px)",
             transform: "translateX(-50%)",
             fontSize: Math.max(5, Math.round(cell * 0.16)),
             color: "#FFD700",
