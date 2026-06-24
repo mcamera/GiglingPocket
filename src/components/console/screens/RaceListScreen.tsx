@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../../lib/racing/RaceSocket";
 import { useRaceList, type RaceListMode } from "../../../hooks/useRaceList";
@@ -30,13 +30,19 @@ export function RaceListScreen({
   walletAddress,
 }: RaceListScreenProps) {
   const { races: allRaces, state } = useRaceList(apiClient, socket, mode);
-  const races = walletAddress
-    ? allRaces.filter((r) =>
-        r.participants.some(
-          (p) => p.gigling.ownerAddress?.toLowerCase() === walletAddress.toLowerCase(),
-        ),
-      )
-    : allRaces;
+  // Memoize the filtered list so its identity is stable across renders — otherwise the
+  // effect below (deps include `races`) would re-run every render → setState loop.
+  const races = useMemo(
+    () =>
+      walletAddress
+        ? allRaces.filter((r) =>
+            r.participants.some(
+              (p) => p.gigling.ownerAddress?.toLowerCase() === walletAddress.toLowerCase(),
+            ),
+          )
+        : allRaces,
+    [allRaces, walletAddress],
+  );
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
