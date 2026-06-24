@@ -39,7 +39,7 @@ const raceSocket = new GigaSocketRaceSocket();
 
 const HOME_DESTINATIONS = MENU_ENTRIES.map((e) => e.destination);
 
-const SPECTATOR_DESTINATIONS: ScreenId[] = ["race-list", "roster", "leaderboard"];
+const SPECTATOR_DESTINATIONS: ScreenId[] = ["race-list", "replay-list", "roster", "leaderboard"];
 const PLAYER_DESTINATIONS: ScreenId[] = ["join-race", "my-giglings", "my-replays", "claims"];
 
 function screenDefaults(screen: ScreenId): Pick<NavState, "focusCount" | "destinations"> {
@@ -410,6 +410,8 @@ export function ConsoleShell() {
             apiClient={apiClient}
             socket={raceSocket}
             mode={navState.screen === "replay-list" ? "replays" : "live"}
+            title={navState.screen === "replay-list" ? "Last Races" : undefined}
+            limit={navState.screen === "replay-list" ? 50 : undefined}
             onFocusCountChange={handleRaceListFocusCountChange}
             onRaceIdsChange={handleRaceIdsChange}
             onSelectRace={selectRace}

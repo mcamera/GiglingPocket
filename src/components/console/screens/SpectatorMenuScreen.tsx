@@ -4,6 +4,7 @@ import { FocusCursor } from "../FocusCursor";
 
 const SPECTATOR_ENTRIES = [
   { id: "races", label: "Live Races", hint: "Watch live races" },
+  { id: "last-races", label: "Last Races", hint: "Watch replays" },
   { id: "roster", label: "Roster", hint: "Look up giglings" },
   { id: "leaderboard", label: "Leaderboard", hint: "ELO rankings" },
 ] as const;

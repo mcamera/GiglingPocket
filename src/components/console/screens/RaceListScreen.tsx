@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../../lib/racing/RaceSocket";
 import { useRaceList, type RaceListMode } from "../../../hooks/useRaceList";
@@ -17,6 +17,10 @@ interface RaceListScreenProps {
   mode?: RaceListMode;
   /** When set, only show races where a participant's ownerAddress matches (case-insensitive). */
   walletAddress?: string | null;
+  /** Optional header title override (defaults derived from mode). */
+  title?: string;
+  /** Cap the number of races shown (e.g. last 50). */
+  limit?: number;
 }
 
 export function RaceListScreen({
@@ -28,11 +32,19 @@ export function RaceListScreen({
   onRaceIdsChange,
   mode = "live",
   walletAddress,
+  title,
+  limit,
 }: RaceListScreenProps) {
   // When walletAddress is set, the hook fetches that wallet's full race history
   // (getRacesByAddress) rather than the lobby window — so all past replays show, not
   // just races still in the recent lobby snapshot.
-  const { races, state } = useRaceList(apiClient, socket, mode, walletAddress);
+  const { races: allRaces, state } = useRaceList(apiClient, socket, mode, walletAddress);
+  // Memoize the sliced list so its identity is stable across renders — the effect below
+  // depends on `races`, so a fresh array each render would loop setState.
+  const races = useMemo(
+    () => (limit != null ? allRaces.slice(0, limit) : allRaces),
+    [allRaces, limit],
+  );
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
@@ -48,7 +60,7 @@ export function RaceListScreen({
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
       <div className="flex-shrink-0 flex items-center justify-between px-3 py-2 border-b border-ink-muted">
         <span className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest">
-          {mode === "replays" ? "Replays" : "Live Races"}
+          {title ?? (mode === "replays" ? "Replays" : "Live Races")}
         </span>
         {state === "loading" && (
           <span className="text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse">
