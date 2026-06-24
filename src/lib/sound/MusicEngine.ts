@@ -1,8 +1,6 @@
 import type { MusicTrackId } from "./musicContext";
 import { MUSIC_TRACK_FILES } from "./musicContext";
 
-const MUSIC_ATTENUATION = 0.5; // music bus is quieter than SFX at the same master volume
-
 function clampVolume(v: number): number {
   return Math.min(1, Math.max(0, v));
 }
@@ -111,6 +109,6 @@ export class WebAudioMusicEngine implements MusicEngine {
 
   private applyGain(): void {
     if (!this.gainNode) return;
-    this.gainNode.gain.value = this.musicMuted ? 0 : this.volume * MUSIC_ATTENUATION;
+    this.gainNode.gain.value = this.musicMuted ? 0 : this.volume;
   }
 }

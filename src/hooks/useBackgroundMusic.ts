@@ -15,7 +15,7 @@ export function useBackgroundMusic(prefs: PreferenceStore) {
   // Sync music gain from preferences on every render (mirrors useSound pattern)
   useEffect(() => {
     const { sound } = prefs.read();
-    engineRef.current?.setGain(sound.musicMuted, sound.volume);
+    engineRef.current?.setGain(sound.musicMuted, sound.musicVolume);
   });
 
   const unlock = useCallback(async () => {
