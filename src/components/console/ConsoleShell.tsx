@@ -190,6 +190,7 @@ export function ConsoleShell() {
         const raceId = raceIdsRef.current[focusIndex];
         if (raceId) {
           setSelectedRaceId(raceId);
+          setSelectedPetId(null); // spectator entry — never the player path (no LEAVE RACE)
           play("confirm");
           setNavState((prev) => ({
             ...prev,
