@@ -1,6 +1,6 @@
 export interface StoredPrefs {
   theme: "gbc" | "16bit" | "dmg";
-  sound: { muted: boolean; volume: number };
+  sound: { muted: boolean; musicMuted: boolean; volume: number };
 }
 
 export interface PreferenceStore {
@@ -12,7 +12,7 @@ export interface PreferenceStore {
 
 const DEFAULTS: StoredPrefs = {
   theme: "gbc",
-  sound: { muted: false, volume: 0.6 },
+  sound: { muted: false, musicMuted: false, volume: 0.6 },
 };
 
 const STORAGE_KEY = "gp.prefs";
@@ -31,9 +31,11 @@ function parsePrefs(raw: string): StoredPrefs {
       : DEFAULTS.theme;
   const muted =
     typeof parsed?.sound?.muted === "boolean" ? parsed.sound.muted : DEFAULTS.sound.muted;
+  const musicMuted =
+    typeof parsed?.sound?.musicMuted === "boolean" ? parsed.sound.musicMuted : DEFAULTS.sound.musicMuted;
   const volume =
     parsed?.sound?.volume !== undefined ? clampVolume(parsed.sound.volume) : DEFAULTS.sound.volume;
-  return { theme, sound: { muted, volume } };
+  return { theme, sound: { muted, musicMuted, volume } };
 }
 
 export class LocalPreferenceStore implements PreferenceStore {
@@ -47,6 +49,7 @@ export class LocalPreferenceStore implements PreferenceStore {
       return { ...DEFAULTS, sound: { ...DEFAULTS.sound } };
     }
   }
+
 
   write(patch: Partial<StoredPrefs>): void {
     if (typeof window === "undefined") return;
