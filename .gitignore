@@ -57,3 +57,6 @@ recordings/
 
 # Superseded full-size source art (kept locally, not for web bundle)
 public/scene/deprecated/
+
+# Original pre-compression audio files (kept locally; optimized versions are committed)
+public/music/*.orig.mp3

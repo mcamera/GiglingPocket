@@ -36,6 +36,7 @@ export interface PlayerSectionProps {
   selectedRaceId?: string | null;
   selectedPetId?: string | null;
   onBack?: () => void;
+  onPhaseChange?: (phase: "racing" | "standings") => void;
 }
 
 /**
@@ -69,6 +70,7 @@ function PlayerSectionInner({
   selectedRaceId,
   selectedPetId,
   onBack,
+  onPhaseChange,
 }: PlayerSectionProps) {
   const { address, connect, disconnect } = useWallet();
   const publicClient = usePublicClient();
@@ -167,6 +169,7 @@ function PlayerSectionInner({
           onBack={onBack}
           liveRaceNavRef={liveRaceNavRef}
           liveRaceHudRef={liveRaceHudRef}
+          onPhaseChange={onPhaseChange}
         />
       );
 

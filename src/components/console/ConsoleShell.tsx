@@ -8,7 +8,10 @@ import { MENU_ENTRIES } from "../../lib/config/menu";
 import { LocalPreferenceStore } from "../../lib/prefs/PreferenceStore";
 import { useConsoleInput } from "../../hooks/useConsoleInput";
 import { useSound } from "../../hooks/useSound";
+import { useBackgroundMusic } from "../../hooks/useBackgroundMusic";
 import { useTheme } from "../../hooks/useTheme";
+import { musicContextFor } from "../../lib/sound/musicContext";
+import type { RacePhase } from "../../lib/sound/musicContext";
 import { Chassis } from "./Chassis";
 import { BootSequence } from "./BootSequence";
 import { HomeScreen } from "./screens/HomeScreen";
@@ -41,7 +44,7 @@ const PLAYER_DESTINATIONS: ScreenId[] = ["my-giglings", "join-race", "claims"];
 
 function screenDefaults(screen: ScreenId): Pick<NavState, "focusCount" | "destinations"> {
   if (screen === "home") return { focusCount: MENU_ENTRIES.length, destinations: HOME_DESTINATIONS };
-  if (screen === "settings") return { focusCount: 3, destinations: [] };
+  if (screen === "settings") return { focusCount: 4, destinations: [] };
   if (screen === "spectator-menu") return { focusCount: SPECTATOR_DESTINATIONS.length, destinations: SPECTATOR_DESTINATIONS };
   if (screen === "player-menu") return { focusCount: 3, destinations: PLAYER_DESTINATIONS };
   return { focusCount: 1, destinations: [] };
@@ -74,9 +77,11 @@ export function ConsoleShell() {
   const [appState, setAppState] = useState<AppState>("title");
   const [navState, setNavState] = useState<NavState>(INITIAL_NAV);
   const { unlock, play } = useSound(prefs);
+  const { unlock: unlockMusic, setContext: setMusicContext } = useBackgroundMusic(prefs);
   const { theme, toggle: toggleTheme } = useTheme(prefs);
   const reducedMotion = useReducedMotion();
   const [soundState, setSoundState] = useState(() => prefs.read().sound);
+  const [racePhase, setRacePhase] = useState<RacePhase>("racing");
   const [selectedRaceId, setSelectedRaceId] = useState<string | null>(null);
   const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
   const [selectedGigling, setSelectedGigling] = useState<Gigling | null>(null);
@@ -86,7 +91,8 @@ export function ConsoleShell() {
   const handleStart = useCallback(() => {
     setAppState("booting");
     unlock(); // fire-and-forget; boot SFX queued and drains when load() completes
-  }, [unlock]);
+    unlockMusic(); // fire-and-forget; music starts once unlocked + buffer loaded
+  }, [unlock, unlockMusic]);
 
   // Listen for any keypress or click on the title screen
   useEffect(() => {
@@ -126,6 +132,25 @@ export function ConsoleShell() {
     setSoundState(newSound);
     play("confirm");
   }, [play]);
+
+  const handleToggleMusicMute = useCallback(() => {
+    const current = prefs.read().sound;
+    const newSound = { ...current, musicMuted: !current.musicMuted };
+    prefs.write({ sound: newSound });
+    setSoundState(newSound);
+    play("confirm");
+  }, [play]);
+
+  // Sync music context; music only plays after boot completes (appState === "ready")
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (navState.screen !== "live-race") setRacePhase("racing");
+    if (appState !== "ready") {
+      setMusicContext(null);
+      return;
+    }
+    setMusicContext(musicContextFor(navState.screen, racePhase));
+  }, [appState, navState.screen, racePhase, setMusicContext]);
 
   const navRef = useRef(navState);
   useLayoutEffect(() => { navRef.current = navState; });
@@ -209,12 +234,13 @@ export function ConsoleShell() {
         if (intent === "A") {
           play("confirm");
           if (focusIndex === 0) toggleTheme();
-          else if (focusIndex === 1) handleToggleMute();
-          else if (focusIndex === 2) handleVolumeChange(0.1);
+          else if (focusIndex === 1) handleToggleMusicMute();
+          else if (focusIndex === 2) handleToggleMute();
+          else if (focusIndex === 3) handleVolumeChange(0.1);
           return;
         }
-        if (intent === "Right" && focusIndex === 2) { handleVolumeChange(0.1); return; }
-        if (intent === "Left"  && focusIndex === 2) { handleVolumeChange(-0.1); return; }
+        if (intent === "Right" && focusIndex === 3) { handleVolumeChange(0.1); return; }
+        if (intent === "Left"  && focusIndex === 3) { handleVolumeChange(-0.1); return; }
       }
 
       if (intent === "Up" || intent === "Down") play("navigate");
@@ -223,7 +249,7 @@ export function ConsoleShell() {
 
       dispatch(intent);
     },
-    [play, toggleTheme, handleToggleMute, handleVolumeChange, dispatch]
+    [play, toggleTheme, handleToggleMute, handleToggleMusicMute, handleVolumeChange, dispatch]
   );
 
   // useConsoleInput is active only after boot (title screen uses its own listeners)
@@ -336,6 +362,7 @@ export function ConsoleShell() {
             theme={theme}
             sound={soundState}
             onToggleTheme={toggleTheme}
+            onToggleMusicMute={handleToggleMusicMute}
             onToggleMute={handleToggleMute}
             onVolumeUp={() => handleVolumeChange(0.1)}
             onVolumeDown={() => handleVolumeChange(-0.1)}
@@ -442,6 +469,7 @@ export function ConsoleShell() {
               selectedRaceId={selectedRaceId}
               selectedPetId={selectedPetId}
               onBack={() => dispatch("B")}
+              onPhaseChange={setRacePhase}
             />
           );
         }
@@ -455,6 +483,7 @@ export function ConsoleShell() {
             onBack={() => dispatch("B")}
             liveRaceNavRef={liveRaceNavRef}
             liveRaceHudRef={liveRaceHudRef}
+            onPhaseChange={setRacePhase}
           />
         );
 

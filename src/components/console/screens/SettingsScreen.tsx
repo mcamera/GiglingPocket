@@ -5,6 +5,7 @@ import type { ThemeId } from "../../../lib/theme/theme";
 
 interface SoundState {
   muted: boolean;
+  musicMuted: boolean;
   volume: number;
 }
 
@@ -13,12 +14,13 @@ interface SettingsScreenProps {
   theme: ThemeId;
   sound: SoundState;
   onToggleTheme: () => void;
+  onToggleMusicMute: () => void;
   onToggleMute: () => void;
   onVolumeUp: () => void;
   onVolumeDown: () => void;
 }
 
-const SETTINGS_ITEMS = ["THEME", "MUTE", "VOLUME"] as const;
+const SETTINGS_ITEMS = ["THEME", "MUSIC", "SFX", "VOLUME"] as const;
 
 const THEME_LABELS: Record<ThemeId, string> = {
   gbc: "GBC",
@@ -31,6 +33,7 @@ export function SettingsScreen({
   theme,
   sound,
   onToggleTheme,
+  onToggleMusicMute,
   onToggleMute,
   onVolumeUp,
   onVolumeDown,
@@ -39,15 +42,10 @@ export function SettingsScreen({
 
   const handleA = () => {
     switch (focusIndex) {
-      case 0:
-        onToggleTheme();
-        break;
-      case 1:
-        onToggleMute();
-        break;
-      case 2:
-        onVolumeUp();
-        break;
+      case 0: onToggleTheme(); break;
+      case 1: onToggleMusicMute(); break;
+      case 2: onToggleMute(); break;
+      case 3: onVolumeUp(); break;
     }
   };
 
@@ -72,21 +70,34 @@ export function SettingsScreen({
           </div>
         </FocusCursor>
 
-        {/* Mute */}
+        {/* Music mute */}
         <FocusCursor active={focusIndex === 1}>
           <div className="flex items-center justify-center gap-3 text-[13px] sm:text-[9px]">
-            <span className="w-[56px] text-right">MUTE</span>
+            <span className="w-[56px] text-right">MUSIC</span>
+            <span
+              className="w-[120px] text-left text-highlight cursor-pointer"
+              onClick={onToggleMusicMute}
+            >
+              {sound.musicMuted ? "OFF" : "ON"}
+            </span>
+          </div>
+        </FocusCursor>
+
+        {/* SFX mute */}
+        <FocusCursor active={focusIndex === 2}>
+          <div className="flex items-center justify-center gap-3 text-[13px] sm:text-[9px]">
+            <span className="w-[56px] text-right">SFX</span>
             <span
               className="w-[120px] text-left text-highlight cursor-pointer"
               onClick={onToggleMute}
             >
-              {sound.muted ? "ON" : "OFF"}
+              {sound.muted ? "OFF" : "ON"}
             </span>
           </div>
         </FocusCursor>
 
         {/* Volume */}
-        <FocusCursor active={focusIndex === 2}>
+        <FocusCursor active={focusIndex === 3}>
           <div className="flex items-center justify-center gap-3 text-[13px] sm:text-[9px]">
             <span className="w-[56px] text-right">VOL</span>
             <div className="w-[120px] flex items-center justify-center gap-1">

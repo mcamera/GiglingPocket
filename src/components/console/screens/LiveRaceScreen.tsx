@@ -33,6 +33,8 @@ interface LiveRaceScreenProps {
   liveRaceNavRef?: MutableRefObject<((intent: "Up" | "Down") => void) | null>;
   /** SELECT toggles the race HUD (set by RaceScene, consumed by ConsoleShell). */
   liveRaceHudRef?: MutableRefObject<(() => void) | null>;
+  /** Emitted when this screen transitions between race animation and final standings. */
+  onPhaseChange?: (phase: "racing" | "standings") => void;
 }
 
 export function LiveRaceScreen({
@@ -51,6 +53,7 @@ export function LiveRaceScreen({
   showDebugLog,
   liveRaceNavRef,
   liveRaceHudRef,
+  onPhaseChange,
 }: LiveRaceScreenProps) {
   const { race, state, socketState, items, debugLog, animState, animFetching, preRaceState } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording, pollIntervalMs });
 
@@ -142,6 +145,14 @@ export function LiveRaceScreen({
     }
   }
   const sceneActive = state === "ready" && !!race && (animFetching || (!!animState && !animState.done) || (done && !standingsReady));
+
+  // Emit music phase: "standings" once the final standings view is shown, "racing" otherwise
+  const isStandingsVisible = state === "ready" && !!race && !animFetching &&
+    ((done && standingsReady) || (!animState && (status === "resolved" || status === "cancelled")));
+  useEffect(() => {
+    if (!onPhaseChange) return;
+    onPhaseChange(isStandingsVisible ? "standings" : "racing");
+  }, [isStandingsVisible, onPhaseChange]);
 
   // petId → display name (owner username when known, else the gigling name) for the HUD.
   const knownNames = new Map<string, string>(
