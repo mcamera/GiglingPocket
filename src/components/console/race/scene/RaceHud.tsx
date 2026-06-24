@@ -110,22 +110,22 @@ export function RaceHud({ runners, you, showYouOffscreenMarker, youOffscreenDire
             {/* selection arrow — visible only for the player's own gigling */}
             <span
               className={r.isYou ? "gp-cursor-active" : ""}
-              style={{ width: 9, flexShrink: 0, color: r.isYou ? "var(--color-highlight)" : "transparent" }}
+              style={{ flexShrink: 0, flexBasis: 12, textAlign: "center", color: r.isYou ? "var(--color-highlight)" : "transparent" }}
             >
               ▶
             </span>
             {/* position */}
-            <span style={{ width: 11, textAlign: "right", color: r.isLeader ? "var(--color-highlight)" : "var(--color-ink-muted)" }}>
+            <span style={{ flexShrink: 0, flexBasis: 14, textAlign: "right", color: r.isLeader ? "var(--color-highlight)" : "var(--color-ink-muted)" }}>
               {r.rank}
             </span>
             {/* faction colour dot */}
-            <span style={{ width: 6, height: 6, borderRadius: "50%", background: r.color, flexShrink: 0 }} />
+            <span style={{ width: 7, height: 7, borderRadius: "50%", background: r.color, flexShrink: 0 }} />
             {/* username / name */}
             <span
               style={{
                 flex: 1,
                 minWidth: 0,
-                maxWidth: 96,
+                maxWidth: 100,
                 overflow: "hidden",
                 textOverflow: "ellipsis",
                 color: r.isYou ? "white" : "var(--color-ink)",
@@ -134,12 +134,12 @@ export function RaceHud({ runners, you, showYouOffscreenMarker, youOffscreenDire
               {r.name}
             </span>
             {/* speed */}
-            <span style={{ width: 42, textAlign: "right", color: "var(--color-ink-muted)" }}>
+            <span style={{ flexShrink: 0, flexBasis: 52, textAlign: "right", color: "var(--color-ink-muted)" }}>
               {(speeds.get(r.id) ?? 0).toFixed(1)}
               <span style={{ opacity: 0.6 }}> m/s</span>
             </span>
             {/* gap to first */}
-            <span style={{ width: 38, textAlign: "right", color: r.isLeader ? "var(--color-highlight)" : "var(--color-ink-muted)" }}>
+            <span style={{ flexShrink: 0, flexBasis: 46, textAlign: "right", color: r.isLeader ? "var(--color-highlight)" : "var(--color-ink-muted)" }}>
               {gapLabel(r)}
             </span>
           </div>
