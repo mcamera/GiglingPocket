@@ -97,9 +97,14 @@ function PlayerSectionInner({
       setLeaveState("idle");
       onBack?.();
     } catch (err) {
-      const msg = err instanceof Error ? err.message.split("\n")[0].slice(0, 120) : "Failed to leave";
+      const raw = err instanceof Error ? err.message : String(err);
+      // Extract the most readable part: viem puts the revert reason after "Reason:"
+      const reasonMatch = raw.match(/Reason:\s*([^\n]+)/);
+      const shortMsg = reasonMatch
+        ? reasonMatch[1].trim()
+        : raw.split("\n")[0].slice(0, 140);
       setLeaveState("error");
-      setLeaveError(msg);
+      setLeaveError(shortMsg);
     }
   }, [chainClient, selectedRaceId, selectedPetId, onBack]);
 

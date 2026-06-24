@@ -250,11 +250,11 @@ export function LiveRaceScreen({
             </div>
             <div className="flex-shrink-0 border-t border-ink-muted/30 px-3 py-2 flex flex-col gap-1">
               {leaveError && (
-                <div className="text-[10px] sm:text-[6px] text-red-400 text-center truncate">
+                <div className="text-[10px] sm:text-[6px] text-red-400 text-center" style={{ wordBreak: "break-word" }}>
                   {leaveError}
                 </div>
               )}
-              {onLeaveRace && playerPetId ? (
+              {onLeaveRace && playerPetId && status === "open" ? (
                 <button
                   onClick={() => { playSfx("back"); void onLeaveRace(); }}
                   disabled={leaveState === "pending"}
