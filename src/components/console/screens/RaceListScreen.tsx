@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../../lib/racing/RaceSocket";
 import { useRaceList, type RaceListMode } from "../../../hooks/useRaceList";
@@ -29,20 +29,10 @@ export function RaceListScreen({
   mode = "live",
   walletAddress,
 }: RaceListScreenProps) {
-  const { races: allRaces, state } = useRaceList(apiClient, socket, mode);
-  // Memoize the filtered list so its identity is stable across renders — otherwise the
-  // effect below (deps include `races`) would re-run every render → setState loop.
-  const races = useMemo(
-    () =>
-      walletAddress
-        ? allRaces.filter((r) =>
-            r.participants.some(
-              (p) => p.gigling.ownerAddress?.toLowerCase() === walletAddress.toLowerCase(),
-            ),
-          )
-        : allRaces,
-    [allRaces, walletAddress],
-  );
+  // When walletAddress is set, the hook fetches that wallet's full race history
+  // (getRacesByAddress) rather than the lobby window — so all past replays show, not
+  // just races still in the recent lobby snapshot.
+  const { races, state } = useRaceList(apiClient, socket, mode, walletAddress);
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
