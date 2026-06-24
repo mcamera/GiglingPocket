@@ -24,6 +24,8 @@ interface LiveRaceScreenProps {
   onLeaveRace?: () => Promise<void>;
   leaveState?: "idle" | "pending" | "error";
   leaveError?: string | null;
+  /** When set (and the race is open and not yet joined), shows a JOIN RACE button in the lobby. */
+  onJoinRace?: () => void;
   /** Disable race recording (e.g. during replay playback). */
   disableRecording?: boolean;
   /** Override poll interval in ms (default 3000; set lower for replay). */
@@ -49,6 +51,7 @@ export function LiveRaceScreen({
   onLeaveRace,
   leaveState = "idle",
   leaveError,
+  onJoinRace,
   disableRecording,
   pollIntervalMs,
   showDebugLog,
@@ -254,7 +257,24 @@ export function LiveRaceScreen({
                   {leaveError}
                 </div>
               )}
-              {onLeaveRace && playerPetId && status === "open" ? (
+              {onJoinRace && status === "open" && !playerPetId ? (
+                <>
+                  <button
+                    onClick={() => { playSfx("confirm"); onJoinRace(); }}
+                    className="w-full py-1.5 text-[13px] sm:text-[9px] text-highlight uppercase tracking-widest border border-highlight/70"
+                  >
+                    JOIN RACE
+                  </button>
+                  {onBack && (
+                    <button
+                      onClick={() => { playSfx("back"); onBack(); }}
+                      className="w-full py-1.5 text-[13px] sm:text-[9px] text-ink-muted uppercase tracking-widest border border-ink-muted/40"
+                    >
+                      BACK
+                    </button>
+                  )}
+                </>
+              ) : onLeaveRace && playerPetId && status === "open" ? (
                 <button
                   onClick={() => { playSfx("back"); void onLeaveRace(); }}
                   disabled={leaveState === "pending"}
