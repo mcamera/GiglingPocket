@@ -12,7 +12,9 @@ export const MUSIC_TRACK_FILES: Record<MusicTrackId, string> = {
 
 export function musicContextFor(screen: ScreenId, racePhase: RacePhase): MusicTrackId | null {
   if (screen === "boot") return null;
-  if (screen === "live-race") {
+  // join-race shows the live lobby (and the race scene if it starts) inline, so it follows
+  // the same race-phase music as live-race.
+  if (screen === "live-race" || screen === "join-race") {
     if (racePhase === "standings") return "final-standings";
     if (racePhase === "racing")   return "race";
     return "menu"; // lobby or loading

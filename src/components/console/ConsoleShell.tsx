@@ -525,6 +525,7 @@ export function ConsoleShell() {
             joinRaceActionRef={joinRaceActionRef}
             joinRaceCloseRef={joinRaceCloseRef}
             joinRaceNavRef={joinRaceNavRef}
+            onPhaseChange={setRacePhase}
           />
         );
 

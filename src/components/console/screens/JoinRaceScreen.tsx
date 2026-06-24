@@ -27,6 +27,7 @@ interface JoinRaceScreenProps {
   actionRef?: RefObject<(() => void) | null>;
   closeRef?: RefObject<(() => void) | null>;
   navRef?: RefObject<((intent: "Up" | "Down") => void) | null>;
+  onPhaseChange?: (phase: "menu" | "racing" | "standings") => void;
 }
 
 export function JoinRaceScreen({
@@ -41,6 +42,7 @@ export function JoinRaceScreen({
   actionRef,
   closeRef,
   navRef,
+  onPhaseChange,
 }: JoinRaceScreenProps) {
   const { races, state: raceListState } = useRaceList(apiClient, socket);
   const { giglings } = useMyGiglings(address, chainClient, apiClient);
@@ -73,6 +75,8 @@ export function JoinRaceScreen({
     setSelectedGigling(null);
     setModalFocusIdx(0);
     resetJoin();
+    // Reset music to menu — the inline live-race lobby unmounts and can no longer report phase.
+    onPhaseChange?.("menu");
   }
 
   function openGiglingModal() {
@@ -202,6 +206,7 @@ export function JoinRaceScreen({
           playSfx={play}
           onJoinRace={openGiglingModal}
           onBack={closeLobby}
+          onPhaseChange={onPhaseChange}
         />
 
         {/* Gigling selection modal — opens after pressing JOIN RACE */}

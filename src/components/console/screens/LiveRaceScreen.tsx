@@ -145,7 +145,7 @@ export function LiveRaceScreen({
     if (isReplay) {
       if (animFetching || !animState) loadingLabel = "LOADING REPLAY";
     } else if (animFetching || (!!animState && !raceMoving)) {
-      loadingLabel = "LOADING LIVE RACE";
+      loadingLabel = "WAITING FOR THE SERVER";
     }
   }
   const sceneActive = state === "ready" && !!race && (animFetching || (!!animState && !animState.done) || (done && !standingsReady));
@@ -261,7 +261,7 @@ export function LiveRaceScreen({
                 <>
                   <button
                     onClick={() => { playSfx("confirm"); onJoinRace(); }}
-                    className="w-full py-2 text-[13px] sm:text-[9px] text-screen uppercase tracking-wider border border-highlight bg-highlight"
+                    className="w-full py-2 text-[13px] sm:text-[9px] text-white uppercase tracking-wider border border-highlight bg-highlight"
                   >
                     JOIN RACE
                   </button>
@@ -310,10 +310,12 @@ export function LiveRaceScreen({
                 </div>
               )}
             {loadingLabel && (
-              <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/55">
-                <span className="text-[16px] sm:text-[10px] text-highlight uppercase tracking-[0.2em] motion-safe:animate-pulse font-pixel">
-                  {loadingLabel}
-                </span>
+              <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/55 px-4">
+                <div className="border-2 border-highlight/70 bg-screen shadow-[4px_4px_0_rgba(0,0,0,0.9)] px-5 py-4 max-w-[90%]">
+                  <span className="block text-center text-[14px] sm:text-[9px] text-highlight uppercase tracking-[0.2em] motion-safe:animate-pulse font-pixel leading-relaxed">
+                    {loadingLabel}
+                  </span>
+                </div>
               </div>
             )}
           </div>

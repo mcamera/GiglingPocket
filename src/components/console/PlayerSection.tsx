@@ -149,6 +149,7 @@ function PlayerSectionInner({
           actionRef={joinRaceActionRef}
           closeRef={joinRaceCloseRef}
           navRef={joinRaceNavRef}
+          onPhaseChange={onPhaseChange}
         />
       );
 
