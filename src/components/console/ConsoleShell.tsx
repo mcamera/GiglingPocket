@@ -82,6 +82,7 @@ export function ConsoleShell() {
   const reducedMotion = useReducedMotion();
   const [soundState, setSoundState] = useState(() => prefs.read().sound);
   const [racePhase, setRacePhase] = useState<RacePhase>("menu");
+  const [racePaused, setRacePaused] = useState(false);
   const [selectedRaceId, setSelectedRaceId] = useState<string | null>(null);
   const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
   const [selectedGigling, setSelectedGigling] = useState<Gigling | null>(null);
@@ -161,8 +162,9 @@ export function ConsoleShell() {
       setMusicContext(null);
       return;
     }
-    setMusicContext(musicContextFor(navState.screen, racePhase));
-  }, [appState, navState.screen, racePhase, setMusicContext]);
+    // Pausing a replay silences the music until it resumes.
+    setMusicContext(racePaused ? null : musicContextFor(navState.screen, racePhase));
+  }, [appState, navState.screen, racePhase, racePaused, setMusicContext]);
 
   const navRef = useRef(navState);
   useLayoutEffect(() => { navRef.current = navState; });
@@ -496,6 +498,7 @@ export function ConsoleShell() {
             liveRaceNavRef={liveRaceNavRef}
             liveRaceHudRef={liveRaceHudRef}
             liveRacePauseRef={liveRacePauseRef}
+            onPausedChange={setRacePaused}
             onPhaseChange={setRacePhase}
           />
         );

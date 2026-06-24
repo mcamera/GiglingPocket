@@ -38,6 +38,8 @@ interface LiveRaceScreenProps {
   liveRaceHudRef?: MutableRefObject<(() => void) | null>;
   /** START toggles replay pause — set only while a replay scene is playing, null otherwise. */
   liveRacePauseRef?: MutableRefObject<(() => void) | null>;
+  /** Reports replay pause state (used to silence music while paused). */
+  onPausedChange?: (paused: boolean) => void;
   /** Emitted when this screen transitions between music phases. */
   onPhaseChange?: (phase: "menu" | "racing" | "standings") => void;
 }
@@ -60,6 +62,7 @@ export function LiveRaceScreen({
   liveRaceNavRef,
   liveRaceHudRef,
   liveRacePauseRef,
+  onPausedChange,
   onPhaseChange,
 }: LiveRaceScreenProps) {
   const { race, state, socketState, items, debugLog, animState, animFetching, preRaceState, paused, togglePause } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording, pollIntervalMs });
@@ -173,6 +176,13 @@ export function LiveRaceScreen({
     liveRacePauseRef.current = canPauseReplay ? togglePause : null;
     return () => { if (liveRacePauseRef) liveRacePauseRef.current = null; };
   }, [liveRacePauseRef, canPauseReplay, togglePause]);
+
+  // Report pause state so the shell can silence music while paused.
+  const effectivePaused = paused && canPauseReplay;
+  useEffect(() => {
+    onPausedChange?.(effectivePaused);
+    return () => onPausedChange?.(false);
+  }, [effectivePaused, onPausedChange]);
 
   // petId → display name (owner username when known, else the gigling name) for the HUD.
   const knownNames = new Map<string, string>(
