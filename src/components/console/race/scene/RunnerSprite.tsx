@@ -52,15 +52,15 @@ export function RunnerSprite({ runner, xPx, yPx, cellPx, paused = false }: Runne
         zIndex: 8 + laneIndex,
       }}
     >
-      {/* YOU ring (white) — leader gets no special ring */}
+      {/* YOU ring — gold silhouette border */}
       {isYou && (
         <div
           className="absolute"
           style={{
-            inset: -2,
+            inset: -3,
             borderRadius: "30%",
-            boxShadow: "0 0 6px 2px #ffffff88",
-            outline: "1.5px solid #ffffff",
+            outline: "2.5px solid #FFD700",
+            boxShadow: "0 0 8px 3px #FFD70055",
           }}
         />
       )}
@@ -86,7 +86,13 @@ export function RunnerSprite({ runner, xPx, yPx, cellPx, paused = false }: Runne
           Keeping the drop-shadow off the animated child avoids compositor tearing. */}
       <div
         className="absolute inset-0 overflow-hidden"
-        style={{ filter: showBoost ? `drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 5px ${color})` : undefined }}
+        style={{
+          filter: showBoost
+            ? `drop-shadow(0 0 3px #FFD700) drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 5px ${color})`
+            : isYou
+              ? `drop-shadow(0 0 3px #FFD700)`
+              : undefined,
+        }}
       >
         {/* Filmstrip — 8 cells wide; translateX(-100%) with steps(8) walks frames 0..7. */}
         <div
@@ -107,17 +113,18 @@ export function RunnerSprite({ runner, xPx, yPx, cellPx, paused = false }: Runne
         />
       </div>
 
-      {/* YOU tag */}
+      {/* YOU tag — pixel font, gold, matches title style */}
       {isYou && (
         <div
           className="absolute left-1/2 font-pixel"
           style={{
             top: "100%",
             transform: "translateX(-50%)",
-            fontSize: Math.max(4, Math.round(cell * 0.14)),
-            color: "#fff",
+            fontSize: Math.max(5, Math.round(cell * 0.16)),
+            color: "#FFD700",
             lineHeight: 1,
-            textShadow: "0 1px 1px #000",
+            letterSpacing: "0.08em",
+            textShadow: "0 1px 2px #000",
             whiteSpace: "nowrap",
           }}
         >
