@@ -7,6 +7,7 @@ import type { ConnectionState } from "../lib/racing/RaceSocket";
 import type { AnimParticipant, GiglingSummary, ItemEvent, PreRaceState, Race, RaceAnimState, Rarity, TrackSegment } from "../lib/racing/types";
 import { toGiglingSummary, toItemEvent, toRace } from "../lib/racing/mappers";
 import { factionName } from "../lib/racing/faction";
+import { finishSecondsFor, gapToWinnerSeconds } from "../lib/racing/standingsTiming";
 
 type LiveRaceState = "loading" | "ready" | "error";
 
@@ -157,8 +158,28 @@ export function useLiveRace(
       log(`← id=${u?.id} phase=${u?.phase} keys=${Object.keys(u ?? {}).join(",")}`);
       const mapped = toRace(unwrapped);
       log(`← toRace id=${mapped.id} status=${mapped.status} n=${mapped.participants.length}`);
-      // Preserve race.result set by tick data if the new poll has no standings
-      setRace((prev) => ({ ...mapped, result: mapped.result ?? prev?.result ?? null }));
+      // Merge REST standings with any tick-derived timing already in state.
+      // REST standings have real gigling names; tick data has finishSeconds/gap.
+      // When both exist, keep REST fields but inject timing from prev standings.
+      setRace((prev) => {
+        const result = (() => {
+          if (!mapped.result) return prev?.result ?? null;
+          if (!prev?.result) return mapped.result;
+          const timingById = new Map(
+            prev.result.standings
+              .filter((s) => s.finishSeconds != null)
+              .map((s) => [s.gigling.id, { finishSeconds: s.finishSeconds, gapToWinnerSeconds: s.gapToWinnerSeconds }]),
+          );
+          if (timingById.size === 0) return mapped.result;
+          return {
+            standings: mapped.result.standings.map((s) => ({
+              ...s,
+              ...(timingById.get(s.gigling.id) ?? {}),
+            })),
+          };
+        })();
+        return { ...mapped, result };
+      });
       setState("ready");
     } catch (e) {
       if ((e as Error).name !== "AbortError") {
@@ -353,24 +374,60 @@ export function useLiveRace(
             : pets.filter((p) => p.finalRank != null).sort((a, b) => (a.finalRank ?? 0) - (b.finalRank ?? 0)).map((p) => p.id);
           if (finalRanking.length > 0 && alive) {
             const petById = new Map(pets.map((p) => [p.id, p]));
+            const secondsPerTick = msPerTick / 1000;
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setRace((prev) => {
-              if (!prev || prev.result) return prev;
+              if (!prev) return prev;
+              // Build timing from tick data (finishedAtTick × secondsPerTick).
+              // When REST already set standings, merge timing into them instead of
+              // replacing, so real gigling names from the API are preserved.
+              const timingByPetId = new Map(
+                finalRanking.map((petId, idx) => {
+                  const pet = petById.get(petId);
+                  const fs = finishSecondsFor(pet?.finishedAtTick ?? null, secondsPerTick);
+                  return [String(petId), { rank: idx + 1, finishSeconds: fs }];
+                }),
+              );
+              const winnerSeconds = timingByPetId.get(String(finalRanking[0]))?.finishSeconds;
+
+              if (prev.result) {
+                // Enrich existing REST standings with tick-derived timing.
+                return {
+                  ...prev,
+                  result: {
+                    standings: prev.result.standings.map((s) => ({
+                      ...s,
+                      finishSeconds: timingByPetId.get(s.gigling.id)?.finishSeconds,
+                      gapToWinnerSeconds: gapToWinnerSeconds(
+                        timingByPetId.get(s.gigling.id)?.finishSeconds,
+                        winnerSeconds,
+                      ),
+                    })),
+                  },
+                };
+              }
+
+              const standings = finalRanking.map((petId, idx) => {
+                const pet = petById.get(petId);
+                const fs = finishSecondsFor(pet?.finishedAtTick ?? null, secondsPerTick);
+                return {
+                  rank: idx + 1,
+                  gigling: {
+                    id: String(petId),
+                    name: `Gigling #${petId}`,
+                    rarity: RARITY_MAP[pet?.rarity ?? 0] ?? ("uncommon" as Rarity),
+                    faction: factionName(pet?.factionId),
+                  },
+                  finishSeconds: fs,
+                };
+              });
               return {
                 ...prev,
                 result: {
-                  standings: finalRanking.map((petId, idx) => {
-                    const pet = petById.get(petId);
-                    return {
-                      rank: idx + 1,
-                      gigling: {
-                        id: String(petId),
-                        name: `Gigling #${petId}`,
-                        rarity: RARITY_MAP[pet?.rarity ?? 0] ?? ("uncommon" as Rarity),
-                        faction: factionName(pet?.factionId),
-                      },
-                    };
-                  }),
+                  standings: standings.map((s) => ({
+                    ...s,
+                    gapToWinnerSeconds: gapToWinnerSeconds(s.finishSeconds, winnerSeconds),
+                  })),
                 },
               };
             });

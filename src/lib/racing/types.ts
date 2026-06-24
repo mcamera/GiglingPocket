@@ -59,6 +59,10 @@ export interface RaceParticipant {
 export interface Standing {
   rank: number;
   gigling: GiglingSummary;
+  /** Total race time in seconds (finishedAtTick × secondsPerTick). Absent when timing unavailable. */
+  finishSeconds?: number;
+  /** Seconds behind the 1st-place finisher (≥ 0). Absent when timing unavailable. */
+  gapToWinnerSeconds?: number;
 }
 
 export interface RaceResult {
