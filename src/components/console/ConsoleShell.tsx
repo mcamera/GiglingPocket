@@ -39,7 +39,7 @@ const raceSocket = new GigaSocketRaceSocket();
 
 const HOME_DESTINATIONS = MENU_ENTRIES.map((e) => e.destination);
 
-const SPECTATOR_DESTINATIONS: ScreenId[] = ["race-list", "replay-list", "roster", "leaderboard"];
+const SPECTATOR_DESTINATIONS: ScreenId[] = ["race-list", "roster", "leaderboard"];
 const PLAYER_DESTINATIONS: ScreenId[] = ["join-race", "my-giglings", "my-replays", "claims"];
 
 function screenDefaults(screen: ScreenId): Pick<NavState, "focusCount" | "destinations"> {
@@ -223,11 +223,11 @@ export function ConsoleShell() {
         return;
       }
 
-      if ((screen === "race-list" || screen === "replay-list") && intent === "A") {
+      if ((screen === "race-list" || screen === "replay-list" || screen === "my-replays") && intent === "A") {
         const raceId = raceIdsRef.current[focusIndex];
         if (raceId) {
           setSelectedRaceId(raceId);
-          setSelectedPetId(null); // spectator entry — never the player path (no LEAVE RACE)
+          setSelectedPetId(null); // spectator/replay entry — never the player path (no LEAVE RACE)
           play("confirm");
           setNavState((prev) => ({
             ...prev,
@@ -506,6 +506,7 @@ export function ConsoleShell() {
 
       case "player-menu":
       case "my-giglings":
+      case "my-replays":
       case "join-race":
       case "claims":
         return (
@@ -517,6 +518,7 @@ export function ConsoleShell() {
             socket={raceSocket}
             onNavigateToLiveRace={navigateToLiveRace}
             onFocusCountChange={handlePlayerFocusCountChange}
+            onRaceIdsChange={handleRaceIdsChange}
             onSelectMenuItem={selectMenuItem}
             joinRaceActionRef={joinRaceActionRef}
             joinRaceCloseRef={joinRaceCloseRef}

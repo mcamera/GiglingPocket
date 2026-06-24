@@ -27,6 +27,7 @@ export interface PlayerSectionProps {
   socket: RaceSocket;
   onNavigateToLiveRace: (raceId: string, petId: string) => void;
   onFocusCountChange: (count: number, resetIndex?: number) => void;
+  onRaceIdsChange?: (ids: string[]) => void;
   onSelectMenuItem?: (index: number) => void;
   joinRaceActionRef?: RefObject<(() => void) | null>;
   joinRaceCloseRef?: RefObject<(() => void) | null>;
@@ -62,6 +63,7 @@ function PlayerSectionInner({
   socket,
   onNavigateToLiveRace,
   onFocusCountChange,
+  onRaceIdsChange,
   onSelectMenuItem,
   joinRaceActionRef,
   joinRaceCloseRef,
@@ -160,6 +162,7 @@ function PlayerSectionInner({
           walletAddress={address}
           onSelectRace={(raceId) => onNavigateToLiveRace(raceId, "")}
           onFocusCountChange={onFocusCountChange}
+          onRaceIdsChange={onRaceIdsChange}
         />
       );
 
