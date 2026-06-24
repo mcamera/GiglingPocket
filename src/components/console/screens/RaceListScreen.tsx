@@ -15,6 +15,8 @@ interface RaceListScreenProps {
   onRaceIdsChange?: (ids: string[]) => void;
   /** "live" = open/in-progress (default); "replays" = finished races. */
   mode?: RaceListMode;
+  /** When set, only show races where a participant's ownerAddress matches (case-insensitive). */
+  walletAddress?: string | null;
 }
 
 export function RaceListScreen({
@@ -25,8 +27,16 @@ export function RaceListScreen({
   onFocusCountChange,
   onRaceIdsChange,
   mode = "live",
+  walletAddress,
 }: RaceListScreenProps) {
-  const { races, state } = useRaceList(apiClient, socket, mode);
+  const { races: allRaces, state } = useRaceList(apiClient, socket, mode);
+  const races = walletAddress
+    ? allRaces.filter((r) =>
+        r.participants.some(
+          (p) => p.gigling.ownerAddress?.toLowerCase() === walletAddress.toLowerCase(),
+        ),
+      )
+    : allRaces;
   const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
@@ -64,7 +74,7 @@ export function RaceListScreen({
         {state === "empty" && (
           <div className="flex flex-col items-center justify-center h-full gap-3 px-4">
             <div className="text-[13px] sm:text-[9px] text-ink-muted text-center">
-              {mode === "replays" ? "No finished races yet" : "No races right now"}
+              {mode === "replays" && walletAddress ? "No replays for your wallet" : mode === "replays" ? "No finished races yet" : "No races right now"}
             </div>
             <div className="text-[12px] sm:text-[7px] text-ink-muted text-center">
               Check back soon

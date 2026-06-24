@@ -13,6 +13,7 @@ import { MyGiglingsScreen } from "./screens/MyGiglingsScreen";
 import { JoinRaceScreen } from "./screens/JoinRaceScreen";
 import { ClaimsScreen } from "./screens/ClaimsScreen";
 import { LiveRaceScreen } from "./screens/LiveRaceScreen";
+import { RaceListScreen } from "./screens/RaceListScreen";
 import type { ScreenId } from "../../lib/nav/intents";
 import type { RacingApiClient } from "../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../lib/racing/RaceSocket";
@@ -146,6 +147,19 @@ function PlayerSectionInner({
           actionRef={joinRaceActionRef}
           closeRef={joinRaceCloseRef}
           navRef={joinRaceNavRef}
+        />
+      );
+
+    case "my-replays":
+      return (
+        <RaceListScreen
+          focusIndex={focusIndex}
+          apiClient={apiClient}
+          socket={socket}
+          mode="replays"
+          walletAddress={address}
+          onSelectRace={(raceId) => onNavigateToLiveRace(raceId, "")}
+          onFocusCountChange={onFocusCountChange}
         />
       );
 

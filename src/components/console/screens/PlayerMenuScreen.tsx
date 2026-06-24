@@ -8,11 +8,12 @@ import type { PetRacingClient } from "../../../lib/chain/PetRacingClient";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 
 const PLAYER_ENTRIES = [
-  { id: "join-race",   label: "Join Race",   hint: "Enter an open race",  comingSoon: false },
-  { id: "my-giglings", label: "My Giglings", hint: "View your roster",    comingSoon: false },
-  { id: "claims",      label: "Claims",      hint: "Collect winnings",    comingSoon: false },
-  { id: "hatching",    label: "Hatching",    hint: "Hatch a new gigling", comingSoon: true  },
-  { id: "breeding",    label: "Breeding",    hint: "Breed giglings",      comingSoon: true  },
+  { id: "join-race",   label: "Join Race",   hint: "Enter an open race",      comingSoon: false },
+  { id: "my-giglings", label: "My Giglings", hint: "View your roster",        comingSoon: false },
+  { id: "my-replays",  label: "My Replays",  hint: "Watch your past races",   comingSoon: false },
+  { id: "claims",      label: "Claims",      hint: "Collect winnings",        comingSoon: false },
+  { id: "hatching",    label: "Hatching",    hint: "Hatch a new gigling",     comingSoon: true  },
+  { id: "breeding",    label: "Breeding",    hint: "Breed giglings",          comingSoon: true  },
 ] as const;
 
 interface PlayerMenuScreenProps {
