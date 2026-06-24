@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { FocusCursor } from "../FocusCursor";
 import { StatBar } from "../race/StatBar";
 import { useMyGiglings } from "../../../hooks/useMyGiglings";
@@ -94,9 +94,14 @@ export function MyGiglingsScreen({
 
 function OwnedGiglingRow({ owned, active }: { owned: OwnedGigling; active: boolean }) {
   const { gigling, eligibility } = owned;
+  const rowRef = useRef<HTMLDivElement>(null);
+  // Keep the d-pad-focused row in view (the list is taller than the screen).
+  useEffect(() => {
+    if (active) rowRef.current?.scrollIntoView({ block: "nearest" });
+  }, [active]);
   return (
     <FocusCursor active={active}>
-      <div className="px-3 py-2 border-b border-ink-muted/30">
+      <div ref={rowRef} className="px-3 py-2 border-b border-ink-muted/30">
         {/* Faction · rarity · ELO (emphasis) + eligibility badge */}
         <div className="flex items-center justify-between mb-0.5 min-w-0">
           <span className="text-[14px] sm:text-[10px] text-ink truncate min-w-0">
