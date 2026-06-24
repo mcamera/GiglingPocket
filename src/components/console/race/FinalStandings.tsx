@@ -83,19 +83,17 @@ export function FinalStandings({ standings, resolvePlayerName, cancelled }: Fina
           return (
             <div
               key={s.gigling.id}
-              className="flex items-center justify-center gap-3 py-1 gp-standing-rise"
+              className="flex items-center justify-center py-1 gp-standing-rise"
             >
-              <span className="text-[11px] sm:text-[7px] text-ink-muted w-4 text-right flex-shrink-0">
+              <span className="w-6 flex-shrink-0 text-right text-[11px] sm:text-[7px] text-ink-muted">
                 {s.rank}
               </span>
-              <span className="text-[12px] sm:text-[8px] text-ink truncate max-w-[120px] sm:max-w-[80px]">
+              <span className="w-40 sm:w-28 px-3 truncate text-[12px] sm:text-[8px] text-ink">
                 {username ?? s.gigling.name}
               </span>
-              {s.gapToWinnerSeconds != null && (
-                <span className="text-[11px] sm:text-[7px] text-ink-muted flex-shrink-0">
-                  {formatGap(s.gapToWinnerSeconds)}
-                </span>
-              )}
+              <span className="w-16 sm:w-12 flex-shrink-0 text-right text-[11px] sm:text-[7px] text-ink-muted">
+                {s.gapToWinnerSeconds != null ? formatGap(s.gapToWinnerSeconds) : ""}
+              </span>
             </div>
           );
         }
