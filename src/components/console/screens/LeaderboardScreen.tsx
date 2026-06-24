@@ -46,7 +46,7 @@ export function LeaderboardScreen({ focusIndex, apiClient, onSelectGigling }: Le
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
       {/* Header */}
       <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted">
-        <div className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest">
+        <div className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest text-center">
           ELO Leaderboard
         </div>
       </div>
