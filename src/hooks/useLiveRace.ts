@@ -67,6 +67,8 @@ function makeRecorder(raceId: string) {
 const POLL_INTERVAL_MS = 3_000;
 const TOAST_DURATION_MS = 4_000;
 const MAX_LOG = 60;
+// Frozen "LOADING REPLAY" intro before a replay starts playing from tick 0.
+const REPLAY_INTRO_MS = 2_000;
 
 function now() {
   const d = new Date();
@@ -216,6 +218,7 @@ export function useLiveRace(
 
     let alive = true;
     let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let replayIntroTimer: ReturnType<typeof setTimeout> | null = null;
     // Tick re-poll cadence. Default ~1s for live; faster when a small pollIntervalMs
     // is supplied (replay / tests) so streaming keeps up without hammering.
     const pollMs = pollIntervalMs < POLL_INTERVAL_MS ? Math.max(50, pollIntervalMs) : 1000;
@@ -253,6 +256,7 @@ export function useLiveRace(
           speedMultiplier: frame.speedMultipliers[slotIdx] ?? 1,
           finished: idx >= (pet?.finishedAtTick ?? Infinity),
           color: pet?.color,
+          factionId: pet?.factionId,
         };
       });
       setAnimState({ participants, segments: currentSegments, trackLengthM: currentTrackLength, tick: safeIdx, totalTicks: ticksBuffer.length, done: isDone });
@@ -373,9 +377,18 @@ export function useLiveRace(
           }
         }
 
-        // Start the animation loop as soon as the first ticks arrive
+        // Start the animation loop as soon as the first ticks arrive. For a replay
+        // (already finished on the first batch) hold a brief frozen "LOADING REPLAY"
+        // intro, then start playback from tick 0 so nothing is skipped.
         if (ticksBuffer.length > 0 && !animStarted) {
-          startAnimLoop();
+          animStarted = true; // guard against re-entry while the intro timer is pending
+          if (fetchDone) {
+            replayIntroTimer = setTimeout(() => {
+              if (alive && mountedRef.current) startAnimLoop();
+            }, REPLAY_INTRO_MS);
+          } else {
+            startAnimLoop();
+          }
         }
       } catch (e) {
         if (alive) log(`← /tick ERROR: ${(e as Error).message.slice(0, 120)}`);
@@ -404,6 +417,7 @@ export function useLiveRace(
     return () => {
       alive = false;
       if (retryTimer) clearTimeout(retryTimer);
+      if (replayIntroTimer) clearTimeout(replayIntroTimer);
       if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisible);
       if (animIntervalRef.current) { clearInterval(animIntervalRef.current); animIntervalRef.current = null; }
     };

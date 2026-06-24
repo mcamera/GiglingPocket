@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { MutableRefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../../lib/racing/RaceSocket";
 import type { SfxId } from "../../../lib/sound/SoundEngine";
@@ -29,6 +29,10 @@ interface LiveRaceScreenProps {
   pollIntervalMs?: number;
   /** Always show debug log (useful in replay/dev mode). */
   showDebugLog?: boolean;
+  /** D-pad Up/Down camera navigation ref (set by RaceScene, consumed by ConsoleShell). */
+  liveRaceNavRef?: MutableRefObject<((intent: "Up" | "Down") => void) | null>;
+  /** SELECT toggles the race HUD (set by RaceScene, consumed by ConsoleShell). */
+  liveRaceHudRef?: MutableRefObject<(() => void) | null>;
 }
 
 export function LiveRaceScreen({
@@ -45,6 +49,8 @@ export function LiveRaceScreen({
   disableRecording,
   pollIntervalMs,
   showDebugLog,
+  liveRaceNavRef,
+  liveRaceHudRef,
 }: LiveRaceScreenProps) {
   const { race, state, socketState, items, debugLog, animState, animFetching, preRaceState } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording, pollIntervalMs });
 
@@ -100,6 +106,47 @@ export function LiveRaceScreen({
 
   const isReconnecting = socketState === "reconnecting" || socketState === "connecting";
   const status = race?.status ?? null;
+  const done = !!animState?.done;
+
+  // A genuine REPLAY started already resolved; a LIVE race that we watched go open/resolving
+  // and then finished is NOT a replay (so it shouldn't say REPLAY when it ends).
+  const [sawLive, setSawLive] = useState(false);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (status === "open" || status === "resolving") setSawLive(true);
+  }, [status]);
+  const isReplay = status === "resolved" && !sawLive;
+
+  // Hold the finished scene (giglings stopped at the line) for a beat before the
+  // final standings, for a slower end-of-race transition.
+  const [standingsReady, setStandingsReady] = useState(false);
+  useEffect(() => {
+    if (!done) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setStandingsReady(false);
+      return;
+    }
+    const t = setTimeout(() => setStandingsReady(true), 3000);
+    return () => clearTimeout(t);
+  }, [done]);
+
+  // Loading intro overlay: replay shows a frozen "LOADING REPLAY" splash (the hook delays
+  // playback ~2s); a live race shows "LOADING LIVE RACE" until a gigling actually moves.
+  const raceMoving = !!animState?.participants.some((p) => p.positionM > 0.01);
+  let loadingLabel: string | null = null;
+  if (state === "ready" && race && status !== "open" && !done) {
+    if (isReplay) {
+      if (animFetching || !animState) loadingLabel = "LOADING REPLAY";
+    } else if (animFetching || (!!animState && !raceMoving)) {
+      loadingLabel = "LOADING LIVE RACE";
+    }
+  }
+  const sceneActive = state === "ready" && !!race && (animFetching || (!!animState && !animState.done) || (done && !standingsReady));
+
+  // petId → display name (owner username when known, else the gigling name) for the HUD.
+  const knownNames = new Map<string, string>(
+    (race?.participants ?? []).map((p) => [p.gigling.id, playerNameFor(p.gigling.id) ?? p.gigling.name]),
+  );
 
   return (
     <div className="w-full h-full flex flex-col bg-screen font-pixel relative overflow-hidden">
@@ -111,7 +158,7 @@ export function LiveRaceScreen({
         <div className="flex items-center gap-2">
           {status && (
             <span className="text-[12px] sm:text-[7px] text-ink-muted">
-              {status === "resolved" ? "FINISHED" : statusLabel(status)}
+              {status === "resolved" ? (isReplay && sceneActive ? "REPLAY" : "FINISHED") : statusLabel(status)}
             </span>
           )}
         </div>
@@ -212,21 +259,31 @@ export function LiveRaceScreen({
 
         {/* Fetching tick data or replaying animation — shown as soon as fetch starts,
             before standings, so the user sees the race play out even when open→resolved
-            happens in a single poll cycle */}
-        {state === "ready" && race && (animFetching || (animState && !animState.done)) && (
-          (animState ?? preRaceAnimState)
-            ? <RaceTrack participants={race.participants} animState={animState ?? preRaceAnimState!} playerPetId={playerPetId} isReplay={status === "resolved"} />
-            : (
-              <div className="flex flex-col h-full items-center justify-center gap-2">
-                <span className="text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse font-pixel">
-                  {status === "resolved" ? "REPLAYING…" : "RACE IN PROGRESS…"}
+            happens in a single poll cycle. The finished scene is held briefly (giglings
+            stopped at the line) before the standings. */}
+        {sceneActive && race && (
+          <div className="relative h-full">
+            {(animState ?? preRaceAnimState)
+              ? <RaceTrack participants={race.participants} animState={animState ?? preRaceAnimState!} knownNames={knownNames} playerPetId={playerPetId} isReplay={isReplay} raceTemp={race.raceTemp} raceId={raceId} navRef={liveRaceNavRef} hudRef={liveRaceHudRef} frozen={loadingLabel !== null} />
+              : (
+                <div className="flex flex-col h-full items-center justify-center gap-2">
+                  <span className="text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse font-pixel">
+                    {isReplay ? "REPLAYING…" : "RACE IN PROGRESS…"}
+                  </span>
+                </div>
+              )}
+            {loadingLabel && (
+              <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/55">
+                <span className="text-[16px] sm:text-[10px] text-highlight uppercase tracking-[0.2em] motion-safe:animate-pulse font-pixel">
+                  {loadingLabel}
                 </span>
               </div>
-            )
+            )}
+          </div>
         )}
 
         {state === "ready" && race && !animFetching &&
-         (animState?.done || (!animState && (status === "resolved" || status === "cancelled"))) && (
+         ((done && standingsReady) || (!animState && (status === "resolved" || status === "cancelled"))) && (
           <div className="flex flex-col h-full overflow-y-auto px-3 py-2">
             <div className="text-[13px] sm:text-[9px] text-highlight mb-3 text-center">
               {status === "cancelled" ? "CANCELLED" : "FINAL STANDINGS"}

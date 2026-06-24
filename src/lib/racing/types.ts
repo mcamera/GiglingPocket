@@ -101,6 +101,7 @@ export interface AnimParticipant {
   speedMultiplier: number;
   finished: boolean;
   color?: string;
+  factionId?: number;
 }
 
 export interface RaceAnimState {

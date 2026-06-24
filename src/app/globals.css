@@ -195,3 +195,16 @@ a {
   color: inherit;
   text-decoration: none;
 }
+
+/* ── Gigling runner sprite animation (007-animated-race-view) ── */
+/* The filmstrip is exactly 8 cells wide; translating it by -100% (= -8 cells) with
+   steps(8) lands on frames 0..7 each cycle, then loops. */
+@keyframes gigling-run {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-100%); }
+}
+/* Boost flourish: flickering white speed lines behind the sprinting gigling. */
+@keyframes gigling-speedlines {
+  0%   { opacity: 0.45; transform: translateX(2px); }
+  100% { opacity: 0.95; transform: translateX(-2px); }
+}

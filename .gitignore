@@ -54,3 +54,6 @@ recordings/
 
 # Build artifacts
 *.tsbuildinfo
+
+# Superseded full-size source art (kept locally, not for web bundle)
+public/scene/deprecated/
