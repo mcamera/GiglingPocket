@@ -63,6 +63,7 @@ export function JoinRaceScreen({
   const openRacesRef = useRef<Race[]>([]);
   const eligibleGiglingsRef = useRef<OwnedGigling[]>([]);
   const closeModalRef = useRef<() => void>(() => {});
+  const giglingItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useLayoutEffect(() => {
     openRacesRef.current = openRaces;
@@ -142,6 +143,13 @@ export function JoinRaceScreen({
   useEffect(() => {
     if (!modalOpen) onFocusCountChange(openRaces.length || 1);
   }, [modalOpen, openRaces.length, onFocusCountChange]);
+
+  // Auto-scroll gigling list when modal focus changes
+  useEffect(() => {
+    if (modalOpen && !selectedGigling) {
+      giglingItemRefs.current[modalFocusIdx]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [modalFocusIdx, modalOpen, selectedGigling]);
 
   // Navigate to live race on success
   useEffect(() => {
@@ -263,6 +271,7 @@ export function JoinRaceScreen({
                 return (
                   <FocusCursor key={owned.gigling.id} active={isFocused}>
                     <button
+                      ref={(el) => { giglingItemRefs.current[i] = el; }}
                       className="w-full px-3 py-2 text-left border-b border-ink-muted/20 last:border-b-0"
                       onClick={() => { setSelectedGigling(owned); setModalFocusIdx(0); play("confirm"); }}
                     >

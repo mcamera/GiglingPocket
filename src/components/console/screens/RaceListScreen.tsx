@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../../lib/racing/RaceSocket";
 import { useRaceList, type RaceListMode } from "../../../hooks/useRaceList";
@@ -27,11 +27,16 @@ export function RaceListScreen({
   mode = "live",
 }: RaceListScreenProps) {
   const { races, state } = useRaceList(apiClient, socket, mode);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useEffect(() => {
     onFocusCountChange?.(races.length || 1);
     onRaceIdsChange?.(races.map((r) => r.id));
   }, [races, onFocusCountChange, onRaceIdsChange]);
+
+  useEffect(() => {
+    itemRefs.current[focusIndex]?.scrollIntoView({ block: "nearest" });
+  }, [focusIndex]);
 
   return (
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
@@ -82,6 +87,7 @@ export function RaceListScreen({
           races.map((race, i) => (
             <button
               key={race.id}
+              ref={(el) => { itemRefs.current[i] = el; }}
               className="w-full text-left"
               onClick={() => onSelectRace(race.id)}
               tabIndex={-1}
