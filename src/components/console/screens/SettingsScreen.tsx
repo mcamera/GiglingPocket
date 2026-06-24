@@ -7,6 +7,7 @@ interface SoundState {
   muted: boolean;
   musicMuted: boolean;
   volume: number;
+  musicVolume: number;
 }
 
 interface SettingsScreenProps {
@@ -15,12 +16,14 @@ interface SettingsScreenProps {
   sound: SoundState;
   onToggleTheme: () => void;
   onToggleMusicMute: () => void;
+  onMusicVolumeUp: () => void;
+  onMusicVolumeDown: () => void;
   onToggleMute: () => void;
   onVolumeUp: () => void;
   onVolumeDown: () => void;
 }
 
-const SETTINGS_ITEMS = ["THEME", "MUSIC", "SFX", "VOLUME"] as const;
+const SETTINGS_ITEMS = ["THEME", "MUSIC", "M.VOL", "SFX", "S.VOL"] as const;
 
 const THEME_LABELS: Record<ThemeId, string> = {
   gbc: "GBC",
@@ -28,24 +31,44 @@ const THEME_LABELS: Record<ThemeId, string> = {
   dmg: "DMG",
 };
 
+function VolBar({ value, onDown, onUp }: { value: number; onDown: () => void; onUp: () => void }) {
+  const bars = Math.round(value * 8);
+  return (
+    <div className="w-[120px] flex items-center justify-center gap-1">
+      <span
+        className="text-ink-muted cursor-pointer text-[15px] sm:text-[12px] flex-shrink-0 leading-none"
+        onClick={onDown}
+      >◀</span>
+      <span className="text-highlight whitespace-nowrap tracking-tighter leading-none">
+        {"█".repeat(bars)}{"░".repeat(8 - bars)}
+      </span>
+      <span
+        className="text-ink-muted cursor-pointer text-[15px] sm:text-[12px] flex-shrink-0 leading-none"
+        onClick={onUp}
+      >▶</span>
+    </div>
+  );
+}
+
 export function SettingsScreen({
   focusIndex,
   theme,
   sound,
   onToggleTheme,
   onToggleMusicMute,
+  onMusicVolumeUp,
+  onMusicVolumeDown,
   onToggleMute,
   onVolumeUp,
   onVolumeDown,
 }: SettingsScreenProps) {
-  const volumeBars = Math.round(sound.volume * 8);
-
   const handleA = () => {
     switch (focusIndex) {
       case 0: onToggleTheme(); break;
       case 1: onToggleMusicMute(); break;
-      case 2: onToggleMute(); break;
-      case 3: onVolumeUp(); break;
+      case 2: onMusicVolumeUp(); break;
+      case 3: onToggleMute(); break;
+      case 4: onVolumeUp(); break;
     }
   };
 
@@ -61,10 +84,7 @@ export function SettingsScreen({
         <FocusCursor active={focusIndex === 0}>
           <div className="flex items-center justify-center gap-3 text-[13px] sm:text-[9px]">
             <span className="w-[56px] text-right">THEME</span>
-            <span
-              className="w-[120px] text-left text-highlight cursor-pointer"
-              onClick={onToggleTheme}
-            >
+            <span className="w-[120px] text-left text-highlight cursor-pointer" onClick={onToggleTheme}>
               {THEME_LABELS[theme]}
             </span>
           </div>
@@ -74,49 +94,35 @@ export function SettingsScreen({
         <FocusCursor active={focusIndex === 1}>
           <div className="flex items-center justify-center gap-3 text-[13px] sm:text-[9px]">
             <span className="w-[56px] text-right">MUSIC</span>
-            <span
-              className="w-[120px] text-left text-highlight cursor-pointer"
-              onClick={onToggleMusicMute}
-            >
+            <span className="w-[120px] text-left text-highlight cursor-pointer" onClick={onToggleMusicMute}>
               {sound.musicMuted ? "OFF" : "ON"}
             </span>
           </div>
         </FocusCursor>
 
-        {/* SFX mute */}
+        {/* Music volume */}
         <FocusCursor active={focusIndex === 2}>
           <div className="flex items-center justify-center gap-3 text-[13px] sm:text-[9px]">
+            <span className="w-[56px] text-right">M.VOL</span>
+            <VolBar value={sound.musicVolume} onDown={onMusicVolumeDown} onUp={onMusicVolumeUp} />
+          </div>
+        </FocusCursor>
+
+        {/* SFX mute */}
+        <FocusCursor active={focusIndex === 3}>
+          <div className="flex items-center justify-center gap-3 text-[13px] sm:text-[9px]">
             <span className="w-[56px] text-right">SFX</span>
-            <span
-              className="w-[120px] text-left text-highlight cursor-pointer"
-              onClick={onToggleMute}
-            >
+            <span className="w-[120px] text-left text-highlight cursor-pointer" onClick={onToggleMute}>
               {sound.muted ? "OFF" : "ON"}
             </span>
           </div>
         </FocusCursor>
 
-        {/* Volume */}
-        <FocusCursor active={focusIndex === 3}>
+        {/* SFX volume */}
+        <FocusCursor active={focusIndex === 4}>
           <div className="flex items-center justify-center gap-3 text-[13px] sm:text-[9px]">
-            <span className="w-[56px] text-right">VOL</span>
-            <div className="w-[120px] flex items-center justify-center gap-1">
-              <span
-                className="text-ink-muted cursor-pointer text-[15px] sm:text-[12px] flex-shrink-0 leading-none"
-                onClick={onVolumeDown}
-              >
-                ◀
-              </span>
-              <span className="text-highlight whitespace-nowrap tracking-tighter leading-none">
-                {"█".repeat(volumeBars)}{"░".repeat(8 - volumeBars)}
-              </span>
-              <span
-                className="text-ink-muted cursor-pointer text-[15px] sm:text-[12px] flex-shrink-0 leading-none"
-                onClick={onVolumeUp}
-              >
-                ▶
-              </span>
-            </div>
+            <span className="w-[56px] text-right">S.VOL</span>
+            <VolBar value={sound.volume} onDown={onVolumeDown} onUp={onVolumeUp} />
           </div>
         </FocusCursor>
       </div>

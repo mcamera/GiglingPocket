@@ -44,7 +44,7 @@ const PLAYER_DESTINATIONS: ScreenId[] = ["my-giglings", "join-race", "claims"];
 
 function screenDefaults(screen: ScreenId): Pick<NavState, "focusCount" | "destinations"> {
   if (screen === "home") return { focusCount: MENU_ENTRIES.length, destinations: HOME_DESTINATIONS };
-  if (screen === "settings") return { focusCount: 4, destinations: [] };
+  if (screen === "settings") return { focusCount: 5, destinations: [] };
   if (screen === "spectator-menu") return { focusCount: SPECTATOR_DESTINATIONS.length, destinations: SPECTATOR_DESTINATIONS };
   if (screen === "player-menu") return { focusCount: 3, destinations: PLAYER_DESTINATIONS };
   return { focusCount: 1, destinations: [] };
@@ -81,7 +81,7 @@ export function ConsoleShell() {
   const { theme, toggle: toggleTheme } = useTheme(prefs);
   const reducedMotion = useReducedMotion();
   const [soundState, setSoundState] = useState(() => prefs.read().sound);
-  const [racePhase, setRacePhase] = useState<RacePhase>("racing");
+  const [racePhase, setRacePhase] = useState<RacePhase>("menu");
   const [selectedRaceId, setSelectedRaceId] = useState<string | null>(null);
   const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
   const [selectedGigling, setSelectedGigling] = useState<Gigling | null>(null);
@@ -141,10 +141,22 @@ export function ConsoleShell() {
     play("confirm");
   }, [play]);
 
+  const handleMusicVolumeChange = useCallback(
+    (delta: number) => {
+      const current = prefs.read().sound;
+      const next = Math.min(1, Math.max(0, Math.round((current.musicVolume + delta) * 10) / 10));
+      const newSound = { ...current, musicVolume: next };
+      prefs.write({ sound: newSound });
+      setSoundState(newSound);
+      play("navigate");
+    },
+    [play]
+  );
+
   // Sync music context; music only plays after boot completes (appState === "ready")
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (navState.screen !== "live-race") setRacePhase("racing");
+    if (navState.screen !== "live-race") setRacePhase("menu");
     if (appState !== "ready") {
       setMusicContext(null);
       return;
@@ -235,12 +247,15 @@ export function ConsoleShell() {
           play("confirm");
           if (focusIndex === 0) toggleTheme();
           else if (focusIndex === 1) handleToggleMusicMute();
-          else if (focusIndex === 2) handleToggleMute();
-          else if (focusIndex === 3) handleVolumeChange(0.1);
+          else if (focusIndex === 2) handleMusicVolumeChange(0.1);
+          else if (focusIndex === 3) handleToggleMute();
+          else if (focusIndex === 4) handleVolumeChange(0.1);
           return;
         }
-        if (intent === "Right" && focusIndex === 3) { handleVolumeChange(0.1); return; }
-        if (intent === "Left"  && focusIndex === 3) { handleVolumeChange(-0.1); return; }
+        if (intent === "Right" && focusIndex === 2) { handleMusicVolumeChange(0.1); return; }
+        if (intent === "Left"  && focusIndex === 2) { handleMusicVolumeChange(-0.1); return; }
+        if (intent === "Right" && focusIndex === 4) { handleVolumeChange(0.1); return; }
+        if (intent === "Left"  && focusIndex === 4) { handleVolumeChange(-0.1); return; }
       }
 
       if (intent === "Up" || intent === "Down") play("navigate");
@@ -249,7 +264,7 @@ export function ConsoleShell() {
 
       dispatch(intent);
     },
-    [play, toggleTheme, handleToggleMute, handleToggleMusicMute, handleVolumeChange, dispatch]
+    [play, toggleTheme, handleToggleMute, handleToggleMusicMute, handleVolumeChange, handleMusicVolumeChange, dispatch]
   );
 
   // useConsoleInput is active only after boot (title screen uses its own listeners)
@@ -363,6 +378,8 @@ export function ConsoleShell() {
             sound={soundState}
             onToggleTheme={toggleTheme}
             onToggleMusicMute={handleToggleMusicMute}
+            onMusicVolumeUp={() => handleMusicVolumeChange(0.1)}
+            onMusicVolumeDown={() => handleMusicVolumeChange(-0.1)}
             onToggleMute={handleToggleMute}
             onVolumeUp={() => handleVolumeChange(0.1)}
             onVolumeDown={() => handleVolumeChange(-0.1)}
