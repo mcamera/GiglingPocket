@@ -261,7 +261,7 @@ export function LiveRaceScreen({
                 <>
                   <button
                     onClick={() => { playSfx("confirm"); onJoinRace(); }}
-                    className="w-full py-1.5 text-[13px] sm:text-[9px] text-highlight uppercase tracking-widest border border-highlight/70"
+                    className="w-full py-2 text-[13px] sm:text-[9px] text-screen uppercase tracking-wider border border-highlight bg-highlight"
                   >
                     JOIN RACE
                   </button>
