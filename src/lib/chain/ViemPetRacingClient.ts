@@ -170,6 +170,21 @@ export class ViemPetRacingClient implements PetRacingClient {
     return { hash };
   }
 
+  async canLeaveRace(input: { raceId: string; petId: string; account: string }): Promise<{ ok: boolean; reason?: string }> {
+    try {
+      await this.publicClient.simulateContract({
+        address: PET_RACING_ADDRESS,
+        abi: PET_RACING_ABI,
+        functionName: "leaveRace",
+        args: [BigInt(input.raceId), BigInt(input.petId)],
+        account: input.account as `0x${string}`,
+      });
+      return { ok: true };
+    } catch (simErr) {
+      return { ok: false, reason: extractRevertError(simErr).message };
+    }
+  }
+
   async claimReward(input: { raceId: string; petId: string }): Promise<{ hash: string }> {
     const hash = await this.abstractClient.writeContract({
       address: PET_RACING_ADDRESS,

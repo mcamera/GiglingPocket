@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { RefObject } from "react";
 import { AbstractWalletProvider, useAbstractClient } from "@abstract-foundation/agw-react";
 import { usePublicClient } from "wagmi";
@@ -90,6 +90,28 @@ function PlayerSectionInner({
   // Leave-race state — kept here so chainClient is in scope
   const [leaveState, setLeaveState] = useState<"idle" | "pending" | "error">("idle");
   const [leaveError, setLeaveError] = useState<string | null>(null);
+  // Read-only pre-check: is leaving currently allowed? (null = not yet checked)
+  const [leaveAllowed, setLeaveAllowed] = useState<{ ok: boolean; reason?: string } | null>(null);
+
+  // Poll leave eligibility while on the live-race screen as a joined player, so the
+  // LEAVE RACE button reflects the contract's leave-cooldown without the user clicking.
+  useEffect(() => {
+    if (screen !== "live-race" || !chainClient || !selectedRaceId || !selectedPetId || !address) {
+      return;
+    }
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const res = await chainClient.canLeaveRace({ raceId: selectedRaceId, petId: selectedPetId, account: address });
+        if (!cancelled) setLeaveAllowed(res);
+      } catch {
+        /* ignore — keep previous state */
+      }
+    };
+    void check();
+    const interval = setInterval(check, 12_000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [screen, chainClient, selectedRaceId, selectedPetId, address]);
 
   const handleLeaveRace = useCallback(async () => {
     if (!chainClient || !selectedRaceId || !selectedPetId || !address) return;
@@ -190,6 +212,7 @@ function PlayerSectionInner({
           onLeaveRace={selectedPetId ? handleLeaveRace : undefined}
           leaveState={leaveState}
           leaveError={leaveError}
+          leaveDisabledReason={leaveAllowed && !leaveAllowed.ok ? (leaveAllowed.reason ?? "Can't leave right now") : null}
           onBack={onBack}
           liveRaceNavRef={liveRaceNavRef}
           liveRaceHudRef={liveRaceHudRef}

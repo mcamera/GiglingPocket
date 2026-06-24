@@ -24,6 +24,8 @@ interface LiveRaceScreenProps {
   onLeaveRace?: () => Promise<void>;
   leaveState?: "idle" | "pending" | "error";
   leaveError?: string | null;
+  /** When set, leaving is currently blocked (e.g. leave cooldown) — disables the button + shows why. */
+  leaveDisabledReason?: string | null;
   /** When set (and the race is open and not yet joined), shows a JOIN RACE button in the lobby. */
   onJoinRace?: () => void;
   /** Disable race recording (e.g. during replay playback). */
@@ -55,6 +57,7 @@ export function LiveRaceScreen({
   onLeaveRace,
   leaveState = "idle",
   leaveError,
+  leaveDisabledReason,
   onJoinRace,
   disableRecording,
   pollIntervalMs,
@@ -296,13 +299,20 @@ export function LiveRaceScreen({
                   )}
                 </>
               ) : onLeaveRace && playerPetId && status === "open" ? (
-                <button
-                  onClick={() => { playSfx("back"); void onLeaveRace(); }}
-                  disabled={leaveState === "pending"}
-                  className="w-full py-1.5 text-[13px] sm:text-[9px] text-ink-muted uppercase tracking-widest border border-ink-muted/40 disabled:opacity-40"
-                >
-                  {leaveState === "pending" ? "LEAVING…" : "LEAVE RACE"}
-                </button>
+                <>
+                  {leaveDisabledReason && (
+                    <div className="text-[10px] sm:text-[6px] text-ink-muted text-center" style={{ wordBreak: "break-word" }}>
+                      {leaveDisabledReason}
+                    </div>
+                  )}
+                  <button
+                    onClick={() => { playSfx("back"); void onLeaveRace(); }}
+                    disabled={leaveState === "pending" || !!leaveDisabledReason}
+                    className="w-full py-1.5 text-[13px] sm:text-[9px] text-ink-muted uppercase tracking-widest border border-ink-muted/40 disabled:opacity-40"
+                  >
+                    {leaveState === "pending" ? "LEAVING…" : "LEAVE RACE"}
+                  </button>
+                </>
               ) : onBack ? (
                 <button
                   onClick={() => { playSfx("back"); onBack(); }}

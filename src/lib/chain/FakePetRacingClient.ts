@@ -57,6 +57,10 @@ export class FakePetRacingClient implements PetRacingClient {
     return { hash: "0xfakeleave" };
   }
 
+  async canLeaveRace(_input: { raceId: string; petId: string; account: string }): Promise<{ ok: boolean; reason?: string }> {
+    return { ok: true };
+  }
+
   async claimReward(_input: { raceId: string; petId: string }): Promise<{ hash: string }> {
     if (this.claimResult instanceof Error) throw this.claimResult;
     return this.claimResult;
