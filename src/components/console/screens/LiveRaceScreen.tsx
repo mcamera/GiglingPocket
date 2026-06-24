@@ -9,6 +9,7 @@ import { useLiveRace } from "../../../hooks/useLiveRace";
 import { useUsernames } from "../../../hooks/useUsernames";
 import { RaceTrack } from "../race/RaceTrack";
 import { ItemEventToast } from "../race/ItemEventToast";
+import { FinalStandings } from "../race/FinalStandings";
 import { statusLabel } from "../../../lib/racing/phase";
 
 interface LiveRaceScreenProps {
@@ -300,39 +301,11 @@ export function LiveRaceScreen({
 
         {state === "ready" && race && !animFetching &&
          ((done && standingsReady) || (!animState && (status === "resolved" || status === "cancelled"))) && (
-          <div className="flex flex-col h-full overflow-y-auto px-3 py-2">
-            <div className="text-[13px] sm:text-[9px] text-highlight mb-3 text-center">
-              {status === "cancelled" ? "CANCELLED" : "FINAL STANDINGS"}
-            </div>
-            {race.result?.standings.map((s) => {
-              const username = playerNameFor(s.gigling.id);
-              return (
-                <div key={s.gigling.id} className="flex items-center gap-2 py-1">
-                  <span className="text-[12px] sm:text-[7px] text-ink-muted w-4 text-right">
-                    {s.rank}
-                  </span>
-                  <span className="flex-1 min-w-0">
-                    <span className="block text-[13px] sm:text-[9px] text-ink truncate">
-                      {username ?? s.gigling.name}
-                    </span>
-                    <span className="block text-[10px] sm:text-[6px] text-ink-muted truncate uppercase">
-                      {username && <span className="mr-1.5 normal-case">{s.gigling.name}</span>}
-                      {s.gigling.rarity}
-                      {s.gigling.faction && <span className="ml-1.5">{s.gigling.faction}</span>}
-                    </span>
-                  </span>
-                  {s.rank === 1 && (
-                    <span className="text-[12px] sm:text-[7px] text-highlight">WINNER</span>
-                  )}
-                </div>
-              );
-            })}
-            {!race.result && (
-              <div className="text-[12px] sm:text-[7px] text-ink-muted text-center">
-                Results unavailable
-              </div>
-            )}
-          </div>
+          <FinalStandings
+            standings={race.result?.standings ?? []}
+            resolvePlayerName={playerNameFor}
+            cancelled={status === "cancelled"}
+          />
         )}
       </div>
 

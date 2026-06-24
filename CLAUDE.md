@@ -13,6 +13,8 @@ Auto-generated from all feature plans. Last updated: 2026-06-24
 - `localStorage` via existing `PreferenceStore` (reduced-motion / theme only). Static (007-animated-race-view)
 - TypeScript 5.x on Node.js LTS (≥ 20) + Next.js 16 (App Router), React 19, Tailwind CSS 3.4, Web Audio API (browser-native); `ffmpeg`/`libmp3lame` as a one-off asset build tool (not a runtime dependency) (008-background-music)
 - `localStorage` via existing `LocalPreferenceStore` (`gp.prefs`); static audio assets under `public/music/` (008-background-music)
+- TypeScript 5.x on Node.js LTS (≥ 20) + Next.js 16 (App Router), React 19, Tailwind CSS 3.4; `Press Start 2P` local pixel font (`next/font/local`); existing `LocalPreferenceStore` (`gp.prefs`); existing `useLiveRace` hook + `Race`/`Standing` types (009-animated-final-standings)
+- None new. Reduced-motion read via `window.matchMedia("(prefers-reduced-motion: reduce)")` (existing `useReducedMotion` pattern in `RaceScene.tsx`) (009-animated-final-standings)
 
 ## Project Structure
 
@@ -30,9 +32,9 @@ npm test && npm run lint
 TypeScript 5.x on Node.js LTS (≥ 20): Follow standard conventions
 
 ## Recent Changes
+- 009-animated-final-standings: Added TypeScript 5.x on Node.js LTS (≥ 20) + Next.js 16 (App Router), React 19, Tailwind CSS 3.4; `Press Start 2P` local pixel font (`next/font/local`); existing `LocalPreferenceStore` (`gp.prefs`); existing `useLiveRace` hook + `Race`/`Standing` types
 - 008-background-music: Added TypeScript 5.x on Node.js LTS (≥ 20) + Next.js 16 (App Router), React 19, Tailwind CSS 3.4, Web Audio API (browser-native); `ffmpeg`/`libmp3lame` as a one-off asset build tool (not a runtime dependency)
 - 007-animated-race-view: Added TypeScript 5.x on Node.js LTS (≥ 20) + Next.js 16 (App Router), React 19, Tailwind CSS 3.4; existing
-- 004-gameboy-color-skin: Added TypeScript 5.x on Node.js LTS (≥ 20) + Next.js 16 (App Router), React 19, Tailwind CSS 3.4 (CSS custom properties keyed on `data-theme`), `next/image` for asset loading; existing `@serwist/next` PWA shell
 
 <!-- MANUAL ADDITIONS START -->
 <!-- MANUAL ADDITIONS END -->

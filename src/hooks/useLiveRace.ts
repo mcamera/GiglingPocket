@@ -7,6 +7,7 @@ import type { ConnectionState } from "../lib/racing/RaceSocket";
 import type { AnimParticipant, GiglingSummary, ItemEvent, PreRaceState, Race, RaceAnimState, Rarity, TrackSegment } from "../lib/racing/types";
 import { toGiglingSummary, toItemEvent, toRace } from "../lib/racing/mappers";
 import { factionName } from "../lib/racing/faction";
+import { finishSecondsFor, gapToWinnerSeconds } from "../lib/racing/standingsTiming";
 
 type LiveRaceState = "loading" | "ready" | "error";
 
@@ -353,24 +354,31 @@ export function useLiveRace(
             : pets.filter((p) => p.finalRank != null).sort((a, b) => (a.finalRank ?? 0) - (b.finalRank ?? 0)).map((p) => p.id);
           if (finalRanking.length > 0 && alive) {
             const petById = new Map(pets.map((p) => [p.id, p]));
+            const secondsPerTick = msPerTick / 1000;
             // eslint-disable-next-line react-hooks/set-state-in-effect
             setRace((prev) => {
               if (!prev || prev.result) return prev;
+              const standings = finalRanking.map((petId, idx) => {
+                const pet = petById.get(petId);
+                return {
+                  rank: idx + 1,
+                  gigling: {
+                    id: String(petId),
+                    name: `Gigling #${petId}`,
+                    rarity: RARITY_MAP[pet?.rarity ?? 0] ?? ("uncommon" as Rarity),
+                    faction: factionName(pet?.factionId),
+                  },
+                  finishSeconds: finishSecondsFor(pet?.finishedAtTick ?? null, secondsPerTick),
+                };
+              });
+              const winnerSeconds = standings[0]?.finishSeconds;
               return {
                 ...prev,
                 result: {
-                  standings: finalRanking.map((petId, idx) => {
-                    const pet = petById.get(petId);
-                    return {
-                      rank: idx + 1,
-                      gigling: {
-                        id: String(petId),
-                        name: `Gigling #${petId}`,
-                        rarity: RARITY_MAP[pet?.rarity ?? 0] ?? ("uncommon" as Rarity),
-                        faction: factionName(pet?.factionId),
-                      },
-                    };
-                  }),
+                  standings: standings.map((s) => ({
+                    ...s,
+                    gapToWinnerSeconds: gapToWinnerSeconds(s.finishSeconds, winnerSeconds),
+                  })),
                 },
               };
             });

@@ -27,10 +27,16 @@ for (const [id, slug] of Object.entries(FACTION_SLUG)) {
   KNOWN[`gigling-${id}`] = `${BASE}gigling-${slug}.png`;
 }
 
+// Podium medal images (pre-keyed transparent PNGs, 009-animated-final-standings).
+KNOWN["medal-gold"]   = `${BASE}gold.png`;
+KNOWN["medal-silver"] = `${BASE}silver.png`;
+KNOWN["medal-bronze"] = `${BASE}bronze.png`;
+
 /**
  * Resolve a scene asset key to a URL. Returns null if the key is unknown.
  * Keys: sky-{clear|snow|heat}, crowd-{0-8}, track-{clear|snow|heat},
- *       gigling-{0-8}, gigling-sheet, finish-line.
+ *       gigling-{0-8}, gigling-sheet, finish-line,
+ *       medal-gold, medal-silver, medal-bronze.
  *
  * Gigling sheets are pre-keyed transparent PNGs (no runtime chroma-key needed).
  */

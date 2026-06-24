@@ -196,6 +196,20 @@ a {
   text-decoration: none;
 }
 
+/* ── Final standings entry slide-up reveal (009-animated-final-standings) ── */
+@keyframes gp-standing-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.gp-standing-rise {
+  animation: gp-standing-rise 220ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gp-standing-rise {
+    animation: none;
+  }
+}
+
 /* ── Gigling runner sprite animation (007-animated-race-view) ── */
 /* The filmstrip is exactly 8 cells wide; translating it by -100% (= -8 cells) with
    steps(8) lands on frames 0..7 each cycle, then loops. */
