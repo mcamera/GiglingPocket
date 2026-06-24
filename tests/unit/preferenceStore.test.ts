@@ -13,7 +13,7 @@ describe("FakePreferenceStore", () => {
     const prefs = store.read();
     expect(prefs.theme).toBe("gbc");
     expect(prefs.sound.muted).toBe(false);
-    expect(prefs.sound.volume).toBe(0.6);
+    expect(prefs.sound.volume).toBe(0.5);
   });
 
   it("write persists theme", () => {
@@ -81,7 +81,7 @@ describe("LocalPreferenceStore (mocked localStorage)", () => {
     const prefs = store.read();
     expect(prefs.theme).toBe("gbc");
     expect(prefs.sound.muted).toBe(false);
-    expect(prefs.sound.volume).toBe(0.6);
+    expect(prefs.sound.volume).toBe(0.5);
   });
 
   it("write + read roundtrip", () => {

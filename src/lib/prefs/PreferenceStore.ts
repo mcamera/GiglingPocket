@@ -12,7 +12,7 @@ export interface PreferenceStore {
 
 const DEFAULTS: StoredPrefs = {
   theme: "gbc",
-  sound: { muted: false, musicMuted: false, volume: 0.6 },
+  sound: { muted: false, musicMuted: false, volume: 0.5 },
 };
 
 const STORAGE_KEY = "gp.prefs";

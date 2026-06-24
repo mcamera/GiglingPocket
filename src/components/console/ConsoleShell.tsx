@@ -141,12 +141,16 @@ export function ConsoleShell() {
     play("confirm");
   }, [play]);
 
-  // Sync music context whenever screen or race phase changes; reset phase on leaving live-race
+  // Sync music context; music only plays after boot completes (appState === "ready")
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (navState.screen !== "live-race") setRacePhase("racing");
+    if (appState !== "ready") {
+      setMusicContext(null);
+      return;
+    }
     setMusicContext(musicContextFor(navState.screen, racePhase));
-  }, [navState.screen, racePhase, setMusicContext]);
+  }, [appState, navState.screen, racePhase, setMusicContext]);
 
   const navRef = useRef(navState);
   useLayoutEffect(() => { navRef.current = navState; });
