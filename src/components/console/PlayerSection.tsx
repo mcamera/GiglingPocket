@@ -92,16 +92,17 @@ function PlayerSectionInner({
   const [leaveError, setLeaveError] = useState<string | null>(null);
 
   const handleLeaveRace = useCallback(async () => {
-    if (!chainClient || !selectedRaceId || !selectedPetId) return;
+    if (!chainClient || !selectedRaceId || !selectedPetId || !address) return;
     setLeaveState("pending");
     setLeaveError(null);
     try {
-      await chainClient.leaveRace({ raceId: selectedRaceId, petId: selectedPetId });
+      // leaveRace simulates first and throws a decoded revert label on failure.
+      await chainClient.leaveRace({ raceId: selectedRaceId, petId: selectedPetId, account: address });
       setLeaveState("idle");
       onBack?.();
     } catch (err) {
       const raw = err instanceof Error ? err.message : String(err);
-      // Extract the most readable part: viem puts the revert reason after "Reason:"
+      // The decoded label comes through as the first line; fall back to a Reason: match.
       const reasonMatch = raw.match(/Reason:\s*([^\n]+)/);
       const shortMsg = reasonMatch
         ? reasonMatch[1].trim()
@@ -109,7 +110,7 @@ function PlayerSectionInner({
       setLeaveState("error");
       setLeaveError(shortMsg);
     }
-  }, [chainClient, selectedRaceId, selectedPetId, onBack]);
+  }, [chainClient, selectedRaceId, selectedPetId, address, onBack]);
 
   switch (screen) {
     case "player-menu":

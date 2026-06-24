@@ -53,7 +53,7 @@ export class FakePetRacingClient implements PetRacingClient {
     return this.joinResult;
   }
 
-  async leaveRace(_input: { raceId: string; petId: string }): Promise<{ hash: string }> {
+  async leaveRace(_input: { raceId: string; petId: string; account: string }): Promise<{ hash: string }> {
     return { hash: "0xfakeleave" };
   }
 

@@ -88,6 +88,10 @@ export const PET_RACING_ABI = [
   { name: "NotPetOwner",       type: "error", inputs: [{ name: "petId", type: "uint256" }] },
   { name: "RaceNotOpen",       type: "error", inputs: [] },
   { name: "PetOnCooldown",     type: "error", inputs: [{ name: "petId", type: "uint256" }, { name: "cooldownEnd", type: "uint256" }] },
+  // leaveRace-specific reverts (RaceTypes.sol)
+  { name: "PetNotInRace",      type: "error", inputs: [{ name: "raceId", type: "uint256" }, { name: "petId", type: "uint256" }] },
+  { name: "LeaveCooldownActive", type: "error", inputs: [{ name: "leaveAllowedAt", type: "uint256" }] },
+  { name: "LeaveNotAllowed",   type: "error", inputs: [] },
 ] as const;
 
 // Minimal ABI for GigaPetNFT — approval check/grant for joinRace + ownership queries
