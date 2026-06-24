@@ -40,13 +40,13 @@ const raceSocket = new GigaSocketRaceSocket();
 const HOME_DESTINATIONS = MENU_ENTRIES.map((e) => e.destination);
 
 const SPECTATOR_DESTINATIONS: ScreenId[] = ["race-list", "replay-list", "roster", "leaderboard"];
-const PLAYER_DESTINATIONS: ScreenId[] = ["my-giglings", "join-race", "claims"];
+const PLAYER_DESTINATIONS: ScreenId[] = ["join-race", "my-giglings", "claims"];
 
 function screenDefaults(screen: ScreenId): Pick<NavState, "focusCount" | "destinations"> {
   if (screen === "home") return { focusCount: MENU_ENTRIES.length, destinations: HOME_DESTINATIONS };
   if (screen === "settings") return { focusCount: 5, destinations: [] };
   if (screen === "spectator-menu") return { focusCount: SPECTATOR_DESTINATIONS.length, destinations: SPECTATOR_DESTINATIONS };
-  if (screen === "player-menu") return { focusCount: 3, destinations: PLAYER_DESTINATIONS };
+  if (screen === "player-menu") return { focusCount: PLAYER_DESTINATIONS.length, destinations: PLAYER_DESTINATIONS };
   return { focusCount: 1, destinations: [] };
 }
 

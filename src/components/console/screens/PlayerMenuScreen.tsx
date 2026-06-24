@@ -8,9 +8,11 @@ import type { PetRacingClient } from "../../../lib/chain/PetRacingClient";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 
 const PLAYER_ENTRIES = [
-  { id: "my-giglings", label: "My Giglings", hint: "View your roster" },
-  { id: "join-race", label: "Join Race", hint: "Enter an open race" },
-  { id: "claims", label: "Claims", hint: "Collect winnings" },
+  { id: "join-race",   label: "Join Race",   hint: "Enter an open race",  comingSoon: false },
+  { id: "my-giglings", label: "My Giglings", hint: "View your roster",    comingSoon: false },
+  { id: "claims",      label: "Claims",      hint: "Collect winnings",    comingSoon: false },
+  { id: "hatching",    label: "Hatching",    hint: "Hatch a new gigling", comingSoon: true  },
+  { id: "breeding",    label: "Breeding",    hint: "Breed giglings",      comingSoon: true  },
 ] as const;
 
 interface PlayerMenuScreenProps {
@@ -87,16 +89,22 @@ export function PlayerMenuScreen({
           {PLAYER_ENTRIES.map((entry, i) => (
             <FocusCursor key={entry.id} active={i === focusIndex}>
               <button
-                className="w-full text-left text-[14px] sm:text-[10px] pl-4 py-1 uppercase tracking-wider"
+                className="w-full text-left text-[14px] sm:text-[10px] pl-4 py-1 uppercase tracking-wider disabled:opacity-40"
                 role="menuitem"
                 aria-current={i === focusIndex ? true : undefined}
-                onClick={() => onSelect?.(i)}
+                disabled={entry.comingSoon}
+                onClick={() => !entry.comingSoon && onSelect?.(i)}
               >
                 <span className="inline-flex items-center gap-1.5 align-middle">
                   {entry.label}
                   {entry.id === "claims" && claimsCount > 0 && (
                     <span className="inline-flex items-center justify-center bg-highlight text-screen text-[12px] sm:text-[9px] font-bold rounded-full h-[15px] min-w-[15px] px-1 leading-none">
                       {claimsCount}
+                    </span>
+                  )}
+                  {entry.comingSoon && (
+                    <span className="text-[10px] sm:text-[7px] text-ink-muted tracking-normal normal-case border border-ink-muted/40 px-1 py-px">
+                      COMING SOON
                     </span>
                   )}
                 </span>
