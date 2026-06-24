@@ -311,8 +311,8 @@ export function LiveRaceScreen({
               )}
             {loadingLabel && (
               <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/55 px-4">
-                <div className="border-2 border-highlight/70 bg-screen shadow-[4px_4px_0_rgba(0,0,0,0.9)] px-5 py-4 max-w-[90%]">
-                  <span className="block text-center text-[14px] sm:text-[9px] text-highlight uppercase tracking-[0.2em] motion-safe:animate-pulse font-pixel leading-relaxed">
+                <div className="border-2 border-highlight bg-black/90 shadow-[4px_4px_0_rgba(0,0,0,0.9)] px-5 py-4 max-w-[90%]">
+                  <span className="block text-center text-[14px] sm:text-[9px] text-white uppercase tracking-[0.2em] motion-safe:animate-pulse font-pixel leading-relaxed">
                     {loadingLabel}
                   </span>
                 </div>
