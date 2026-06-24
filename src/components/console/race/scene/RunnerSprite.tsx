@@ -52,19 +52,6 @@ export function RunnerSprite({ runner, xPx, yPx, cellPx, paused = false }: Runne
         zIndex: 8 + laneIndex,
       }}
     >
-      {/* YOU ring — gold silhouette border */}
-      {isYou && (
-        <div
-          className="absolute"
-          style={{
-            inset: -3,
-            borderRadius: "30%",
-            outline: "2.5px solid #FFD700",
-            boxShadow: "0 0 8px 3px #FFD70055",
-          }}
-        />
-      )}
-
       {/* Boost — white speed lines trailing behind (the gigling runs to the right) */}
       {showBoost && (
         <div
@@ -88,9 +75,9 @@ export function RunnerSprite({ runner, xPx, yPx, cellPx, paused = false }: Runne
         className="absolute inset-0 overflow-hidden"
         style={{
           filter: showBoost
-            ? `drop-shadow(0 0 3px #FFD700) drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 5px ${color})`
+            ? `drop-shadow(1px 0 0 #FFD700) drop-shadow(-1px 0 0 #FFD700) drop-shadow(0 1px 0 #FFD700) drop-shadow(0 -1px 0 #FFD700) drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 5px ${color})`
             : isYou
-              ? `drop-shadow(0 0 3px #FFD700)`
+              ? `drop-shadow(1px 0 0 #FFD700) drop-shadow(-1px 0 0 #FFD700) drop-shadow(0 1px 0 #FFD700) drop-shadow(0 -1px 0 #FFD700)`
               : undefined,
         }}
       >
@@ -113,12 +100,12 @@ export function RunnerSprite({ runner, xPx, yPx, cellPx, paused = false }: Runne
         />
       </div>
 
-      {/* YOU tag — pixel font, gold, matches title style */}
+      {/* YOU tag — pixel font, gold, above the sprite to avoid overflow-hidden clipping */}
       {isYou && (
         <div
           className="absolute left-1/2 font-pixel"
           style={{
-            top: "100%",
+            bottom: "calc(100% + 3px)",
             transform: "translateX(-50%)",
             fontSize: Math.max(5, Math.round(cell * 0.16)),
             color: "#FFD700",
