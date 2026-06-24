@@ -309,8 +309,8 @@ export function LiveRaceScreen({
         )}
       </div>
 
-      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted">
-        ↑↓ MOVE &nbsp; B BACK
+      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted text-center">
+        ↑↓ MOVE &nbsp; SELECT HUD &nbsp; B BACK
       </div>
     </div>
   );
