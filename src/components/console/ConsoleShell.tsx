@@ -196,20 +196,12 @@ export function ConsoleShell() {
         }
       }
 
-      // START = open/close the Settings menu from anywhere (Game Boy "menu")
+      // START = pause/unpause, but ONLY while a replay is playing. It no longer opens
+      // Settings (Settings is reachable from the Home menu).
       if (intent === "Start") {
-        play("confirm");
-        if (screen === "settings") {
-          dispatch("B");
-        } else {
-          setNavState((prev) => ({
-            ...prev,
-            screen: "settings",
-            stack: [...prev.stack, prev.screen],
-            savedFoci: [...prev.savedFoci, prev.focusIndex],
-            focusIndex: 0,
-            ...screenDefaults("settings"),
-          }));
+        if (screen === "live-race" && liveRacePauseRef.current) {
+          play("confirm");
+          liveRacePauseRef.current();
         }
         return;
       }
@@ -302,6 +294,7 @@ export function ConsoleShell() {
   const joinRaceNavRef = useRef<((intent: "Up" | "Down") => void) | null>(null);
   const liveRaceNavRef = useRef<((intent: "Up" | "Down") => void) | null>(null);
   const liveRaceHudRef = useRef<(() => void) | null>(null);
+  const liveRacePauseRef = useRef<(() => void) | null>(null);
 
   const selectMenuItem = useCallback((index: number) => {
     play("confirm");
@@ -492,7 +485,7 @@ export function ConsoleShell() {
             />
           );
         }
-        // Spectator path (watching from race-list) — no wallet needed
+        // Spectator path (watching from race-list / replays) — no wallet needed
         return (
           <LiveRaceScreen
             raceId={selectedRaceId ?? ""}
@@ -502,6 +495,7 @@ export function ConsoleShell() {
             onBack={() => dispatch("B")}
             liveRaceNavRef={liveRaceNavRef}
             liveRaceHudRef={liveRaceHudRef}
+            liveRacePauseRef={liveRacePauseRef}
             onPhaseChange={setRacePhase}
           />
         );

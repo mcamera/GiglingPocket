@@ -120,6 +120,12 @@ export function useLiveRace(
   const animIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const animTickIdxRef = useRef(0);
   const mountedRef = useRef(true);
+  const [paused, setPaused] = useState(false);
+  const pausedRef = useRef(false);
+  const togglePause = useCallback(() => {
+    pausedRef.current = !pausedRef.current;
+    setPaused(pausedRef.current);
+  }, []);
 
   const log = useCallback((msg: string) => {
     const entry: DebugEntry = { ts: now(), msg };
@@ -302,6 +308,7 @@ export function useLiveRace(
 
       if (animIntervalRef.current) clearInterval(animIntervalRef.current);
       animIntervalRef.current = setInterval(() => {
+        if (pausedRef.current) return; // replay pause — hold the current frame
         const nextIdx = animTickIdxRef.current + 1;
         if (nextIdx < ticksBuffer.length) {
           // More ticks available — advance
@@ -610,5 +617,5 @@ export function useLiveRace(
     };
   }, [raceId, socket, fetchState, addItem, startPolling, stopPolling, log]);
 
-  return { race, state, socketState, items, debugLog, animState, animFetching, preRaceState };
+  return { race, state, socketState, items, debugLog, animState, animFetching, preRaceState, paused, togglePause };
 }
