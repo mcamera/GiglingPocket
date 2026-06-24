@@ -272,10 +272,11 @@ export function JoinRaceScreen({
                 )}
                 <div className="flex justify-center">
                   <button
-                    className="w-1/2 py-2 text-[13px] sm:text-[9px] uppercase tracking-widest border disabled:opacity-30"
+                    className="w-1/2 py-2 text-[13px] sm:text-[9px] uppercase tracking-wider border disabled:opacity-30"
                     style={{
-                      borderColor: joinBtnFocused ? "var(--color-highlight)" : selectedGigling ? "var(--color-ink)" : undefined,
-                      color: joinBtnFocused ? "var(--color-highlight)" : selectedGigling ? "var(--color-ink)" : undefined,
+                      borderColor: "var(--color-highlight)",
+                      background: selectedGigling ? "var(--color-highlight)" : "transparent",
+                      color: selectedGigling ? "#ffffff" : "var(--color-ink-muted)",
                     }}
                     disabled={!selectedGigling || joinBusy}
                     onClick={() => { void handleJoin(); }}
