@@ -242,37 +242,116 @@ Crisp pixels, no other elements, no ground, no characters.
 
 ---
 
-## 6. Gigling runner sprite (base) — TODO (not yet generated)
+## 6. Gigling runner SPRITE SHEET — DONE (extracted from `body_T5.png`)
 
-A Gigling is a small, cute **two-legged, horse-like pet** (a chibi foal that runs on two
-legs). Single clean side-profile running pose on a **magenta `#FF00FF`** background:
+> **Resolution:** AI generation kept producing a childish 4-legged pony, so the runner sprite
+> is now **extracted directly from `public/scene/body_T5.png`** (the canonical Gigling) — no
+> generator needed. `body_T5.png` is a 64×64 grid; **grid row 2 (y 128–191) holds a clean
+> 6-frame LEFT-TO-RIGHT side-profile gallop**, and the creature already wears a dark saddle.
+>
+> Build pipeline (already applied):
+> 1. Crop `384×64+0+128` → the 6 side-profile run frames (already transparent, no key needed).
+> 2. Desaturate → grey base; stack the strip twice (row 0 = run, row 1 = boost) → `384×128`
+>    `gigling-sheet.png`.
+> 3. Per faction: `-channel RGB -fill {COLOUR} -tint 100` (whole-body tint; the dark saddle
+>    stays dark), quantize → `gigling-{faction}.png` (~1 KB each).
+>
+> The prompt below is kept only as a fallback if the sprite ever needs regenerating.
+
+The Gigling must look **exactly like the creature in `public/scene/body_T5.png`** — a small
+**llama / horse-like animal** with natural body proportions, a short mane and an alert head.
+**NOT chibi** (no oversized cartoon head, no baby-foal look). It already wears a dark saddle.
+All animation frames live in ONE image (a sprite sheet); the engine steps `background-position`
+with CSS `steps()`. `body_T5.png` is multi-directional — we only need a **side profile facing
+right**.
+
+### 6.1 Sheet layout (fixed grid — the engine slices by cell)
+
+```
+One PNG sheet, with solid magenta #FF00FF filling every cell and all empty space.
+Exactly 2 ROWS × 6 COLUMNS of equal cells, 64×64 px each (total sheet 384×128 px),
+no gaps/padding between cells, no grid lines.
+- ROW 0 = RUN cycle: 6 frames of the Gigling galloping in left-to-right side profile.
+- ROW 1 = BOOST cycle: the same Gigling sprinting harder (6 frames) with speed lines + dust.
+EVERY cell uses the SAME animal at the SAME size and the SAME ground baseline (the hooves
+touch an identical floor line in all 12 cells) so the animation does not jitter. The animal is
+centered horizontally in each cell and never crosses a cell edge.
+```
+
+### 6.2 Full prompt
 
 ```
 [style preamble]
-A single cute two-legged horse-like creature ("Gigling") in left-to-right side profile,
-mid-gallop running pose, leaning slightly forward, two sturdy legs mid-stride, small head
-with short mane and one big friendly eye, stubby tail. Centered, full body with small margin.
-Solid flat magenta #FF00FF background. Roughly 64x64 px subject, crisp nearest-neighbor pixels.
+A pixel-art SPRITE SHEET of a single "Gigling" — a small llama / horse-like animal with
+natural, believable proportions (NOT a chibi, NOT a big-headed cartoon), short mane, alert
+head, four legs, stubby tail, exactly matching the creature design and pixel style of the
+reference image. It wears a small RACING SADDLE on its back with a faction-coloured saddle
+blanket/cloth underneath the saddle. Shown in LEFT-TO-RIGHT SIDE PROFILE only.
+
+Layout: exactly 2 rows by 6 columns of 64×64 px cells (sheet 384×128 px). Solid flat magenta
+#FF00FF background filling every cell and all empty space (used as a chroma key). No gridlines,
+no gaps, no labels, no text.
+
+Row 0 — a smooth 6-frame RUN gallop cycle (legs cycling through contact, push-off, passing,
+reach), body bobbing slightly, leaning a little forward.
+Row 1 — a 6-frame BOOST sprint cycle: same animal running faster and lower with white speed
+lines trailing behind and small dust puffs under the hooves, determined expression.
+
+Consistency is critical: identical animal, identical size, identical ground baseline in all 12
+cells; centered in each cell; crisp nearest-neighbor pixels, bold dark outline.
+Keep the BODY a natural light grey (like the reference) and make the SADDLE BLANKET a flat
+solid pure white #FFFFFF — the white blanket is recolored per faction offline. Do NOT use pure
+white anywhere else on the animal, and avoid magenta/pink tones on the animal, so both keys
+stay clean.
 ```
 
-- **Faction colour variants** — same wording, append:
-  `Body palette based around {FACTION_COLOUR} with darker outline and lighter highlight.`
-- **Boost pose** (`gigling-boost.png`): `...same Gigling sprinting hard with speed lines,
-  small dust under the hooves, a subtle glowing aura outline, determined eyes.`
+### 6.3 Recoloring: faction colour goes on the saddle blanket
 
-Faction colours (canonical — use these everywhere):
+Image generators can't reliably output 9 sheets that differ only in colour, so generate **one
+base sheet** (natural grey body + **pure-white saddle blanket**) and produce the faction
+variants **offline**: chroma-key the magenta to transparency, then **recolor only the white
+blanket** to each faction colour (the grey body and dark outline stay untouched). Frames are
+therefore pixel-identical across factions; only the blanket changes — like jockey silks.
 
-| Faction | Colour |
-|---------|--------|
-| Crusader | `#FA4D4D` |
-| Overseer | `#EB8575` |
-| Athena | `#CC86CB` |
-| Archon | `#88FFEB` |
-| Foxglove | `#78FD95` |
-| Summoner | `#FFC833` |
-| Chobo | `#FFFFFF` |
-| Gigus Maximus | `#AB5EBE` |
-| Neutral | `#9CA3AF` |
+| Faction | File | Blanket colour |
+|---------|------|----------------|
+| (base)  | `gigling-sheet.png` | white source |
+| Neutral | `gigling-neutral.png` | `#9CA3AF` |
+| Crusader | `gigling-crusader.png` | `#FA4D4D` |
+| Overseer | `gigling-overseer.png` | `#EB8575` |
+| Athena | `gigling-athena.png` | `#CC86CB` |
+| Archon | `gigling-archon.png` | `#88FFEB` |
+| Foxglove | `gigling-foxglove.png` | `#78FD95` |
+| Summoner | `gigling-summoner.png` | `#FFC833` |
+| Chobo | `gigling-chobo.png` | `#FFFFFF` |
+| Gigus | `gigling-gigus.png` | `#AB5EBE` |
+
+> Why blanket-only (not whole-body): it keeps the animal looking natural/faithful to
+> `body_T5.png` across all factions, while the saddle cloth carries the team colour. If you'd
+> rather tint the **whole body** per faction instead, say so and the recolor step switches to a
+> full-body tint.
+
+> Alternative (hand-made): deliver the sheet already transparent (no magenta) and the engine
+> still works — only the recolor step needs the white blanket to be isolatable.
+
+### 6.4 Sending a reference image (recommended)
+
+**Send `public/scene/body_T5.png` as the reference image** — it locks the Gigling's exact
+design/proportions (the whole point of this round: faithful to it, NOT chibi) and gives far
+better frame-to-frame consistency than text alone. Caveats:
+
+- The reference Gigling is **pink/magenta**, which clashes with the magenta `#FF00FF` chroma
+  key (the key would eat the animal). So explicitly ask for the **body recolored to natural
+  light grey** (as §6.2 already says) and keep the magenta background — clean key, and the
+  white saddle blanket stays isolatable for the faction recolor. (Alternatively switch the key
+  colour to green `#00FF00`.)
+- The reference has **no saddle** — instruct: `add a small racing saddle with a pure-white
+  saddle blanket on its back.`
+- A reference does **not** enforce the grid — keep the strict 2×6 / 64×64 / shared-baseline
+  wording (§6.1). If the grid still comes out messy, harvest the good frames and assemble the
+  sheet by hand.
+- Add to the prompt: `Match the creature design and pixel-art style of the provided reference
+  image, but redraw it in strict left-to-right side profile, body in natural light grey.`
 
 ---
 
@@ -288,8 +367,8 @@ Faction colours (canonical — use these everywhere):
 | Track — hot | `public/scene/track-hot.png` | weather=hot | 3-band, dirt middle |
 | Track — cold | `public/scene/track-cold.png` | weather=cold | 3-band, ice middle |
 | Finish line | `public/scene/finish-line.png` | end of track | Magenta bg, chroma-key |
-| Gigling run | `public/scene/gigling-run.png` | — | TODO, magenta bg |
-| Gigling boost | `public/scene/gigling-boost.png` | boosted=true | TODO, magenta bg |
+| Gigling base sheet | `public/scene/gigling-sheet.png` | — | Faithful to body_T5 (not chibi) + saddle; 2×6 (run+boost), 384×128, grey body + white blanket |
+| Gigling × 9 (faction) | `public/scene/gigling-{faction}.png` | runner faction | Offline: key magenta + recolor the white blanket per faction |
 
 > Removed vs. previous version: `fx-snowflake.png`, `fx-flame.png` (weather effects are
 > code-drawn and were intentionally deleted by the user).
@@ -299,7 +378,9 @@ Faction colours (canonical — use these everywhere):
 ## 8. Delivery checklist
 
 - Opaque PNG for sky/track strips; crowd strips opaque except a magenta `#FF00FF` top band;
-  magenta `#FF00FF` background for finish line & giglings.
+  magenta `#FF00FF` background for finish line & the gigling sheet.
+- **Gigling sheet test**: confirm the 2×6 cells are exactly 64×64 with no padding and the feet
+  share one baseline across all 12 cells (otherwise the run cycle jitters).
 - **Tile test every strip**: duplicate side-by-side, confirm an invisible seam (rule 0.1).
 - **Crowd consistency test**: lay all 9 crowd strips in a row — figure height, eye-line and
   density must match across factions (rule 0.3).

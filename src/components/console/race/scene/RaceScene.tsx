@@ -6,13 +6,13 @@ import type { SceneRunner, SceneViewModel } from "../../../../lib/racing/scene/t
 import { weatherForTemp } from "../../../../lib/racing/scene/weather";
 import { factionAtPositionM } from "../../../../lib/racing/scene/factionZone";
 import { resolveSceneAsset } from "../../../../lib/racing/scene/assets";
-import { laneLayout } from "../../../../lib/racing/scene/layout";
 import { FACTION_COLORS, FACTION_NAMES } from "../../../../lib/racing/faction";
 import { useRaceCamera } from "../../../../hooks/useRaceCamera";
 import { ParallaxBackground } from "./ParallaxBackground";
 import { RunnerSprite } from "./RunnerSprite";
 import { WeatherOverlay } from "./WeatherOverlay";
 import { RaceHud } from "./RaceHud";
+import { RaceProgressBar } from "./RaceProgressBar";
 
 interface RaceSceneProps {
   animState: RaceAnimState;
@@ -21,7 +21,10 @@ interface RaceSceneProps {
   playerPetId?: string | null;
   isReplay?: boolean;
   navRef?: MutableRefObject<((dir: "Up" | "Down") => void) | null>;
+  hudRef?: MutableRefObject<(() => void) | null>;
   raceId?: string;
+  /** Freeze every gigling's gait (loading intros). */
+  frozen?: boolean;
 }
 
 // Vertical zone fractions of total scene height
@@ -38,8 +41,14 @@ const RUN_BAND   = 1 - 2 * TRACK_KERB; // 0.70 flat middle
 const CAMERA_ANCHOR = 0.45;
 // Zoom: metres visible at once = sceneW / PX_PER_M.  6 ≈ 80 m on a 480 px screen.
 const PX_PER_M = 6;
-// Approx. sprite height (BODY_H 18 + LEG_H 10) used to inset lanes off the kerbs.
-const SPRITE_H = 28;
+// Gigling on-screen cell size as a fraction of scene height — FIXED for every race
+// configuration so a 2-runner race and an 8-runner race show identically-sized giglings.
+const GIGLING_FRAC = 0.26;
+// Creature extents within its (padded) cell, measured from the cell center, as fractions
+// of cell size: head ~0.28 above center, hooves ~0.31 below. Used to keep feet on the
+// running surface and let heads use the top room.
+const GIGLING_HEAD_FRAC = 0.28;
+const GIGLING_FOOT_FRAC = 0.31;
 // finish-line.png trimmed aspect (74×564 ≈ 0.131).
 const FINISH_ASPECT = 0.131;
 
@@ -55,7 +64,9 @@ export function RaceScene({
   playerPetId,
   isReplay = false,
   navRef,
+  hudRef,
   raceId,
+  frozen = false,
 }: RaceSceneProps) {
   const reducedMotion = useReducedMotion();
   const { participants, segments, totalTicks, done, trackLengthM } = animState;
@@ -98,23 +109,33 @@ export function RaceScene({
     return () => { if (navRef) navRef.current = null; };
   }, [navRef, nav]);
 
+  // HUD visibility — toggled by SELECT via hudRef (wired from ConsoleShell).
+  const [hudVisible, setHudVisible] = useState(true);
+  useEffect(() => {
+    if (hudRef) hudRef.current = () => setHudVisible((v) => !v);
+    return () => { if (hudRef) hudRef.current = null; };
+  }, [hudRef]);
+
   const weather   = weatherForTemp(raceTemp);
   const factionId = factionAtPositionM(segments, camera.focusPositionM);
   const trackUrl  = resolveSceneAsset(`track-${weather}`);
   const finishUrl = resolveSceneAsset("finish-line");
 
-  // Lane layout distributes runners evenly within the flat running band.
-  const { spriteScale } = laneLayout(fieldSize, runBandH);
+  // Giglings render at a FIXED size regardless of field size — only the lane
+  // spacing changes (lanes pack closer / overlap with more runners).
+  const cellPx = Math.max(20, Math.round(sceneH * GIGLING_FRAC));
 
-  // Inset lanes by half a sprite so feet/heads never spill onto the kerbs.
-  const halfSprite = (SPRITE_H * spriteScale) / 2;
-  const innerTop = runBandTop + halfSprite;
-  const innerH   = Math.max(0, runBandH - 2 * halfSprite);
-  const laneStep = fieldSize > 1 ? innerH / (fieldSize - 1) : 0;
+  // Place the giglings so their FEET stay on the flat surface (off the bottom kerb/zebra)
+  // while their HEADS may use the room at the very top of the track band. The creature
+  // sits ~0.28·cell above and ~0.31·cell below its cell center.
+  const topCenter    = trackTop + cellPx * GIGLING_HEAD_FRAC;                 // head at track top
+  const bottomCenter = runBandTop + runBandH - cellPx * GIGLING_FOOT_FRAC;    // feet at surface bottom
+  const span = Math.max(0, bottomCenter - topCenter);
+  const laneStep = fieldSize > 1 ? span / (fieldSize - 1) : 0;
 
-  // Absolute y (lane center) from top of scene
+  // Absolute y (lane center) from top of scene, evenly distributed top→bottom.
   function laneAbsY(laneIndex: number): number {
-    return fieldSize > 1 ? innerTop + laneIndex * laneStep : runBandTop + runBandH / 2;
+    return fieldSize > 1 ? topCenter + laneIndex * laneStep : (topCenter + bottomCenter) / 2;
   }
 
   const sceneRunners: SceneRunner[] = useMemo(() => {
@@ -127,6 +148,7 @@ export function RaceScene({
       rank: p.rank,
       laneIndex,
       color: p.color ?? FACTION_COLORS[laneIndex % 8 + 1] ?? "#6b7280",
+      factionId: p.factionId ?? 0,
       name: knownNames?.get(p.id) ?? `#${p.id.slice(-4)}`,
       isLeader: p.rank === 1,
       isYou: !!playerPetId && p.id === playerPetId,
@@ -238,10 +260,13 @@ export function RaceScene({
             <RunnerSprite
               key={r.id}
               runner={r}
-              xPx={toScreenX(r.positionM)}
+              xPx={toScreenX(Math.min(r.positionM, trackLengthM))}
               yPx={laneAbsY(r.laneIndex)}
-              scale={spriteScale}
-              reducedMotion={reducedMotion}
+              cellPx={cellPx}
+              // Freeze on loading intros, when the whole race is done, or the instant this
+              // gigling crosses the finish line (progress reaches 1). Position is clamped
+              // to the finish so it stops at the line instead of sliding past it.
+              paused={frozen || phase === "finished" || r.progress >= 1}
             />
           ))}
 
@@ -250,10 +275,10 @@ export function RaceScene({
             <RunnerSprite
               key={r.id}
               runner={{ ...r, rank: 0 }}
-              xPx={toScreenX(0) + r.laneIndex * 6}
+              xPx={toScreenX(0)}
               yPx={laneAbsY(r.laneIndex)}
-              scale={spriteScale * 0.9}
-              reducedMotion={true}
+              cellPx={cellPx}
+              paused
             />
           ))}
       </div>
@@ -261,19 +286,38 @@ export function RaceScene({
       {/* ── 4. Weather overlay ── */}
       <WeatherOverlay weather={weather} reducedMotion={reducedMotion} />
 
-      {/* ── 5. HUD ── */}
-      <RaceHud
-        runners={sceneRunners}
-        you={you}
-        showYouOffscreenMarker={showYouOffscreen}
-        youOffscreenDirection={youDir}
-        isReplay={isReplay}
-      />
+      {/* ── 5. HUD (SELECT toggles) — progress bar on top, standings below ── */}
+      {hudVisible && phase !== "waiting" && (
+        <RaceProgressBar segments={segments} trackLengthM={trackLengthM} runners={sceneRunners} />
+      )}
+      {hudVisible && (
+        <RaceHud
+          runners={sceneRunners}
+          you={you}
+          showYouOffscreenMarker={showYouOffscreen}
+          youOffscreenDirection={youDir}
+        />
+      )}
+      {/* Off-screen YOU marker stays visible even when the HUD is hidden */}
+      {!hudVisible && showYouOffscreen && you && (
+        <div
+          className="absolute font-pixel"
+          style={{
+            zIndex: 25, top: "50%",
+            [youDir === "left" ? "left" : "right"]: 4,
+            transform: "translateY(-50%)",
+            fontSize: 8, color: "white", background: "rgba(0,0,0,0.6)",
+            padding: "2px 3px", borderRadius: 3, pointerEvents: "none",
+          }}
+        >
+          {youDir === "left" ? "◄" : "►"}
+        </div>
+      )}
 
-      {/* Status label — top right, doesn't cover runners */}
+      {/* Status label — top right, nudged below the progress bar */}
       <div
-        className="absolute top-1 right-1 font-pixel"
-        style={{ fontSize: 5, color: "var(--color-ink-muted)", zIndex: 22 }}
+        className="absolute right-1 font-pixel"
+        style={{ top: 16, fontSize: 6, color: "var(--color-ink-muted)", zIndex: 22 }}
       >
         <span className={isPreRace ? "motion-safe:animate-pulse" : ""}>
           {isPreRace ? "WAIT" : isReplay ? "REPLAY" : "LIVE"}

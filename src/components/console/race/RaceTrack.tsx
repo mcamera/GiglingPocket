@@ -18,6 +18,10 @@ interface RaceTrackProps {
   raceTemp?: string | null;
   raceId?: string;
   navRef?: MutableRefObject<((dir: "Up" | "Down") => void) | null>;
+  /** SELECT toggles the HUD overlay (set by RaceScene). */
+  hudRef?: MutableRefObject<(() => void) | null>;
+  /** Freeze every gigling's gait (loading intros). */
+  frozen?: boolean;
 }
 
 const RANK_TOP = -9; // px above the lane center where the rank label sits
@@ -117,7 +121,7 @@ function AnimLane({
   );
 }
 
-export function RaceTrack({ participants, animState, knownNames, playerPetId, isReplay, raceTemp, raceId, navRef }: RaceTrackProps) {
+export function RaceTrack({ participants, animState, knownNames, playerPetId, isReplay, raceTemp, raceId, navRef, hudRef, frozen }: RaceTrackProps) {
   // ── Animated mode → delegate to RaceScene ────────────────────────────────
   if (animState && animState.participants.length > 0) {
     return (
@@ -129,7 +133,9 @@ export function RaceTrack({ participants, animState, knownNames, playerPetId, is
           playerPetId={playerPetId}
           isReplay={isReplay}
           navRef={navRef}
+          hudRef={hudRef}
           raceId={raceId}
+          frozen={frozen}
         />
       </div>
     );

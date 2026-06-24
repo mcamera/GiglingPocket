@@ -8,6 +8,7 @@ export interface SceneRunner {
   rank: number;
   laneIndex: number;
   color: string;
+  factionId: number;
   name: string;
   isLeader: boolean;
   isYou: boolean;

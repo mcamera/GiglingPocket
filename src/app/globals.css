@@ -196,21 +196,15 @@ a {
   text-decoration: none;
 }
 
-/* ── Gigling runner sprite animations (007-animated-race-view) ── */
-@keyframes gigling-bob {
-  0%   { transform: translateY(0); }
-  50%  { transform: translateY(-2px); }
-  100% { transform: translateY(0); }
+/* ── Gigling runner sprite animation (007-animated-race-view) ── */
+/* The filmstrip is exactly 8 cells wide; translating it by -100% (= -8 cells) with
+   steps(8) lands on frames 0..7 each cycle, then loops. */
+@keyframes gigling-run {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-100%); }
 }
-@keyframes gigling-leg-a {
-  0%   { transform: rotate(22deg); }
-  100% { transform: rotate(-22deg); }
-}
-@keyframes gigling-leg-b {
-  0%   { transform: rotate(-22deg); }
-  100% { transform: rotate(22deg); }
-}
-@keyframes gigling-pulse {
-  0%   { opacity: 0.6; transform: scale(1); }
-  100% { opacity: 0.9; transform: scale(1.1); }
+/* Boost flourish: flickering white speed lines behind the sprinting gigling. */
+@keyframes gigling-speedlines {
+  0%   { opacity: 0.45; transform: translateX(2px); }
+  100% { opacity: 0.95; transform: translateX(-2px); }
 }

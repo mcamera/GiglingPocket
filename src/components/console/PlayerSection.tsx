@@ -31,6 +31,7 @@ export interface PlayerSectionProps {
   joinRaceCloseRef?: RefObject<(() => void) | null>;
   joinRaceNavRef?: RefObject<((intent: "Up" | "Down") => void) | null>;
   liveRaceNavRef?: RefObject<((intent: "Up" | "Down") => void) | null>;
+  liveRaceHudRef?: RefObject<(() => void) | null>;
   /** Set when navigating to live-race from the player path (join-race). */
   selectedRaceId?: string | null;
   selectedPetId?: string | null;
@@ -64,6 +65,7 @@ function PlayerSectionInner({
   joinRaceCloseRef,
   joinRaceNavRef,
   liveRaceNavRef,
+  liveRaceHudRef,
   selectedRaceId,
   selectedPetId,
   onBack,
@@ -164,6 +166,7 @@ function PlayerSectionInner({
           leaveError={leaveError}
           onBack={onBack}
           liveRaceNavRef={liveRaceNavRef}
+          liveRaceHudRef={liveRaceHudRef}
         />
       );
 

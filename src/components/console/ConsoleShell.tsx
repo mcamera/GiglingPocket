@@ -177,10 +177,12 @@ export function ConsoleShell() {
         return;
       }
 
-      // SELECT = cycle the theme globally (Game Boy auxiliary toggle)
+      // SELECT = toggle the race HUD while watching a race (no theme cycling anymore)
       if (intent === "Select") {
-        play("navigate");
-        toggleTheme();
+        if (screen === "live-race") {
+          play("navigate");
+          liveRaceHudRef.current?.();
+        }
         return;
       }
 
@@ -257,6 +259,7 @@ export function ConsoleShell() {
   const joinRaceCloseRef = useRef<(() => void) | null>(null);
   const joinRaceNavRef = useRef<((intent: "Up" | "Down") => void) | null>(null);
   const liveRaceNavRef = useRef<((intent: "Up" | "Down") => void) | null>(null);
+  const liveRaceHudRef = useRef<(() => void) | null>(null);
 
   const selectMenuItem = useCallback((index: number) => {
     play("confirm");
@@ -434,6 +437,7 @@ export function ConsoleShell() {
               joinRaceActionRef={joinRaceActionRef}
               joinRaceCloseRef={joinRaceCloseRef}
               liveRaceNavRef={liveRaceNavRef}
+              liveRaceHudRef={liveRaceHudRef}
               selectedRaceId={selectedRaceId}
               selectedPetId={selectedPetId}
               onBack={() => dispatch("B")}
@@ -449,6 +453,7 @@ export function ConsoleShell() {
             playSfx={play}
             onBack={() => dispatch("B")}
             liveRaceNavRef={liveRaceNavRef}
+            liveRaceHudRef={liveRaceHudRef}
           />
         );
 

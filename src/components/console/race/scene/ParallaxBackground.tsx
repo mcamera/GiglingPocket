@@ -17,9 +17,9 @@ interface ParallaxBackgroundProps {
 
 // Parallax depth factors (fraction of the runner-space camera offset).
 const SKY_FACTOR = 0.15;
-// Crowd kept close to the runners (0.85) so the faction under the camera stays well
-// aligned with the current segment, while still parallaxing slightly behind the track.
-const CROWD_FACTOR = 0.85;
+// Crowd moves 1:1 with the track/runners (NO parallax): the crowd belongs to each track
+// segment, so its faction must stay spatially aligned with the giglings in that segment.
+const CROWD_FACTOR = 1;
 
 // How far (fraction of scene height) the sky image extends DOWN behind the crowd, so the
 // crowd's chroma-keyed (transparent) top edge composites over the real sky image.

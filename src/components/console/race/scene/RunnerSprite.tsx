@@ -1,186 +1,129 @@
 "use client";
 
 import type { SceneRunner } from "../../../../lib/racing/scene/types";
+import { resolveSceneAsset } from "../../../../lib/racing/scene/assets";
 
 interface RunnerSpriteProps {
   runner: SceneRunner;
   xPx: number;
   yPx: number;
-  scale: number;
-  reducedMotion: boolean;
+  /** Fixed on-screen square cell size in px (same for every runner). */
+  cellPx: number;
+  /** Freeze the gait on frame 0 (pre-race). */
+  paused?: boolean;
 }
 
-// Base sprite dimensions at scale=1
-const BODY_W = 14;
-const BODY_H = 18;
-const LEG_W  = 5;
-const LEG_H  = 10;
-const EYE_SIZE = 4;
+// Sprite-sheet geometry: 8 columns (gallop frames) × 2 rows (0 = run, 1 = boost).
+const COLS = 8;
+const ROWS = 2;
 
-export function RunnerSprite({ runner, xPx, yPx, scale, reducedMotion }: RunnerSpriteProps) {
-  const { color, isLeader, isYou, isSelected, boosted, rank, finished } = runner;
+export function RunnerSprite({ runner, xPx, yPx, cellPx, paused = false }: RunnerSpriteProps) {
+  const { factionId, color, isYou, boosted, laneIndex } = runner;
 
-  const bw = Math.round(BODY_W * scale);
-  const bh = Math.round(BODY_H * scale);
-  const lw = Math.max(2, Math.round(LEG_W  * scale));
-  const lh = Math.max(3, Math.round(LEG_H  * scale));
-  const es = Math.max(2, Math.round(EYE_SIZE * scale));
-  const totalH = bh + lh;
+  const cell = Math.round(cellPx);
+  const sheetUrl = resolveSceneAsset(`gigling-${factionId}`) ?? resolveSceneAsset("gigling-0");
 
-  const isAnimate = !reducedMotion && !finished;
-  const showRank  = rank > 0;
+  // Gait is gated by the race PHASE (via `paused`), not the per-runner `finished` flag —
+  // that flag is unreliable across data sources (live API vs recorded replay).
+  const animate = !paused;
+  const showBoost = boosted && animate;
 
-  // Leader gets a gold crown colour; YOU gets white border
-  const borderColor = isLeader ? "#fbbf24" : isYou ? "#ffffff" : "#000000";
-  const borderW     = isLeader || isYou ? 2 : 1;
+  const stripW = cell * COLS;
+  const sheetH = cell * ROWS;
+  // Gait duration is CONSTANT — never tied to `boosted`. Changing animation-duration on a
+  // running animation re-bases its progress and makes the step() frame jump ("corte between
+  // images"), which happened whenever speedMultiplier flickered around 1. Boost is shown via
+  // the glow / speed-lines / scale instead, so the run-cycle style stays perfectly stable.
+  const GAIT_DURATION = "0.5s";
 
   return (
     <div
       className="absolute pointer-events-none select-none"
       style={{
         left: xPx,
-        top: yPx - totalH / 2,
-        transform: "translateX(-50%)",
-        zIndex: isLeader ? 12 : isYou ? 11 : 8,
+        top: yPx - cell / 2,
+        width: cell,
+        height: cell,
+        // Grow from the feet when boosting so it stays on its lane.
+        transformOrigin: "center bottom",
+        transform: showBoost ? "translateX(-50%) scale(1.15)" : "translateX(-50%)",
+        // Overlap order is strictly front-to-back by lane (bottom lane closest), always —
+        // the gigling keeps the position/order the server sends, even while boosting.
+        zIndex: 8 + laneIndex,
       }}
     >
-      {/* Boost aura behind sprite */}
-      {boosted && !reducedMotion && (
+      {/* YOU ring (white) — leader gets no special ring */}
+      {isYou && (
         <div
           className="absolute"
           style={{
-            inset: -4,
-            borderRadius: "40%",
-            background: `radial-gradient(ellipse at center, ${color}88 0%, transparent 70%)`,
-            animation: "gigling-pulse 0.5s steps(2) infinite",
+            inset: -2,
+            borderRadius: "30%",
+            boxShadow: "0 0 6px 2px #ffffff88",
+            outline: "1.5px solid #ffffff",
           }}
         />
       )}
 
-      {/* Rank label — above the sprite */}
-      {showRank && (
+      {/* Boost — white speed lines trailing behind (the gigling runs to the right) */}
+      {showBoost && (
         <div
-          className="absolute w-full text-center font-pixel"
+          className="absolute"
           style={{
-            bottom: "100%",
-            fontSize: Math.max(5, Math.round(5 * scale)),
-            color: isLeader ? "#fbbf24" : "rgba(255,255,255,0.7)",
+            right: "60%",
+            top: "32%",
+            width: cell * 0.95,
+            height: cell * 0.34,
+            background: `repeating-linear-gradient(to bottom, rgba(255,255,255,0.95) 0 2px, transparent 2px ${Math.max(4, Math.round(cell * 0.1))}px)`,
+            WebkitMaskImage: "linear-gradient(to right, transparent, #000)",
+            maskImage: "linear-gradient(to right, transparent, #000)",
+            animation: "gigling-speedlines 0.14s steps(2) infinite",
+          }}
+        />
+      )}
+
+      {/* Clip window (STATIC) — clips the filmstrip to one cell and carries the boost glow.
+          Keeping the drop-shadow off the animated child avoids compositor tearing. */}
+      <div
+        className="absolute inset-0 overflow-hidden"
+        style={{ filter: showBoost ? `drop-shadow(0 0 2px #ffffff) drop-shadow(0 0 5px ${color})` : undefined }}
+      >
+        {/* Filmstrip — 8 cells wide; translateX(-100%) with steps(8) walks frames 0..7. */}
+        <div
+          style={{
+            width: stripW,
+            height: cell,
+            backgroundImage: sheetUrl ? `url(${sheetUrl})` : undefined,
+            backgroundRepeat: "no-repeat",
+            backgroundSize: `${stripW}px ${sheetH}px`,
+            backgroundPosition: "0px 0px",
+            imageRendering: "pixelated",
+            willChange: "transform",
+            animationName: animate ? "gigling-run" : "none",
+            animationDuration: GAIT_DURATION,
+            animationTimingFunction: `steps(${COLS})`,
+            animationIterationCount: "infinite",
+          }}
+        />
+      </div>
+
+      {/* YOU tag */}
+      {isYou && (
+        <div
+          className="absolute left-1/2 font-pixel"
+          style={{
+            top: "100%",
+            transform: "translateX(-50%)",
+            fontSize: Math.max(4, Math.round(cell * 0.14)),
+            color: "#fff",
             lineHeight: 1,
-            marginBottom: 1,
-            textShadow: "0 1px 2px #000",
+            textShadow: "0 1px 1px #000",
             whiteSpace: "nowrap",
           }}
         >
-          {isLeader ? "👑" : `${rank}`}
+          YOU
         </div>
       )}
-
-      {/* Selection indicator ring */}
-      {isSelected && !isYou && (
-        <div
-          className="absolute"
-          style={{
-            inset: -3,
-            border: "1.5px dashed #fbbf24",
-            borderRadius: "30%",
-            opacity: 0.9,
-          }}
-        />
-      )}
-
-      {/* Speed lines (boost) */}
-      {boosted && (
-        <div
-          className="absolute"
-          style={{
-            right: "100%",
-            top: Math.round(bh * 0.3),
-            width: Math.round(12 * scale),
-            height: Math.round(lh * 0.8),
-            background:
-              "repeating-linear-gradient(0deg, rgba(255,255,255,0.8) 0 1px, transparent 1px 4px)",
-            marginRight: 2,
-          }}
-        />
-      )}
-
-      {/* Body */}
-      <div
-        style={{
-          position: "relative",
-          width: bw,
-          height: bh,
-          background: color,
-          border: `${borderW}px solid ${borderColor}`,
-          borderRadius: `${Math.round(bw * 0.35)}px ${Math.round(bw * 0.5)}px ${Math.round(bw * 0.2)}px ${Math.round(bw * 0.2)}px`,
-          boxShadow: isLeader
-            ? `0 0 6px 2px #fbbf2488`
-            : isYou
-            ? `0 0 6px 2px #ffffff88`
-            : undefined,
-          imageRendering: "pixelated",
-          // Bob animation
-          animation: isAnimate ? `gigling-bob 0.3s steps(2) infinite` : undefined,
-        }}
-      >
-        {/* Eye */}
-        <div
-          style={{
-            position: "absolute",
-            top: Math.round(bh * 0.22),
-            right: Math.round(bw * 0.18),
-            width: es,
-            height: es,
-            background: "#ffffff",
-            border: "1px solid #000",
-            borderRadius: "50%",
-          }}
-        />
-        {/* YOU label on body */}
-        {isYou && (
-          <div
-            className="font-pixel"
-            style={{
-              position: "absolute",
-              bottom: 1,
-              left: 0,
-              right: 0,
-              textAlign: "center",
-              fontSize: Math.max(4, Math.round(4.5 * scale)),
-              color: "#fff",
-              lineHeight: 1,
-              textShadow: "0 1px 1px #000",
-            }}
-          >
-            YOU
-          </div>
-        )}
-      </div>
-
-      {/* Legs */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-evenly",
-          paddingTop: 1,
-        }}
-      >
-        {[0, 1].map((legIdx) => (
-          <div
-            key={legIdx}
-            style={{
-              width: lw,
-              height: lh,
-              background: color,
-              border: `1px solid #000`,
-              transformOrigin: "top center",
-              animation: isAnimate
-                ? `gigling-leg-${legIdx === 0 ? "a" : "b"} 0.3s steps(2) infinite`
-                : undefined,
-            }}
-          />
-        ))}
-      </div>
     </div>
   );
 }
