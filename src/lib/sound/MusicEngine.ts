@@ -1,7 +1,7 @@
 import type { MusicTrackId } from "./musicContext";
 import { MUSIC_TRACK_FILES } from "./musicContext";
 
-const MUSIC_ATTENUATION = 0.6; // music bus is quieter than SFX at the same master volume
+const MUSIC_ATTENUATION = 0.5; // music bus is quieter than SFX at the same master volume
 
 function clampVolume(v: number): number {
   return Math.min(1, Math.max(0, v));
