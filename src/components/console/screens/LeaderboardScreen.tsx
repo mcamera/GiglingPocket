@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { Gigling } from "../../../lib/racing/types";
 import { toGigling } from "../../../lib/racing/mappers";
@@ -11,13 +12,27 @@ interface LeaderboardScreenProps {
   focusIndex: number;
   apiClient: RacingApiClient;
   onSelectGigling: (gigling: Gigling) => void;
+  onFocusCountChange?: (count: number) => void;
+  /** Set by the screen so ConsoleShell's A button selects the focused row. */
+  actionRef?: RefObject<(() => void) | null>;
 }
 
 
-export function LeaderboardScreen({ focusIndex, apiClient, onSelectGigling }: LeaderboardScreenProps) {
+export function LeaderboardScreen({ focusIndex, apiClient, onSelectGigling, onFocusCountChange, actionRef }: LeaderboardScreenProps) {
   const { rows, state } = useLeaderboard(apiClient);
   const [fetchingId, setFetchingId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const itemRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  // Report row count so the D-pad can move focus across the whole list.
+  useEffect(() => {
+    if (state === "ready") onFocusCountChange?.(rows.length || 1);
+  }, [state, rows.length, onFocusCountChange]);
+
+  // Scroll the focused row into view as the D-pad moves.
+  useEffect(() => {
+    itemRefs.current[focusIndex]?.scrollIntoView({ block: "nearest" });
+  }, [focusIndex]);
 
   const handleSelect = async (giglingId: string) => {
     if (fetchingId) return;
@@ -41,6 +56,15 @@ export function LeaderboardScreen({ focusIndex, apiClient, onSelectGigling }: Le
       setFetchingId(null);
     }
   };
+
+  // Expose "select focused row" so ConsoleShell can trigger it on A.
+  useEffect(() => {
+    if (!actionRef) return;
+    actionRef.current = () => {
+      const row = rows[focusIndex];
+      if (row) void handleSelect(row.giglingId);
+    };
+  });
 
   return (
     <div className="w-full h-full flex flex-col bg-screen font-pixel">
@@ -79,6 +103,7 @@ export function LeaderboardScreen({ focusIndex, apiClient, onSelectGigling }: Le
             {rows.map((row, i) => (
               <li key={row.giglingId}>
                 <button
+                  ref={(el) => { itemRefs.current[i] = el; }}
                   className={[
                     "w-full text-left flex items-center gap-2 px-3 py-[6px]",
                     "transition-colors",

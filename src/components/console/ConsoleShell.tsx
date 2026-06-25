@@ -236,6 +236,11 @@ export function ConsoleShell() {
         return;
       }
 
+      if (screen === "leaderboard" && intent === "A") {
+        leaderboardActionRef.current?.();
+        return;
+      }
+
       if (screen === "settings") {
         if (intent === "A") {
           play("confirm");
@@ -281,7 +286,7 @@ export function ConsoleShell() {
   // unchanged-count guards also make the setState a no-op when nothing changed.
   const handleRaceListFocusCountChange = useCallback((count: number) => {
     setNavState((prev) =>
-      (prev.screen === "race-list" || prev.screen === "replay-list") && prev.focusCount !== count
+      (prev.screen === "race-list" || prev.screen === "replay-list" || prev.screen === "leaderboard") && prev.focusCount !== count
         ? { ...prev, focusCount: count }
         : prev,
     );
@@ -291,6 +296,7 @@ export function ConsoleShell() {
     raceIdsRef.current = ids;
   }, []);
 
+  const leaderboardActionRef = useRef<(() => void) | null>(null);
   const joinRaceActionRef = useRef<(() => void) | null>(null);
   const joinRaceCloseRef = useRef<(() => void) | null>(null);
   const joinRaceNavRef = useRef<((intent: "Up" | "Down") => void) | null>(null);
@@ -447,6 +453,8 @@ export function ConsoleShell() {
           <LeaderboardScreen
             focusIndex={navState.focusIndex}
             apiClient={apiClient}
+            onFocusCountChange={handleRaceListFocusCountChange}
+            actionRef={leaderboardActionRef}
             onSelectGigling={(gigling) => {
               setSelectedGigling(gigling);
               play("confirm");
