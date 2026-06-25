@@ -116,5 +116,12 @@ export function useRoster(apiClient: RacingApiClient) {
     }
   }, [apiClient]);
 
-  return { giglings, state, validatedAddress, lookup };
+  const reset = useCallback(() => {
+    abortRef.current?.abort();
+    setGiglings([]);
+    setValidatedAddress("");
+    setState("idle");
+  }, []);
+
+  return { giglings, state, validatedAddress, lookup, reset };
 }
