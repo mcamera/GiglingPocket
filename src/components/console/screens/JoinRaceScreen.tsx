@@ -3,10 +3,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 import { FocusCursor } from "../FocusCursor";
+import { LiveRaceScreen } from "./LiveRaceScreen";
 import { useRaceList } from "../../../hooks/useRaceList";
 import { useMyGiglings } from "../../../hooks/useMyGiglings";
 import { useJoinRace } from "../../../hooks/useJoinRace";
-import { estimatePayout, formatEth } from "../../../lib/player/payout";
+import { formatEth } from "../../../lib/player/payout";
 import type { PetRacingClient } from "../../../lib/chain/PetRacingClient";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../../lib/racing/RaceSocket";
@@ -26,6 +27,7 @@ interface JoinRaceScreenProps {
   actionRef?: RefObject<(() => void) | null>;
   closeRef?: RefObject<(() => void) | null>;
   navRef?: RefObject<((intent: "Up" | "Down") => void) | null>;
+  onPhaseChange?: (phase: "menu" | "racing" | "standings") => void;
 }
 
 export function JoinRaceScreen({
@@ -40,47 +42,62 @@ export function JoinRaceScreen({
   actionRef,
   closeRef,
   navRef,
+  onPhaseChange,
 }: JoinRaceScreenProps) {
   const { races, state: raceListState } = useRaceList(apiClient, socket);
   const { giglings } = useMyGiglings(address, chainClient, apiClient);
   const { state: joinState, joinRace, reset: resetJoin } = useJoinRace(chainClient, address);
 
   const [selectedRace, setSelectedRace] = useState<Race | null>(null);
+  const [giglingModalOpen, setGiglingModalOpen] = useState(false);
   const [selectedGigling, setSelectedGigling] = useState<OwnedGigling | null>(null);
   const [modalFocusIdx, setModalFocusIdx] = useState(0);
-  const modalOpen = selectedRace !== null;
+  // Lobby = viewing the selected race's live "waiting for players" screen before joining.
+  const lobbyOpen = selectedRace !== null && !giglingModalOpen;
+  const modalOpen = selectedRace !== null && giglingModalOpen;
 
   const openRaces = races.filter((r) => r.status === "open");
-  // Debug: log all races and why they're filtered
-  if (process.env.NODE_ENV !== "production") {
-    races.forEach((r) => {
-      if (r.status === "open") console.log(`[JoinRace] SHOW id=${r.id} name="${r.name}" isPrivate=${r.isPrivate}`);
-      else console.log(`[JoinRace] SKIP id=${r.id} name="${r.name}" status=${r.status} isPrivate=${r.isPrivate}`);
-    });
-  }
   const eligibleGiglings = giglings.filter((g) => g.eligibility.kind === "eligible");
 
   const openRacesRef = useRef<Race[]>([]);
   const eligibleGiglingsRef = useRef<OwnedGigling[]>([]);
   const closeModalRef = useRef<() => void>(() => {});
+  const giglingItemRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   useLayoutEffect(() => {
     openRacesRef.current = openRaces;
     eligibleGiglingsRef.current = eligibleGiglings;
   });
 
-  function closeModal() {
+  function closeLobby() {
     setSelectedRace(null);
+    setGiglingModalOpen(false);
+    setSelectedGigling(null);
+    setModalFocusIdx(0);
+    resetJoin();
+    // Reset music to menu — the inline live-race lobby unmounts and can no longer report phase.
+    onPhaseChange?.("menu");
+  }
+
+  function openGiglingModal() {
+    setGiglingModalOpen(true);
+    setModalFocusIdx(0);
+    play("navigate");
+  }
+
+  function closeGiglingModal() {
+    setGiglingModalOpen(false);
     setSelectedGigling(null);
     setModalFocusIdx(0);
     resetJoin();
   }
 
-  // Keep closeRef in sync via layout effect so ConsoleShell B can close modal
+  // Keep closeRef in sync — B closes gigling modal if open, else closes the lobby
   useLayoutEffect(() => {
-    closeModalRef.current = closeModal;
-    if (closeRef) closeRef.current = modalOpen ? () => closeModalRef.current() : null;
-    // Populate navRef with Up/Down handler for modal — runs every render so count stays fresh
+    closeModalRef.current = modalOpen ? closeGiglingModal : closeLobby;
+    if (closeRef) closeRef.current = (lobbyOpen || modalOpen) ? () => closeModalRef.current() : null;
+    // D-pad navigation: the lobby has no selectable items (A = JOIN, B = BACK);
+    // only the gigling modal navigates a list / confirm-back pair.
     if (navRef) {
       if (modalOpen) {
         navRef.current = (intent: "Up" | "Down") => {
@@ -97,12 +114,10 @@ export function JoinRaceScreen({
     }
   });
 
-  // When modal opens, blur whatever has native browser focus (race list button).
-  // Without this, pressing keyboard keys activates :focus-visible on the focused
-  // race button behind the overlay, showing a white focus ring through bg-black/70.
+  // Blur native focus when any overlay opens to avoid ghost focus rings
   useEffect(() => {
-    if (modalOpen) (document.activeElement as HTMLElement | null)?.blur();
-  }, [modalOpen]);
+    if (lobbyOpen || modalOpen) (document.activeElement as HTMLElement | null)?.blur();
+  }, [lobbyOpen, modalOpen]);
 
   async function handleJoin() {
     if (!selectedRace || !selectedGigling) return;
@@ -110,17 +125,21 @@ export function JoinRaceScreen({
     await joinRace({ raceId: selectedRace.id, petId: selectedGigling.gigling.id });
   }
 
-  // A button: race-list → open modal; modal no selection → select gigling (then focus resets to buttons);
-  // modal with selection → modalFocusIdx 0 = JOIN, 1 = BACK
+  // A button behaviour per phase:
+  // race-list → open lobby; lobby → JOIN opens gigling modal;
+  // gigling modal, no selection → pick gigling; with selection → JOIN(0)/BACK(1)
   useEffect(() => {
     if (!actionRef) return;
-    if (!modalOpen) {
+    if (!lobbyOpen && !modalOpen) {
       actionRef.current = () => {
         const race = openRacesRef.current[focusIndex];
         if (!race) return;
         setSelectedRace(race);
+        setModalFocusIdx(0);
         play("navigate");
       };
+    } else if (lobbyOpen) {
+      actionRef.current = openGiglingModal;
     } else if (!selectedGigling) {
       actionRef.current = () => {
         const owned = eligibleGiglingsRef.current[modalFocusIdx];
@@ -138,10 +157,17 @@ export function JoinRaceScreen({
     }
   });
 
-  // Focus count: only the race list uses global focusIndex; modal uses local modalFocusIdx
+  // Focus count: only the race list uses global focusIndex; overlays use local modalFocusIdx
   useEffect(() => {
-    if (!modalOpen) onFocusCountChange(openRaces.length || 1);
-  }, [modalOpen, openRaces.length, onFocusCountChange]);
+    if (!lobbyOpen && !modalOpen) onFocusCountChange(openRaces.length || 1);
+  }, [lobbyOpen, modalOpen, openRaces.length, onFocusCountChange]);
+
+  // Auto-scroll gigling list when modal focus changes
+  useEffect(() => {
+    if (modalOpen && !selectedGigling) {
+      giglingItemRefs.current[modalFocusIdx]?.scrollIntoView({ block: "nearest" });
+    }
+  }, [modalFocusIdx, modalOpen, selectedGigling]);
 
   // Navigate to live race on success
   useEffect(() => {
@@ -150,11 +176,6 @@ export function JoinRaceScreen({
       onJoinSuccess(selectedRace.id, selectedGigling?.gigling.id ?? "");
     }
   }, [joinState.kind, selectedRace, play, onJoinSuccess]);
-
-  const estimatedPayout =
-    selectedRace?.entryFeeWei != null && selectedRace.fieldSize && selectedRace.payoutBps
-      ? estimatePayout(selectedRace.entryFeeWei, selectedRace.fieldSize, selectedRace.payoutBps)
-      : null;
 
   const joinBusy =
     joinState.kind === "validating" ||
@@ -173,9 +194,119 @@ export function JoinRaceScreen({
   const joinBtnFocused = modalOpen && !!selectedGigling && modalFocusIdx === 0;
   const backBtnFocused = modalOpen && !!selectedGigling && modalFocusIdx === 1;
 
+  // A race is selected — show its live lobby ("WAITING FOR PLAYERS"), identical to the
+  // spectator live-race screen, with a JOIN RACE button. The gigling picker overlays on top.
+  if (selectedRace) {
+    return (
+      <div className="w-full h-full relative font-pixel">
+        <LiveRaceScreen
+          raceId={selectedRace.id}
+          apiClient={apiClient}
+          socket={socket}
+          playSfx={play}
+          onJoinRace={openGiglingModal}
+          onBack={closeLobby}
+          onPhaseChange={onPhaseChange}
+        />
+
+        {/* Gigling selection modal — opens after pressing JOIN RACE */}
+        {modalOpen && (
+          <div className="absolute inset-0 bg-black/70 flex items-center justify-center p-4">
+            <div className="w-full max-w-xs border border-highlight/60 shadow-[4px_4px_0_rgba(0,0,0,0.9)] bg-screen flex flex-col max-h-full">
+
+              <div className="flex-shrink-0 border-b border-ink-muted/40 px-3 py-2">
+                <div className="text-[14px] sm:text-[10px] text-ink leading-tight">
+                  {selectedRace.name ?? "Custom Race"}
+                </div>
+                <div className="flex gap-3 mt-1.5 text-[12px] sm:text-[7px] text-ink-muted">
+                  <span className="whitespace-nowrap">{selectedRace.participantCount ?? 0}/{selectedRace.fieldSize ?? "?"} players</span>
+                  <span className="whitespace-nowrap">fee: {selectedRace.entryFeeWei != null && selectedRace.entryFeeWei > 0n ? formatEth(selectedRace.entryFeeWei) : "FREE"}</span>
+                </div>
+              </div>
+
+              <div className="flex-shrink-0 flex items-center justify-center px-3 py-1.5 border-b border-ink-muted/20">
+                <span className="text-[12px] sm:text-[7px] text-ink-muted uppercase tracking-widest">
+                  Select a Gigling
+                </span>
+              </div>
+
+              <div className="flex-1 overflow-y-auto min-h-0 overscroll-contain">
+                {eligibleGiglings.length === 0 && (
+                  <div className="flex items-center justify-center py-6 text-[12px] sm:text-[7px] text-ink-muted text-center px-3">
+                    No eligible giglings — all locked or on cooldown
+                  </div>
+                )}
+                {eligibleGiglings.map((owned, i) => {
+                  const isSelected = selectedGigling?.gigling.id === owned.gigling.id;
+                  const isFocused = !selectedGigling && i === modalFocusIdx;
+                  return (
+                    <FocusCursor key={owned.gigling.id} active={isFocused}>
+                      <button
+                        ref={(el) => { giglingItemRefs.current[i] = el; }}
+                        className="w-full px-3 py-2 text-left border-b border-ink-muted/20 last:border-b-0"
+                        onClick={() => { setSelectedGigling(owned); setModalFocusIdx(0); play("confirm"); }}
+                      >
+                        <div className={`flex items-center justify-between gap-2 ${isSelected ? "text-highlight" : "text-ink"}`}>
+                          <span className="text-[13px] sm:text-[9px] truncate">{owned.gigling.name}</span>
+                          <span className="text-[12px] sm:text-[7px] shrink-0 uppercase">{owned.gigling.rarity}</span>
+                        </div>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          {owned.gigling.faction && (
+                            <span className="text-[10px] sm:text-[6px] text-ink-muted uppercase">{owned.gigling.faction}</span>
+                          )}
+                          {owned.gigling.elo != null && (
+                            <span className="text-[10px] sm:text-[6px] text-ink-muted">ELO {owned.gigling.elo}</span>
+                          )}
+                        </div>
+                      </button>
+                    </FocusCursor>
+                  );
+                })}
+              </div>
+
+              <div className="flex-shrink-0 border-t border-ink-muted/40 p-3 flex flex-col gap-2">
+                {joinState.kind === "error" && (
+                  <div className="text-[10px] sm:text-[6px] text-ink-muted text-center">
+                    {joinState.message}
+                  </div>
+                )}
+                <div className="flex justify-center">
+                  <button
+                    className="w-1/2 py-2 text-[13px] sm:text-[9px] uppercase tracking-wider border disabled:opacity-30"
+                    style={{
+                      borderColor: "var(--color-highlight)",
+                      background: selectedGigling ? "var(--color-highlight)" : "transparent",
+                      color: selectedGigling ? "#ffffff" : "var(--color-ink-muted)",
+                    }}
+                    disabled={!selectedGigling || joinBusy}
+                    onClick={() => { void handleJoin(); }}
+                  >
+                    {joinLabel}
+                  </button>
+                </div>
+                <div className="flex justify-center">
+                  <button
+                    onClick={closeGiglingModal}
+                    className="w-1/2 py-2 text-[13px] sm:text-[9px] uppercase tracking-widest border"
+                    style={{
+                      borderColor: backBtnFocused ? "var(--color-highlight)" : undefined,
+                      color: backBtnFocused ? "var(--color-highlight)" : "var(--color-ink-muted)",
+                    }}
+                  >
+                    BACK
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="w-full h-full flex flex-col bg-screen font-pixel relative">
-      {/* Race list (always rendered beneath the modal) */}
+      {/* Race list */}
       <div className="flex-shrink-0 px-3 py-2 border-b border-ink-muted">
         <div className="text-[18px] sm:text-[12px] text-highlight uppercase tracking-widest">Open Races</div>
       </div>
@@ -197,13 +328,13 @@ export function JoinRaceScreen({
         )}
         {raceListState === "ready" &&
           openRaces.map((race, i) => (
-            <FocusCursor key={race.id} active={!modalOpen && i === focusIndex}>
+            <FocusCursor key={race.id} active={i === focusIndex}>
               <button
                 className="w-full px-3 py-2 text-left"
                 onClick={() => { setSelectedRace(race); play("navigate"); }}
               >
-                <div className={`${!modalOpen && i === focusIndex ? "border-2 border-highlight/70" : "border border-ink-muted/30"}`}>
-                  <div className={`px-2 py-1 text-[14px] sm:text-[10px] text-ink ${!modalOpen && i === focusIndex ? "border-b-2 border-highlight/70" : "border-b border-ink-muted/30"}`}>
+                <div className={`${i === focusIndex ? "border-2 border-highlight/70" : "border border-ink-muted/30"}`}>
+                  <div className={`px-2 py-1 text-[14px] sm:text-[10px] text-ink ${i === focusIndex ? "border-b-2 border-highlight/70" : "border-b border-ink-muted/30"}`}>
                     {race.name ?? "Custom Race"}
                     {race.trackLength != null && (
                       <span className="text-ink-muted"> ({race.trackLength}m)</span>
@@ -222,104 +353,6 @@ export function JoinRaceScreen({
       <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted text-center">
         ↑↓ MOVE · A SELECT · B BACK
       </div>
-
-      {/* Modal overlay */}
-      {modalOpen && selectedRace && (
-        <div className="absolute inset-0 bg-black/70 flex items-center justify-center p-4">
-          <div className="w-full max-w-xs border border-highlight/60 shadow-[4px_4px_0_rgba(0,0,0,0.9)] bg-screen flex flex-col max-h-full">
-
-            {/* Modal header — race info */}
-            <div className="flex-shrink-0 border-b border-ink-muted/40 px-3 py-2">
-              <div className="text-[14px] sm:text-[10px] text-ink leading-tight">
-                {selectedRace.name ?? "Custom Race"}
-                {selectedRace.trackLength != null && (
-                  <span className="text-ink-muted"> ({selectedRace.trackLength}m)</span>
-                )}
-              </div>
-              <div className="flex gap-3 mt-1.5 text-[12px] sm:text-[7px] text-ink-muted">
-                <span className="whitespace-nowrap">{selectedRace.participantCount ?? 0}/{selectedRace.fieldSize ?? "?"} players</span>
-                <span className="whitespace-nowrap">fee: {selectedRace.entryFeeWei != null && selectedRace.entryFeeWei > 0n ? formatEth(selectedRace.entryFeeWei) : "FREE"}</span>
-                <span className="whitespace-nowrap">{estimatedPayout != null && estimatedPayout > 0n ? `1st: ~${formatEth(estimatedPayout)}` : "no pool"}</span>
-              </div>
-            </div>
-
-            {/* Gigling list */}
-            {/* Gigling list label */}
-            <div className="flex-shrink-0 flex items-center justify-center px-3 py-1.5 border-b border-ink-muted/20">
-              <span className="text-[12px] sm:text-[7px] text-ink-muted uppercase tracking-widest">
-                Select a Gigling
-              </span>
-            </div>
-
-            <div className="flex-1 overflow-y-auto min-h-0 overscroll-contain">
-              {eligibleGiglings.length === 0 && (
-                <div className="flex items-center justify-center py-6 text-[12px] sm:text-[7px] text-ink-muted text-center px-3">
-                  No eligible giglings — all locked or on cooldown
-                </div>
-              )}
-              {eligibleGiglings.map((owned, i) => {
-                const isSelected = selectedGigling?.gigling.id === owned.gigling.id;
-                const isFocused = !selectedGigling && i === modalFocusIdx;
-                return (
-                  <FocusCursor key={owned.gigling.id} active={isFocused}>
-                    <button
-                      className="w-full px-3 py-2 text-left border-b border-ink-muted/20 last:border-b-0"
-                      onClick={() => { setSelectedGigling(owned); setModalFocusIdx(0); play("confirm"); }}
-                    >
-                      <div className={`flex items-center justify-between gap-2 ${isSelected ? "text-highlight" : "text-ink"}`}>
-                        <span className="text-[13px] sm:text-[9px] truncate">{owned.gigling.name}</span>
-                        <span className="text-[12px] sm:text-[7px] shrink-0 uppercase">{owned.gigling.rarity}</span>
-                      </div>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        {owned.gigling.faction && (
-                          <span className="text-[10px] sm:text-[6px] text-ink-muted uppercase">{owned.gigling.faction}</span>
-                        )}
-                        {owned.gigling.elo != null && (
-                          <span className="text-[10px] sm:text-[6px] text-ink-muted">ELO {owned.gigling.elo}</span>
-                        )}
-                      </div>
-                    </button>
-                  </FocusCursor>
-                );
-              })}
-            </div>
-
-            {/* Actions */}
-            <div className="flex-shrink-0 border-t border-ink-muted/40 p-3 flex flex-col gap-2">
-              {joinState.kind === "error" && (
-                <div className="text-[10px] sm:text-[6px] text-ink-muted text-center">
-                  {joinState.message}
-                </div>
-              )}
-              <div className="flex justify-center">
-                <button
-                  className="w-1/2 py-2 text-[13px] sm:text-[9px] uppercase tracking-widest border disabled:opacity-30"
-                  style={{
-                    borderColor: joinBtnFocused ? "var(--color-highlight)" : selectedGigling ? "var(--color-ink)" : undefined,
-                    color: joinBtnFocused ? "var(--color-highlight)" : selectedGigling ? "var(--color-ink)" : undefined,
-                  }}
-                  disabled={!selectedGigling || joinBusy}
-                  onClick={() => { void handleJoin(); }}
-                >
-                  {joinLabel}
-                </button>
-              </div>
-              <div className="flex justify-center">
-                <button
-                  onClick={closeModal}
-                  className="w-1/2 py-2 text-[13px] sm:text-[9px] uppercase tracking-widest border"
-                  style={{
-                    borderColor: backBtnFocused ? "var(--color-highlight)" : undefined,
-                    color: backBtnFocused ? "var(--color-highlight)" : "var(--color-ink-muted)",
-                  }}
-                >
-                  BACK
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

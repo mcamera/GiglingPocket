@@ -60,3 +60,4 @@ public/scene/deprecated/
 
 # Original pre-compression audio files (kept locally; optimized versions are committed)
 public/music/*.orig.mp3
+public/scene/original/

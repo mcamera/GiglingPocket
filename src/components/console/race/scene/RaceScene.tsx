@@ -176,9 +176,6 @@ export function RaceScene({
 
   const isPreRace = phase === "waiting";
 
-  // Lane line y positions for the track markings (1 per lane)
-  const laneLineYs = Array.from({ length: fieldSize }, (_, i) => laneAbsY(i));
-
   return (
     <div
       ref={containerRef}
@@ -214,19 +211,6 @@ export function RaceScene({
           }}
         />
 
-        {/* Faint lane guide lines inside the flat running band */}
-        {laneLineYs.map((absY, i) => (
-          <div
-            key={i}
-            className="absolute left-0 right-0"
-            style={{
-              top: absY - trackTop,
-              height: 1,
-              background:
-                "repeating-linear-gradient(to right, rgba(255,255,255,0.18) 0px 10px, transparent 10px 18px)",
-            }}
-          />
-        ))}
       </div>
 
       {/* ── 2b. Finish line — vertical banner at trackLengthM ── */}
@@ -296,6 +280,7 @@ export function RaceScene({
           you={you}
           showYouOffscreenMarker={showYouOffscreen}
           youOffscreenDirection={youDir}
+          hudMaxHeightPx={Math.max(40, sceneH * ZONE_SKY - 16 - 8)}
         />
       )}
       {/* Off-screen YOU marker stays visible even when the HUD is hidden */}

@@ -24,6 +24,10 @@ interface LiveRaceScreenProps {
   onLeaveRace?: () => Promise<void>;
   leaveState?: "idle" | "pending" | "error";
   leaveError?: string | null;
+  /** When set, leaving is currently blocked (e.g. leave cooldown) — disables the button + shows why. */
+  leaveDisabledReason?: string | null;
+  /** When set (and the race is open and not yet joined), shows a JOIN RACE button in the lobby. */
+  onJoinRace?: () => void;
   /** Disable race recording (e.g. during replay playback). */
   disableRecording?: boolean;
   /** Override poll interval in ms (default 3000; set lower for replay). */
@@ -34,6 +38,10 @@ interface LiveRaceScreenProps {
   liveRaceNavRef?: MutableRefObject<((intent: "Up" | "Down") => void) | null>;
   /** SELECT toggles the race HUD (set by RaceScene, consumed by ConsoleShell). */
   liveRaceHudRef?: MutableRefObject<(() => void) | null>;
+  /** START toggles replay pause — set only while a replay scene is playing, null otherwise. */
+  liveRacePauseRef?: MutableRefObject<(() => void) | null>;
+  /** Reports replay pause state (used to silence music while paused). */
+  onPausedChange?: (paused: boolean) => void;
   /** Emitted when this screen transitions between music phases. */
   onPhaseChange?: (phase: "menu" | "racing" | "standings") => void;
 }
@@ -49,14 +57,18 @@ export function LiveRaceScreen({
   onLeaveRace,
   leaveState = "idle",
   leaveError,
+  leaveDisabledReason,
+  onJoinRace,
   disableRecording,
   pollIntervalMs,
   showDebugLog,
   liveRaceNavRef,
   liveRaceHudRef,
+  liveRacePauseRef,
+  onPausedChange,
   onPhaseChange,
 }: LiveRaceScreenProps) {
-  const { race, state, socketState, items, debugLog, animState, animFetching, preRaceState } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording, pollIntervalMs });
+  const { race, state, socketState, items, debugLog, animState, animFetching, preRaceState, paused, togglePause } = useLiveRace(raceId, apiClient, socket, { recording: !disableRecording, pollIntervalMs });
 
   // Map petId → owner address (from race entries) and resolve owner usernames.
   const ownerByPetId = new Map((race?.participants ?? []).map((p) => [p.gigling.id, p.gigling.ownerAddress ?? null]));
@@ -142,7 +154,7 @@ export function LiveRaceScreen({
     if (isReplay) {
       if (animFetching || !animState) loadingLabel = "LOADING REPLAY";
     } else if (animFetching || (!!animState && !raceMoving)) {
-      loadingLabel = "LOADING LIVE RACE";
+      loadingLabel = "WAITING FOR THE SERVER";
     }
   }
   const sceneActive = state === "ready" && !!race && (animFetching || (!!animState && !animState.done) || (done && !standingsReady));
@@ -159,6 +171,21 @@ export function LiveRaceScreen({
     if (!onPhaseChange) return;
     onPhaseChange(musicPhase);
   }, [musicPhase, onPhaseChange]);
+
+  // START pauses/unpauses — only for a replay scene that's actually playing.
+  const canPauseReplay = isReplay && sceneActive && loadingLabel === null;
+  useEffect(() => {
+    if (!liveRacePauseRef) return;
+    liveRacePauseRef.current = canPauseReplay ? togglePause : null;
+    return () => { if (liveRacePauseRef) liveRacePauseRef.current = null; };
+  }, [liveRacePauseRef, canPauseReplay, togglePause]);
+
+  // Report pause state so the shell can silence music while paused.
+  const effectivePaused = paused && canPauseReplay;
+  useEffect(() => {
+    onPausedChange?.(effectivePaused);
+    return () => onPausedChange?.(false);
+  }, [effectivePaused, onPausedChange]);
 
   // petId → display name (owner username when known, else the gigling name) for the HUD.
   const knownNames = new Map<string, string>(
@@ -250,18 +277,42 @@ export function LiveRaceScreen({
             </div>
             <div className="flex-shrink-0 border-t border-ink-muted/30 px-3 py-2 flex flex-col gap-1">
               {leaveError && (
-                <div className="text-[10px] sm:text-[6px] text-red-400 text-center truncate">
+                <div className="text-[10px] sm:text-[6px] text-red-400 text-center" style={{ wordBreak: "break-word" }}>
                   {leaveError}
                 </div>
               )}
-              {onLeaveRace && playerPetId ? (
-                <button
-                  onClick={() => { playSfx("back"); void onLeaveRace(); }}
-                  disabled={leaveState === "pending"}
-                  className="w-full py-1.5 text-[13px] sm:text-[9px] text-ink-muted uppercase tracking-widest border border-ink-muted/40 disabled:opacity-40"
-                >
-                  {leaveState === "pending" ? "LEAVING…" : "LEAVE RACE"}
-                </button>
+              {onJoinRace && status === "open" && !playerPetId ? (
+                <>
+                  <button
+                    onClick={() => { playSfx("confirm"); onJoinRace(); }}
+                    className="w-full py-2 text-[13px] sm:text-[9px] text-white uppercase tracking-wider border border-highlight bg-highlight"
+                  >
+                    JOIN RACE
+                  </button>
+                  {onBack && (
+                    <button
+                      onClick={() => { playSfx("back"); onBack(); }}
+                      className="w-full py-1.5 text-[13px] sm:text-[9px] text-ink-muted uppercase tracking-widest border border-ink-muted/40"
+                    >
+                      BACK
+                    </button>
+                  )}
+                </>
+              ) : onLeaveRace && playerPetId && status === "open" ? (
+                <>
+                  {leaveDisabledReason && (
+                    <div className="text-[10px] sm:text-[6px] text-ink-muted text-center" style={{ wordBreak: "break-word" }}>
+                      {leaveDisabledReason}
+                    </div>
+                  )}
+                  <button
+                    onClick={() => { playSfx("back"); void onLeaveRace(); }}
+                    disabled={leaveState === "pending" || !!leaveDisabledReason}
+                    className="w-full py-1.5 text-[13px] sm:text-[9px] text-ink-muted uppercase tracking-widest border border-ink-muted/40 disabled:opacity-40"
+                  >
+                    {leaveState === "pending" ? "LEAVING…" : "LEAVE RACE"}
+                  </button>
+                </>
               ) : onBack ? (
                 <button
                   onClick={() => { playSfx("back"); onBack(); }}
@@ -281,7 +332,7 @@ export function LiveRaceScreen({
         {sceneActive && race && (
           <div className="relative h-full">
             {(animState ?? preRaceAnimState)
-              ? <RaceTrack participants={race.participants} animState={animState ?? preRaceAnimState!} knownNames={knownNames} playerPetId={playerPetId} isReplay={isReplay} raceTemp={race.raceTemp} raceId={raceId} navRef={liveRaceNavRef} hudRef={liveRaceHudRef} frozen={loadingLabel !== null} />
+              ? <RaceTrack participants={race.participants} animState={animState ?? preRaceAnimState!} knownNames={knownNames} playerPetId={playerPetId} isReplay={isReplay} raceTemp={race.raceTemp} raceId={raceId} navRef={liveRaceNavRef} hudRef={liveRaceHudRef} frozen={loadingLabel !== null || paused} />
               : (
                 <div className="flex flex-col h-full items-center justify-center gap-2">
                   <span className="text-[12px] sm:text-[7px] text-ink-muted motion-safe:animate-pulse font-pixel">
@@ -289,11 +340,22 @@ export function LiveRaceScreen({
                   </span>
                 </div>
               )}
+            {paused && canPauseReplay && (
+              <div className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none px-4">
+                <div className="border-2 border-highlight bg-black/85 shadow-[4px_4px_0_rgba(0,0,0,0.9)] px-5 py-4">
+                  <span className="block text-center text-[16px] sm:text-[10px] text-white uppercase tracking-[0.2em] font-pixel">
+                    PAUSED
+                  </span>
+                </div>
+              </div>
+            )}
             {loadingLabel && (
-              <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/55">
-                <span className="text-[16px] sm:text-[10px] text-highlight uppercase tracking-[0.2em] motion-safe:animate-pulse font-pixel">
-                  {loadingLabel}
-                </span>
+              <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/55 px-4">
+                <div className="border-2 border-highlight bg-black/90 shadow-[4px_4px_0_rgba(0,0,0,0.9)] px-5 py-4 max-w-[90%]">
+                  <span className="block text-center text-[14px] sm:text-[9px] text-white uppercase tracking-[0.2em] motion-safe:animate-pulse font-pixel leading-relaxed">
+                    {loadingLabel}
+                  </span>
+                </div>
               </div>
             )}
           </div>
@@ -310,7 +372,7 @@ export function LiveRaceScreen({
       </div>
 
       <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted text-center">
-        ↑↓ MOVE &nbsp; SELECT HUD &nbsp; B BACK
+        ↑↓ MOVE &nbsp; SELECT HUD &nbsp;{canPauseReplay ? " START PAUSE  " : ""} B BACK
       </div>
     </div>
   );

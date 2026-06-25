@@ -6,7 +6,7 @@ const MENU_SCREENS: ScreenId[] = [
   "home", "settings", "coming-soon",
   "spectator-menu", "race-list", "replay-list",
   "roster", "gigling-detail", "leaderboard",
-  "player-menu", "my-giglings", "join-race", "claims",
+  "player-menu", "my-giglings", "claims",
 ];
 
 describe("musicContextFor", () => {
@@ -26,6 +26,12 @@ describe("musicContextFor", () => {
 
   it("returns 'menu' for live-race + menu phase (lobby / loading)", () => {
     expect(musicContextFor("live-race", "menu")).toBe("menu");
+  });
+
+  it("follows race phase for join-race (inline live lobby/scene)", () => {
+    expect(musicContextFor("join-race", "racing")).toBe("race");
+    expect(musicContextFor("join-race", "standings")).toBe("final-standings");
+    expect(musicContextFor("join-race", "menu")).toBe("menu");
   });
 
   it.each(MENU_SCREENS)("returns 'menu' for %s", (screen) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { RefObject } from "react";
 import { AbstractWalletProvider, useAbstractClient } from "@abstract-foundation/agw-react";
 import { usePublicClient } from "wagmi";
@@ -13,6 +13,7 @@ import { MyGiglingsScreen } from "./screens/MyGiglingsScreen";
 import { JoinRaceScreen } from "./screens/JoinRaceScreen";
 import { ClaimsScreen } from "./screens/ClaimsScreen";
 import { LiveRaceScreen } from "./screens/LiveRaceScreen";
+import { RaceListScreen } from "./screens/RaceListScreen";
 import type { ScreenId } from "../../lib/nav/intents";
 import type { RacingApiClient } from "../../lib/racing/RacingApiClient";
 import type { RaceSocket } from "../../lib/racing/RaceSocket";
@@ -26,6 +27,7 @@ export interface PlayerSectionProps {
   socket: RaceSocket;
   onNavigateToLiveRace: (raceId: string, petId: string) => void;
   onFocusCountChange: (count: number, resetIndex?: number) => void;
+  onRaceIdsChange?: (ids: string[]) => void;
   onSelectMenuItem?: (index: number) => void;
   joinRaceActionRef?: RefObject<(() => void) | null>;
   joinRaceCloseRef?: RefObject<(() => void) | null>;
@@ -61,6 +63,7 @@ function PlayerSectionInner({
   socket,
   onNavigateToLiveRace,
   onFocusCountChange,
+  onRaceIdsChange,
   onSelectMenuItem,
   joinRaceActionRef,
   joinRaceCloseRef,
@@ -87,21 +90,49 @@ function PlayerSectionInner({
   // Leave-race state — kept here so chainClient is in scope
   const [leaveState, setLeaveState] = useState<"idle" | "pending" | "error">("idle");
   const [leaveError, setLeaveError] = useState<string | null>(null);
+  // Read-only pre-check: is leaving currently allowed? (null = not yet checked)
+  const [leaveAllowed, setLeaveAllowed] = useState<{ ok: boolean; reason?: string } | null>(null);
+
+  // Poll leave eligibility while on the live-race screen as a joined player, so the
+  // LEAVE RACE button reflects the contract's leave-cooldown without the user clicking.
+  useEffect(() => {
+    if (screen !== "live-race" || !chainClient || !selectedRaceId || !selectedPetId || !address) {
+      return;
+    }
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const res = await chainClient.canLeaveRace({ raceId: selectedRaceId, petId: selectedPetId, account: address });
+        if (!cancelled) setLeaveAllowed(res);
+      } catch {
+        /* ignore — keep previous state */
+      }
+    };
+    void check();
+    const interval = setInterval(check, 12_000);
+    return () => { cancelled = true; clearInterval(interval); };
+  }, [screen, chainClient, selectedRaceId, selectedPetId, address]);
 
   const handleLeaveRace = useCallback(async () => {
-    if (!chainClient || !selectedRaceId || !selectedPetId) return;
+    if (!chainClient || !selectedRaceId || !selectedPetId || !address) return;
     setLeaveState("pending");
     setLeaveError(null);
     try {
-      await chainClient.leaveRace({ raceId: selectedRaceId, petId: selectedPetId });
+      // leaveRace simulates first and throws a decoded revert label on failure.
+      await chainClient.leaveRace({ raceId: selectedRaceId, petId: selectedPetId, account: address });
       setLeaveState("idle");
       onBack?.();
     } catch (err) {
-      const msg = err instanceof Error ? err.message.split("\n")[0].slice(0, 120) : "Failed to leave";
+      const raw = err instanceof Error ? err.message : String(err);
+      // The decoded label comes through as the first line; fall back to a Reason: match.
+      const reasonMatch = raw.match(/Reason:\s*([^\n]+)/);
+      const shortMsg = reasonMatch
+        ? reasonMatch[1].trim()
+        : raw.split("\n")[0].slice(0, 140);
       setLeaveState("error");
-      setLeaveError(msg);
+      setLeaveError(shortMsg);
     }
-  }, [chainClient, selectedRaceId, selectedPetId, onBack]);
+  }, [chainClient, selectedRaceId, selectedPetId, address, onBack]);
 
   switch (screen) {
     case "player-menu":
@@ -141,6 +172,21 @@ function PlayerSectionInner({
           actionRef={joinRaceActionRef}
           closeRef={joinRaceCloseRef}
           navRef={joinRaceNavRef}
+          onPhaseChange={onPhaseChange}
+        />
+      );
+
+    case "my-replays":
+      return (
+        <RaceListScreen
+          focusIndex={focusIndex}
+          apiClient={apiClient}
+          socket={socket}
+          mode="replays"
+          walletAddress={address}
+          onSelectRace={(raceId) => onNavigateToLiveRace(raceId, "")}
+          onFocusCountChange={onFocusCountChange}
+          onRaceIdsChange={onRaceIdsChange}
         />
       );
 
@@ -166,6 +212,7 @@ function PlayerSectionInner({
           onLeaveRace={selectedPetId ? handleLeaveRace : undefined}
           leaveState={leaveState}
           leaveError={leaveError}
+          leaveDisabledReason={leaveAllowed && !leaveAllowed.ok ? (leaveAllowed.reason ?? "Can't leave right now") : null}
           onBack={onBack}
           liveRaceNavRef={liveRaceNavRef}
           liveRaceHudRef={liveRaceHudRef}

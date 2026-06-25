@@ -40,13 +40,13 @@ const raceSocket = new GigaSocketRaceSocket();
 const HOME_DESTINATIONS = MENU_ENTRIES.map((e) => e.destination);
 
 const SPECTATOR_DESTINATIONS: ScreenId[] = ["race-list", "replay-list", "roster", "leaderboard"];
-const PLAYER_DESTINATIONS: ScreenId[] = ["my-giglings", "join-race", "claims"];
+const PLAYER_DESTINATIONS: ScreenId[] = ["join-race", "my-giglings", "my-replays", "claims"];
 
 function screenDefaults(screen: ScreenId): Pick<NavState, "focusCount" | "destinations"> {
   if (screen === "home") return { focusCount: MENU_ENTRIES.length, destinations: HOME_DESTINATIONS };
   if (screen === "settings") return { focusCount: 5, destinations: [] };
   if (screen === "spectator-menu") return { focusCount: SPECTATOR_DESTINATIONS.length, destinations: SPECTATOR_DESTINATIONS };
-  if (screen === "player-menu") return { focusCount: 3, destinations: PLAYER_DESTINATIONS };
+  if (screen === "player-menu") return { focusCount: PLAYER_DESTINATIONS.length, destinations: PLAYER_DESTINATIONS };
   return { focusCount: 1, destinations: [] };
 }
 
@@ -82,9 +82,11 @@ export function ConsoleShell() {
   const reducedMotion = useReducedMotion();
   const [soundState, setSoundState] = useState(() => prefs.read().sound);
   const [racePhase, setRacePhase] = useState<RacePhase>("menu");
+  const [racePaused, setRacePaused] = useState(false);
   const [selectedRaceId, setSelectedRaceId] = useState<string | null>(null);
   const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
   const [selectedGigling, setSelectedGigling] = useState<Gigling | null>(null);
+  const [rosterAddress, setRosterAddress] = useState("");
   const raceIdsRef = useRef<string[]>([]);
 
   // Handle "PRESS START" — unlocks audio then starts boot animation
@@ -161,8 +163,9 @@ export function ConsoleShell() {
       setMusicContext(null);
       return;
     }
-    setMusicContext(musicContextFor(navState.screen, racePhase));
-  }, [appState, navState.screen, racePhase, setMusicContext]);
+    // Pausing a replay silences the music until it resumes.
+    setMusicContext(racePaused ? null : musicContextFor(navState.screen, racePhase));
+  }, [appState, navState.screen, racePhase, racePaused, setMusicContext]);
 
   const navRef = useRef(navState);
   useLayoutEffect(() => { navRef.current = navState; });
@@ -196,20 +199,12 @@ export function ConsoleShell() {
         }
       }
 
-      // START = open/close the Settings menu from anywhere (Game Boy "menu")
+      // START = pause/unpause, but ONLY while a replay is playing. It no longer opens
+      // Settings (Settings is reachable from the Home menu).
       if (intent === "Start") {
-        play("confirm");
-        if (screen === "settings") {
-          dispatch("B");
-        } else {
-          setNavState((prev) => ({
-            ...prev,
-            screen: "settings",
-            stack: [...prev.stack, prev.screen],
-            savedFoci: [...prev.savedFoci, prev.focusIndex],
-            focusIndex: 0,
-            ...screenDefaults("settings"),
-          }));
+        if (screen === "live-race" && liveRacePauseRef.current) {
+          play("confirm");
+          liveRacePauseRef.current();
         }
         return;
       }
@@ -223,11 +218,11 @@ export function ConsoleShell() {
         return;
       }
 
-      if ((screen === "race-list" || screen === "replay-list") && intent === "A") {
+      if ((screen === "race-list" || screen === "replay-list" || screen === "my-replays") && intent === "A") {
         const raceId = raceIdsRef.current[focusIndex];
         if (raceId) {
           setSelectedRaceId(raceId);
-          setSelectedPetId(null); // spectator entry — never the player path (no LEAVE RACE)
+          setSelectedPetId(null); // spectator/replay entry — never the player path (no LEAVE RACE)
           play("confirm");
           setNavState((prev) => ({
             ...prev,
@@ -239,6 +234,16 @@ export function ConsoleShell() {
             destinations: [],
           }));
         }
+        return;
+      }
+
+      if (screen === "leaderboard" && intent === "A") {
+        leaderboardActionRef.current?.();
+        return;
+      }
+
+      if (screen === "roster" && intent === "A") {
+        rosterActionRef.current?.();
         return;
       }
 
@@ -287,7 +292,7 @@ export function ConsoleShell() {
   // unchanged-count guards also make the setState a no-op when nothing changed.
   const handleRaceListFocusCountChange = useCallback((count: number) => {
     setNavState((prev) =>
-      (prev.screen === "race-list" || prev.screen === "replay-list") && prev.focusCount !== count
+      (prev.screen === "race-list" || prev.screen === "replay-list" || prev.screen === "leaderboard" || prev.screen === "roster") && prev.focusCount !== count
         ? { ...prev, focusCount: count }
         : prev,
     );
@@ -297,11 +302,14 @@ export function ConsoleShell() {
     raceIdsRef.current = ids;
   }, []);
 
+  const leaderboardActionRef = useRef<(() => void) | null>(null);
+  const rosterActionRef = useRef<(() => void) | null>(null);
   const joinRaceActionRef = useRef<(() => void) | null>(null);
   const joinRaceCloseRef = useRef<(() => void) | null>(null);
   const joinRaceNavRef = useRef<((intent: "Up" | "Down") => void) | null>(null);
   const liveRaceNavRef = useRef<((intent: "Up" | "Down") => void) | null>(null);
   const liveRaceHudRef = useRef<(() => void) | null>(null);
+  const liveRacePauseRef = useRef<(() => void) | null>(null);
 
   const selectMenuItem = useCallback((index: number) => {
     play("confirm");
@@ -410,6 +418,8 @@ export function ConsoleShell() {
             apiClient={apiClient}
             socket={raceSocket}
             mode={navState.screen === "replay-list" ? "replays" : "live"}
+            title={navState.screen === "replay-list" ? "Last Races" : undefined}
+            limit={navState.screen === "replay-list" ? 50 : undefined}
             onFocusCountChange={handleRaceListFocusCountChange}
             onRaceIdsChange={handleRaceIdsChange}
             onSelectRace={selectRace}
@@ -422,6 +432,10 @@ export function ConsoleShell() {
           <RosterScreen
             focusIndex={navState.focusIndex}
             apiClient={apiClient}
+            onFocusCountChange={handleRaceListFocusCountChange}
+            actionRef={rosterActionRef}
+            initialAddress={rosterAddress}
+            onAddressChange={setRosterAddress}
             onSelectGigling={(gigling) => {
               setSelectedGigling(gigling);
               play("confirm");
@@ -450,6 +464,8 @@ export function ConsoleShell() {
           <LeaderboardScreen
             focusIndex={navState.focusIndex}
             apiClient={apiClient}
+            onFocusCountChange={handleRaceListFocusCountChange}
+            actionRef={leaderboardActionRef}
             onSelectGigling={(gigling) => {
               setSelectedGigling(gigling);
               play("confirm");
@@ -490,7 +506,7 @@ export function ConsoleShell() {
             />
           );
         }
-        // Spectator path (watching from race-list) — no wallet needed
+        // Spectator path (watching from race-list / replays) — no wallet needed
         return (
           <LiveRaceScreen
             raceId={selectedRaceId ?? ""}
@@ -500,12 +516,15 @@ export function ConsoleShell() {
             onBack={() => dispatch("B")}
             liveRaceNavRef={liveRaceNavRef}
             liveRaceHudRef={liveRaceHudRef}
+            liveRacePauseRef={liveRacePauseRef}
+            onPausedChange={setRacePaused}
             onPhaseChange={setRacePhase}
           />
         );
 
       case "player-menu":
       case "my-giglings":
+      case "my-replays":
       case "join-race":
       case "claims":
         return (
@@ -517,10 +536,12 @@ export function ConsoleShell() {
             socket={raceSocket}
             onNavigateToLiveRace={navigateToLiveRace}
             onFocusCountChange={handlePlayerFocusCountChange}
+            onRaceIdsChange={handleRaceIdsChange}
             onSelectMenuItem={selectMenuItem}
             joinRaceActionRef={joinRaceActionRef}
             joinRaceCloseRef={joinRaceCloseRef}
             joinRaceNavRef={joinRaceNavRef}
+            onPhaseChange={setRacePhase}
           />
         );
 

@@ -8,6 +8,8 @@ interface RaceHudProps {
   you?: SceneRunner | null;
   showYouOffscreenMarker: boolean;
   youOffscreenDirection?: "left" | "right";
+  /** Available vertical space (px) between the progress bar and the crowd zone. */
+  hudMaxHeightPx?: number;
 }
 
 // Exponential smoothing factor for the per-gigling speed readout (0 = frozen, 1 = raw).
@@ -18,7 +20,7 @@ const SPEED_SAMPLE_S = 0.15;
 
 const nowMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
-export function RaceHud({ runners, you, showYouOffscreenMarker, youOffscreenDirection }: RaceHudProps) {
+export function RaceHud({ runners, you, showYouOffscreenMarker, youOffscreenDirection, hudMaxHeightPx }: RaceHudProps) {
   // ── Speed (m/s) from position deltas over real time ──
   const prevRef = useRef<{ t: number; pos: Map<string, number> }>({ t: 0, pos: new Map() });
   const [speeds, setSpeeds] = useState<Map<string, number>>(new Map());
@@ -88,6 +90,14 @@ export function RaceHud({ runners, you, showYouOffscreenMarker, youOffscreenDire
     return `+${((leader.positionM - r.positionM) / leaderSpeed).toFixed(1)}s`;
   }
 
+  // Dynamically shrink font to fit all rows within the available vertical space.
+  const BASE_FONT = 11;
+  const LINE_HEIGHT = 1.4;
+  const PADDING_V = 8; // 4px top + 4px bottom
+  const fontSize = hudMaxHeightPx && runners.length > 0
+    ? Math.min(BASE_FONT, Math.floor((hudMaxHeightPx - PADDING_V) / (runners.length * LINE_HEIGHT)))
+    : BASE_FONT;
+
   return (
     <>
       {/* Standings HUD — left edge, below the progress bar · pos · name · speed · gap to 1st */}
@@ -97,8 +107,8 @@ export function RaceHud({ runners, you, showYouOffscreenMarker, youOffscreenDire
           zIndex: 20,
           top: 16,
           pointerEvents: "none",
-          fontSize: 11,
-          lineHeight: 1.4,
+          fontSize: Math.max(6, fontSize),
+          lineHeight: LINE_HEIGHT,
           background: "rgba(0,0,0,0.62)",
           borderRadius: 4,
           padding: "4px 6px",

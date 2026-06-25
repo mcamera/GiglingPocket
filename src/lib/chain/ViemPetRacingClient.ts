@@ -15,6 +15,9 @@ const CUSTOM_ERROR_LABELS: Record<string, string> = {
   NotPetOwner:     "You don't own this Gigling",
   RaceNotOpen:     "Race is no longer open",
   PetOnCooldown:   "Gigling is on cooldown",
+  PetNotInRace:    "Gigling is not in this race",
+  LeaveCooldownActive: "Can't leave yet — wait for the leave cooldown",
+  LeaveNotAllowed: "Leaving is not allowed for this race",
 };
 
 function extractRevertError(err: unknown): Error {
@@ -141,14 +144,45 @@ export class ViemPetRacingClient implements PetRacingClient {
     return { hash };
   }
 
-  async leaveRace(input: { raceId: string; petId: string }): Promise<{ hash: string }> {
+  async leaveRace(input: { raceId: string; petId: string; account: string }): Promise<{ hash: string }> {
+    const args = [BigInt(input.raceId), BigInt(input.petId)] as const;
+
+    // Simulate before opening the wallet popup — surfaces the revert reason early
+    // (e.g. leave cooldown not elapsed) instead of "unknown reason" after signing.
+    try {
+      await this.publicClient.simulateContract({
+        address: PET_RACING_ADDRESS,
+        abi: PET_RACING_ABI,
+        functionName: "leaveRace",
+        args,
+        account: input.account as `0x${string}`,
+      });
+    } catch (simErr) {
+      throw extractRevertError(simErr);
+    }
+
     const hash = await this.abstractClient.writeContract({
       address: PET_RACING_ADDRESS,
       abi: PET_RACING_ABI,
       functionName: "leaveRace",
-      args: [BigInt(input.raceId), BigInt(input.petId)],
+      args,
     });
     return { hash };
+  }
+
+  async canLeaveRace(input: { raceId: string; petId: string; account: string }): Promise<{ ok: boolean; reason?: string }> {
+    try {
+      await this.publicClient.simulateContract({
+        address: PET_RACING_ADDRESS,
+        abi: PET_RACING_ABI,
+        functionName: "leaveRace",
+        args: [BigInt(input.raceId), BigInt(input.petId)],
+        account: input.account as `0x${string}`,
+      });
+      return { ok: true };
+    } catch (simErr) {
+      return { ok: false, reason: extractRevertError(simErr).message };
+    }
   }
 
   async claimReward(input: { raceId: string; petId: string }): Promise<{ hash: string }> {

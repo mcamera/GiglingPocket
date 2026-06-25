@@ -27,6 +27,13 @@ export function GiglingRow({ gigling, active = false, rank, elo, playerName }: G
       className={`flex items-center gap-2 px-2 py-1 font-pixel ${active ? "bg-highlight/10" : ""}`}
       aria-selected={active}
     >
+      {/* Selection arrow — left edge, space reserved so rows don't shift */}
+      <span
+        className={`text-[10px] w-2 flex-shrink-0 ${active ? "text-highlight" : "text-transparent"}`}
+        aria-hidden="true"
+      >
+        ▶
+      </span>
       {rank != null && (
         <span className="text-[12px] sm:text-[9px] text-ink-muted w-5 flex-shrink-0 text-right">
           {rank}
@@ -46,9 +53,6 @@ export function GiglingRow({ gigling, active = false, rank, elo, playerName }: G
       </div>
       {elo != null && (
         <span className="text-[13px] sm:text-[9px] text-highlight flex-shrink-0">{elo}</span>
-      )}
-      {active && (
-        <span className="text-[10px] text-highlight flex-shrink-0">▶</span>
       )}
     </div>
   );

@@ -31,8 +31,15 @@ export interface PetRacingClient {
     hookData?: `0x${string}`;
   }): Promise<{ hash: string }>;
 
-  /** Leave an OPEN race (after leaveCooldownSecs). Refunds entry fee. */
-  leaveRace(input: { raceId: string; petId: string }): Promise<{ hash: string }>;
+  /** Leave an OPEN race (after leaveCooldownSecs). Refunds entry fee.
+   *  Runs simulateContract first (needs `account`) — throws a decoded revert reason
+   *  before opening the wallet popup if the tx would fail. */
+  leaveRace(input: { raceId: string; petId: string; account: string }): Promise<{ hash: string }>;
+
+  /** Read-only pre-check (no gas/signature): dry-runs leaveRace via simulateContract.
+   *  Returns `{ ok: true }` if leaving is currently allowed, else `{ ok: false, reason }`
+   *  with a human-readable decoded revert reason (e.g. leave cooldown not elapsed). */
+  canLeaveRace(input: { raceId: string; petId: string; account: string }): Promise<{ ok: boolean; reason?: string }>;
 
   /** Submit claimReward for one resolved race + pet pair. */
   claimReward(input: { raceId: string; petId: string }): Promise<{ hash: string }>;

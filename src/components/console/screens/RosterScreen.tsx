@@ -1,22 +1,40 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { Gigling } from "../../../lib/racing/types";
 import { useRoster } from "../../../hooks/useRoster";
+import { readRosterHistory, pushRosterHistory, shortAddress } from "../../../lib/player/rosterHistory";
+import { checkAddress } from "../../../lib/racing/address";
 import { GiglingRow } from "../race/GiglingRow";
 
 interface RosterScreenProps {
   focusIndex: number;
   apiClient: RacingApiClient;
   onSelectGigling: (gigling: Gigling) => void;
+  onFocusCountChange?: (count: number) => void;
+  /** Set by the screen so ConsoleShell's A button selects the focused gigling. */
+  actionRef?: RefObject<(() => void) | null>;
+  /** Last searched address, persisted by ConsoleShell so it survives navigation. */
+  initialAddress?: string;
+  onAddressChange?: (address: string) => void;
 }
 
-export function RosterScreen({ focusIndex, apiClient, onSelectGigling }: RosterScreenProps) {
-  const [addressInput, setAddressInput] = useState("");
-  const { giglings, state, lookup } = useRoster(apiClient);
+export function RosterScreen({ focusIndex, apiClient, onSelectGigling, onFocusCountChange, actionRef, initialAddress = "", onAddressChange }: RosterScreenProps) {
+  const [addressInput, setAddressInput] = useState(initialAddress);
+  const [history, setHistory] = useState<string[]>([]);
+  const { giglings, state, lookup, reset } = useRoster(apiClient);
   const listRef = useRef<HTMLDivElement>(null);
+
+  // Load persisted history + restore the previous search (cached → instant) on mount.
+  useEffect(() => {
+    setHistory(readRosterHistory());
+    if (initialAddress) void lookup(initialAddress, { useCache: true });
+    // run once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const virtualizer = useVirtualizer({
     count: giglings.length,
@@ -25,8 +43,41 @@ export function RosterScreen({ focusIndex, apiClient, onSelectGigling }: RosterS
     overscan: 5,
   });
 
-  const handleSubmit = () => {
-    lookup(addressInput);
+  // Report row count so the D-pad can move focus across the whole roster.
+  useEffect(() => {
+    if (state === "ready") onFocusCountChange?.(giglings.length || 1);
+  }, [state, giglings.length, onFocusCountChange]);
+
+  // Scroll the focused row into view as the D-pad moves (virtualized list).
+  useEffect(() => {
+    if (state === "ready" && giglings.length > 0) {
+      virtualizer.scrollToIndex(focusIndex, { align: "auto" });
+    }
+  }, [focusIndex, state, giglings.length, virtualizer]);
+
+  // Expose "select focused gigling" so ConsoleShell can trigger it on A.
+  useEffect(() => {
+    if (!actionRef) return;
+    actionRef.current = () => {
+      const gigling = giglings[focusIndex];
+      if (gigling) onSelectGigling(gigling);
+    };
+  });
+
+  const search = (addr: string) => {
+    setAddressInput(addr);
+    onAddressChange?.(addr);
+    const check = checkAddress(addr);
+    if (check.ok) setHistory(pushRosterHistory(check.normalized));
+    void lookup(addr);
+  };
+
+  const handleSubmit = () => search(addressInput);
+
+  const handleClear = () => {
+    setAddressInput("");
+    onAddressChange?.("");
+    reset();
   };
 
   return (
@@ -52,15 +103,39 @@ export function RosterScreen({ focusIndex, apiClient, onSelectGigling }: RosterS
           >
             GO
           </button>
+          <button
+            onClick={handleClear}
+            disabled={!addressInput && state === "idle"}
+            className="border border-ink-muted px-2 text-[12px] sm:text-[7px] text-ink-muted hover:text-ink hover:border-highlight flex-shrink-0 disabled:opacity-30"
+          >
+            CLEAR
+          </button>
         </div>
       </div>
 
       {/* Content */}
       <div className="flex-1 overflow-hidden" ref={listRef}>
         {(state === "idle") && (
-          <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted px-4 text-center">
-            Enter an address to view giglings
-          </div>
+          history.length > 0 ? (
+            <div className="flex flex-col gap-1 px-3 py-2 overflow-y-auto h-full">
+              <div className="text-[12px] sm:text-[7px] text-ink-muted uppercase tracking-widest mb-1">
+                Recent
+              </div>
+              {history.map((addr) => (
+                <button
+                  key={addr}
+                  onClick={() => search(addr)}
+                  className="w-full text-left border border-ink-muted/30 hover:border-highlight px-2 py-1.5 text-[13px] sm:text-[9px] text-ink truncate"
+                >
+                  {shortAddress(addr)}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div className="flex items-center justify-center h-full text-[12px] sm:text-[7px] text-ink-muted px-4 text-center">
+              Enter an address to view giglings
+            </div>
+          )
         )}
 
         {state === "loading" && (
