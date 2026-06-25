@@ -9,7 +9,7 @@ is plugged straight into the Abstract blockchain.
 
 [**▶️ Play the live demo → gigling-pocket.vercel.app**](https://gigling-pocket.vercel.app/)
 
-🏆 _A [GIGATHON 1](https://docs.gigaverse.io/gigling-racing/gigling-racing-overview) — Gigaverse Vibe Coding Hackathon entry (June '26)_
+🏆 _A [GIGATHON 1](https://gigaversehackathon.notion.site/GIGATHON-1-Gigaverse-Hackathon-June-26-37f60024e4c780ca948cccffc3cb3881) — Gigaverse Vibe Coding Hackathon entry (June '26)_
 
 <br/>
 
