@@ -41,9 +41,14 @@ const RUN_BAND   = 1 - 2 * TRACK_KERB; // 0.70 flat middle
 const CAMERA_ANCHOR = 0.45;
 // Zoom: metres visible at once = sceneW / PX_PER_M.  6 ≈ 80 m on a 480 px screen.
 const PX_PER_M = 6;
-// Gigling on-screen cell size as a fraction of scene height — FIXED for every race
-// configuration so a 2-runner race and an 8-runner race show identically-sized giglings.
+// Gigling on-screen cell size as a fraction of scene height — this is the MAX size,
+// used as-is for small fields. Large fields shrink below it (see cellPx) so 8 runners
+// read as a peloton instead of piling into one blob.
 const GIGLING_FRAC = 0.26;
+// Minimum gap between adjacent lane centers, as a fraction of the gigling cell.
+// Calibrated so a field of ≤4 (which already reads well) keeps its full-size sprites,
+// while 5–8 runners shrink just enough to preserve this same separation.
+const MIN_LANE_SEP_FRAC = 0.24;
 // Creature extents within its (padded) cell, measured from the cell center, as fractions
 // of cell size: head ~0.28 above center, hooves ~0.31 below. Used to keep feet on the
 // running surface and let heads use the top room.
@@ -121,9 +126,16 @@ export function RaceScene({
   const trackUrl  = resolveSceneAsset(`track-${weather}`);
   const finishUrl = resolveSceneAsset("finish-line");
 
-  // Giglings render at a FIXED size regardless of field size — only the lane
-  // spacing changes (lanes pack closer / overlap with more runners).
-  const cellPx = Math.max(20, Math.round(sceneH * GIGLING_FRAC));
+  // Giglings render at the base size for small fields. For large fields the cell
+  // shrinks so adjacent lane centers stay separated by at least MIN_LANE_SEP_FRAC of
+  // the cell — otherwise 8 runners (whose lane span is tiny) would stack into one blob.
+  // Derivation: span = laneAreaH − cell·(HEAD+FOOT); require span/(N−1) ≥ cell·SEP.
+  const baseCell = sceneH * GIGLING_FRAC;
+  const laneAreaH = Math.max(1, (runBandTop + runBandH) - trackTop);
+  const maxCellForField = fieldSize > 1
+    ? laneAreaH / ((fieldSize - 1) * MIN_LANE_SEP_FRAC + GIGLING_HEAD_FRAC + GIGLING_FOOT_FRAC)
+    : baseCell;
+  const cellPx = Math.max(18, Math.round(Math.min(baseCell, maxCellForField)));
 
   // Place the giglings so their FEET stay on the flat surface (off the bottom kerb/zebra)
   // while their HEADS may use the room at the very top of the track band. The creature
