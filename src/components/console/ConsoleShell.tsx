@@ -86,6 +86,7 @@ export function ConsoleShell() {
   const [selectedRaceId, setSelectedRaceId] = useState<string | null>(null);
   const [selectedPetId, setSelectedPetId] = useState<string | null>(null);
   const [selectedGigling, setSelectedGigling] = useState<Gigling | null>(null);
+  const [rosterAddress, setRosterAddress] = useState("");
   const raceIdsRef = useRef<string[]>([]);
 
   // Handle "PRESS START" — unlocks audio then starts boot animation
@@ -433,6 +434,8 @@ export function ConsoleShell() {
             apiClient={apiClient}
             onFocusCountChange={handleRaceListFocusCountChange}
             actionRef={rosterActionRef}
+            initialAddress={rosterAddress}
+            onAddressChange={setRosterAddress}
             onSelectGigling={(gigling) => {
               setSelectedGigling(gigling);
               play("confirm");

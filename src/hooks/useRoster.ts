@@ -8,6 +8,10 @@ import { checkAddress } from "../lib/racing/address";
 
 type RosterState = "idle" | "loading" | "ready" | "empty" | "invalid" | "error";
 
+// Module-level cache (survives RosterScreen unmount/remount) so returning to the
+// roster from a gigling detail restores the last result instantly, no refetch.
+const rosterCache = new Map<string, { giglings: Gigling[]; state: RosterState }>();
+
 /** Extract unique pet/gigling IDs from a raw race-history response. */
 function extractPetIds(raw: unknown, address: string): string[] {
   const r = raw as Record<string, unknown> | null;
@@ -48,7 +52,7 @@ export function useRoster(apiClient: RacingApiClient) {
   const [validatedAddress, setValidatedAddress] = useState<string>("");
   const abortRef = useRef<AbortController | null>(null);
 
-  const lookup = useCallback(async (input: string) => {
+  const lookup = useCallback(async (input: string, opts?: { useCache?: boolean }) => {
     const check = checkAddress(input);
     if (!check.ok) {
       setState(check.reason === "empty" ? "idle" : "invalid");
@@ -57,6 +61,17 @@ export function useRoster(apiClient: RacingApiClient) {
 
     const addr = check.normalized;
     setValidatedAddress(addr);
+
+    // Restore from cache instantly (used when returning to the screen).
+    if (opts?.useCache) {
+      const cached = rosterCache.get(addr);
+      if (cached) {
+        setGiglings(cached.giglings);
+        setState(cached.state);
+        return;
+      }
+    }
+
     setState("loading");
     abortRef.current?.abort();
     const ctrl = new AbortController();
@@ -70,6 +85,7 @@ export function useRoster(apiClient: RacingApiClient) {
       if (petIds.length === 0) {
         setGiglings([]);
         setState("empty");
+        rosterCache.set(addr, { giglings: [], state: "empty" });
         return;
       }
 
@@ -91,8 +107,10 @@ export function useRoster(apiClient: RacingApiClient) {
       }
 
       const list = petIds.map((petId) => toGigling(profileById.get(petId) ?? { id: petId }));
+      const finalState: RosterState = list.length === 0 ? "empty" : "ready";
       setGiglings(list);
-      setState(list.length === 0 ? "empty" : "ready");
+      setState(finalState);
+      rosterCache.set(addr, { giglings: list, state: finalState });
     } catch (e) {
       if ((e as Error).name !== "AbortError") setState("error");
     }

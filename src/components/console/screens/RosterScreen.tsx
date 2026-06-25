@@ -15,12 +15,22 @@ interface RosterScreenProps {
   onFocusCountChange?: (count: number) => void;
   /** Set by the screen so ConsoleShell's A button selects the focused gigling. */
   actionRef?: RefObject<(() => void) | null>;
+  /** Last searched address, persisted by ConsoleShell so it survives navigation. */
+  initialAddress?: string;
+  onAddressChange?: (address: string) => void;
 }
 
-export function RosterScreen({ focusIndex, apiClient, onSelectGigling, onFocusCountChange, actionRef }: RosterScreenProps) {
-  const [addressInput, setAddressInput] = useState("");
+export function RosterScreen({ focusIndex, apiClient, onSelectGigling, onFocusCountChange, actionRef, initialAddress = "", onAddressChange }: RosterScreenProps) {
+  const [addressInput, setAddressInput] = useState(initialAddress);
   const { giglings, state, lookup } = useRoster(apiClient);
   const listRef = useRef<HTMLDivElement>(null);
+
+  // Restore the previous search (cached → instant) when returning to the roster.
+  useEffect(() => {
+    if (initialAddress) void lookup(initialAddress, { useCache: true });
+    // run once on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const virtualizer = useVirtualizer({
     count: giglings.length,
@@ -51,7 +61,8 @@ export function RosterScreen({ focusIndex, apiClient, onSelectGigling, onFocusCo
   });
 
   const handleSubmit = () => {
-    lookup(addressInput);
+    onAddressChange?.(addressInput);
+    void lookup(addressInput);
   };
 
   return (
