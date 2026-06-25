@@ -21,14 +21,14 @@ interface ChassisProps {
   theme: ThemeId;
 }
 
-const CHASSIS_SRC = "/skins/gbc/chassis-bg.png";
+const CHASSIS_SRC = "/skins/gbc/chassis-bg.webp";
 const CHASSIS_ASPECT = 941 / 1672; // native pixel ratio of chassis-bg.png
 const SKIN = {
-  dpad: "/skins/gbc/dpad-cut.png",
-  a: "/skins/gbc/btn-a-cut.png",
-  b: "/skins/gbc/btn-b-cut.png",
-  start: "/skins/gbc/btn-start-cut.png",
-  select: "/skins/gbc/btn-select-cut.png",
+  dpad: "/skins/gbc/dpad-cut.webp",
+  a: "/skins/gbc/btn-a-cut.webp",
+  b: "/skins/gbc/btn-b-cut.webp",
+  start: "/skins/gbc/btn-start-cut.webp",
+  select: "/skins/gbc/btn-select-cut.webp",
 } as const;
 
 // Screen window (% of the chassis art) — inset inside the bezel.

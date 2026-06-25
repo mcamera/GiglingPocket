@@ -48,12 +48,12 @@
   --color-btn-label: #fff8e7;
 
   /* Skin asset URLs (gbc-only) — Chassis/controls switch to images when present */
-  --skin-chassis: url("/skins/gbc/chassis-bg.png");
-  --skin-dpad: url("/skins/gbc/dpad.png");
-  --skin-a: url("/skins/gbc/btn-a.png");
-  --skin-b: url("/skins/gbc/btn-b.png");
-  --skin-start: url("/skins/gbc/btn-start.png");
-  --skin-select: url("/skins/gbc/btn-select.png");
+  --skin-chassis: url("/skins/gbc/chassis-bg.webp");
+  --skin-dpad: url("/skins/gbc/dpad.webp");
+  --skin-a: url("/skins/gbc/btn-a.webp");
+  --skin-b: url("/skins/gbc/btn-b.webp");
+  --skin-start: url("/skins/gbc/btn-start.webp");
+  --skin-select: url("/skins/gbc/btn-select.webp");
 }
 
 /* gbc: highlight (Mario red) titles get bold + a dark pixel outline so they
