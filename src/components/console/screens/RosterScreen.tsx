@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { RacingApiClient } from "../../../lib/racing/RacingApiClient";
 import type { Gigling } from "../../../lib/racing/types";
@@ -11,9 +12,12 @@ interface RosterScreenProps {
   focusIndex: number;
   apiClient: RacingApiClient;
   onSelectGigling: (gigling: Gigling) => void;
+  onFocusCountChange?: (count: number) => void;
+  /** Set by the screen so ConsoleShell's A button selects the focused gigling. */
+  actionRef?: RefObject<(() => void) | null>;
 }
 
-export function RosterScreen({ focusIndex, apiClient, onSelectGigling }: RosterScreenProps) {
+export function RosterScreen({ focusIndex, apiClient, onSelectGigling, onFocusCountChange, actionRef }: RosterScreenProps) {
   const [addressInput, setAddressInput] = useState("");
   const { giglings, state, lookup } = useRoster(apiClient);
   const listRef = useRef<HTMLDivElement>(null);
@@ -23,6 +27,27 @@ export function RosterScreen({ focusIndex, apiClient, onSelectGigling }: RosterS
     getScrollElement: () => listRef.current,
     estimateSize: () => 40,
     overscan: 5,
+  });
+
+  // Report row count so the D-pad can move focus across the whole roster.
+  useEffect(() => {
+    if (state === "ready") onFocusCountChange?.(giglings.length || 1);
+  }, [state, giglings.length, onFocusCountChange]);
+
+  // Scroll the focused row into view as the D-pad moves (virtualized list).
+  useEffect(() => {
+    if (state === "ready" && giglings.length > 0) {
+      virtualizer.scrollToIndex(focusIndex, { align: "auto" });
+    }
+  }, [focusIndex, state, giglings.length, virtualizer]);
+
+  // Expose "select focused gigling" so ConsoleShell can trigger it on A.
+  useEffect(() => {
+    if (!actionRef) return;
+    actionRef.current = () => {
+      const gigling = giglings[focusIndex];
+      if (gigling) onSelectGigling(gigling);
+    };
   });
 
   const handleSubmit = () => {
