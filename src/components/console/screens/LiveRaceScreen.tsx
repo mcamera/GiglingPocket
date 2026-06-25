@@ -371,7 +371,10 @@ export function LiveRaceScreen({
         )}
       </div>
 
-      <div className="flex-shrink-0 border-t border-ink-muted px-3 py-2 text-[12px] sm:text-[7px] text-ink-muted text-center">
+      <div
+        className="flex-shrink-0 border-t border-ink-muted px-2 py-2 text-ink-muted text-center whitespace-nowrap overflow-hidden"
+        style={{ fontSize: "clamp(5px, 1.75vw, 7px)" }}
+      >
         ↑↓ MOVE &nbsp; SELECT HUD &nbsp;{canPauseReplay ? " START PAUSE  " : ""} B BACK
       </div>
     </div>
